@@ -1,0 +1,230 @@
+import * as T from 'three'
+import {buildArchitecture} from './architecture.js'
+import {environment,ground,canvasMap} from './terrain.js'
+import {campus} from './campus.js'
+import {createWalker} from './walker.js'
+import {physics,stops,timestep} from './motion.js'
+import {controls,ambience} from './inputs.js'
+import {$,initMap,toast} from './ui.js'
+
+const V=T.Vector3,clamp=T.MathUtils.clamp
+const limited=matchMedia('(pointer:coarse)').matches
+const scene=new T.Scene()
+async function boot(){
+  const testing=import.meta.env.DEV&&new URLSearchParams(location.search).has("testing")
+  const canvas=document.createElement('canvas')
+  const context=canvas.getContext('webgl2',{antialias:!limited,powerPreference:'high-performance',alpha:false})
+  if(!context)throw Error('WebGL 2 不可用')
+  const ext=context.getExtension('WEBGL_debug_renderer_info')
+  const soft=!!(ext&&/swiftshader|llvmpipe/i.test(context.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
+  const renderer=new T.WebGLRenderer({canvas,context,alpha:false})
+  $('view').append(canvas)
+  const camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.08,1660)
+  camera.rotation.order='YXZ'
+  const sun=new T.DirectionalLight(0xfff7e5,2.88)
+  const hemi=new T.HemisphereLight(0xd7ecff,0xffdfc2,1.48)
+  sun.castShadow=true;sun.shadow.normalBias=.036;sun.shadow.bias=-.00012
+  sun.shadow.camera.near=1;sun.shadow.camera.far=560
+  scene.add(sun,sun.target,hemi)
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=limited?T.PCFShadowMap:T.PCFSoftShadowMap
+  const maps=await environment(scene)
+  const skyDome=new T.Mesh(new T.SphereGeometry(1380,64,32),new T.ShaderMaterial({uniforms:{panorama:{value:maps.sky}},side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 sight;void main(){sight=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 sight;uniform sampler2D panorama; void main(){vec3 d=normalize(sight);vec2 st=vec2(atan(d.z,d.x)*0.159155+.5,asin(clamp(d.y,-1.,1.))*.31831+.5);vec3 sky=texture2D(panorama,st).rgb*1.25;gl_FragColor=vec4(mix(vec3(.59,.738,.88),sky,smoothstep(-.025,.215,d.y)),1.);
+ #include <colorspace_fragment>
+}`}))
+  scene.background=new T.Color(0xc9e0f3);skyDome.name='晴空';skyDome.rotation.y=-2.96;skyDome.renderOrder=-100;scene.add(skyDome)
+  $('status').textContent='正在搭建楼宇与林荫道…'
+  await new Promise(r=>requestAnimationFrame(r))
+  const boxes=[]
+  const solid=(x,z,w,d,h,b=0)=>boxes.push([x,z,w,d,h,b])
+  scene.background=maps.sky;buildArchitecture(scene,solid);scene.background=new T.Color(0xc9e0f3)
+  const green=campus(scene,solid,maps)
+  ground(scene,maps,boxes)
+  const [walker,game]=await Promise.all([createWalker(),physics(scene,boxes)])
+  scene.add(walker.root);walker.root.name='漫游者'
+  const audio=ambience()
+  const contactMap=canvasMap(64,64,c=>{
+    const g=c.createRadialGradient(32,32,1,32,32,31)
+    g.addColorStop(0,'#171d1fde');g.addColorStop(.46,'#171d1f59');g.addColorStop(1,'#15171a00')
+    c.fillStyle=g;c.fillRect(0,0,64,64)
+  })
+  function footprint(){
+    const m=new T.Mesh(new T.PlaneGeometry(.82,.64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false}))
+    scene.add(m);m.name='脚下阴影';return m
+  }
+  const shade=footprint()
+  const friends=[]
+  for(const [x,z,dx,dz] of [[-40.5,19,0,67],[-41.3,20,0,67],[-100,51.3,65,0],[-117,53,66,0],[-5,22,0,30],[2,54,0,-30],[-132,87,48,0],[55,129,0,101],[56,128,0,101],[-132,284,0,80],[-130.5,287,0,78]]){
+    const i=friends.length
+    const f=await createWalker({low:true,backpack:i%3===1,variation:i%3,phase:i*.17})
+    scene.add(f.root);f.root.name='同学'+(i+1);f.root.scale.setScalar(.923+.016*(i%5))
+    friends.push({f,x,z,dx,dz,len:Math.hypot(dx,dz),offset:(i*8.2)%31,shadow:footprint()})
+  }
+  function animateFriends(elapsed,dt){
+    for(const {f,x,z,dx,dz,len,offset,shadow} of friends){
+      let p=((elapsed*1.34+offset)/(len*2))%1
+      const u=p>.5?2-2*p:p*2
+      f.root.position.set(x+dx*u,.018,z+dz*u)
+      f.root.rotation.y=Math.atan2(-dx,-dz)+(p>.5?Math.PI:0)
+      f.root.visible=shadow.visible=camera.position.distanceToSquared(f.root.position)<158*158
+      if(f.root.visible){
+        f.update(dt,1.34,true,0);shadow.position.copy(f.root.position);shadow.position.y=.034
+      }
+    }
+  }
+
+  let first=false,flying=false,onFoot,elapsed=0,buffer=0,then=0,boom=4.25,targetY=1.51
+  const drone=new V(),droneVel=new V()
+  const input=controls(canvas,action),s=input.state
+  const map=initMap(go)
+  const q=$('quality')
+  q.value=soft&&!testing?'low':limited?'mid':'high'
+  function resize(){
+    const ratio={low:.85,mid:1.16,high:1.75}[q.value]
+    const res={low:soft?475000:1152000,mid:2100000,high:4200000}[q.value]
+    renderer.setPixelRatio(Math.min(devicePixelRatio,ratio,Math.sqrt(res/(innerWidth*innerHeight))))
+    renderer.setSize(innerWidth,innerHeight,false)
+    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+  }
+  function quality(){
+    const dim={low:1024,mid:1536,high:2048}[q.value]
+    sun.shadow.mapSize.set(dim,dim)
+    if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+    renderer.shadowMap.needsUpdate=true
+    resize()
+  }
+  q.onchange=quality;quality();window.addEventListener('resize',resize)
+  function panel(name){
+    const close=name==='close'||!$(name).hidden
+    $('over').hidden=close;$('manual').hidden=close||name!=='manual';$('atlas').hidden=close||name!=='atlas'
+    input.clear();document.exitPointerLock?.()
+    map(flying?drone:game.pos,s.yaw,true)
+  }
+  function go(i){
+    const [name,x,z,yaw,pitch]=stops[i]
+    flying=false;droneVel.setScalar(0);input.mode(false)
+    s.yaw=yaw;s.pitch=pitch;s.zoom=4.25
+    if(!i)first=false
+    game.teleport(x,z)
+    walker.root.rotation.y=yaw;boom=s.zoom;targetY=1.52
+    panel('close');update(0)
+    if(elapsed>0)toast(name)
+  }
+  function action(name){
+    if(name==='isFlying')return flying
+    if(name==='map'||name==='help'||name==='close')return panel(name==='map'?'atlas':name==='help'?'manual':'close')
+    if(name==='reset')return go(0)
+    if(!$('over').hidden)return
+    if(name==='walk'||name==='air'){
+      if(name==='walk'&&!flying)return
+      flying=!flying
+      if(flying){
+        onFoot={yaw:s.yaw,pitch:s.pitch}
+        drone.copy(game.pos);drone.y=Math.max(42,game.pos.y+33)
+        droneVel.setScalar(0);s.pitch=-.53;s.fov=60
+        toast('无人机巡查 · '+(limited?'右下角控制升降':'Q 下降  /  E 上升'))
+      }else {
+        Object.assign(s,onFoot);toast('已返回步行位置')
+      }
+      input.mode(flying)
+    }
+    if(name==='pov'&&!flying){first=!first;toast(first?'第一人称':'第三人称')}
+    if(name==='photo'){
+      renderer.render(scene,camera)
+      canvas.toBlob(blob=>{
+        if(!blob)return toast('照片保存失败')
+        const a=document.createElement('a')
+        a.href=URL.createObjectURL(blob);a.download='高州二中-'+$('where').textContent+'-'+Date.now()+'.png'
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000);toast('已拍摄校园照片')
+      })
+    }
+    if(name==='sound'){try{audio.toggle()}catch{toast('当前浏览器无法播放环境音')}}
+    if(name==='full'){
+      if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>toast('当前浏览器不支持全屏'))
+      else document.exitFullscreen?.()
+    }
+  }
+  let lastShadowTime=-1
+  const lastLight=new V()
+  function illuminate(){
+    const size=flying?clamp(camera.position.y*1.67,72,285):47
+    const focus=flying?camera.position.clone().addScaledVector(new V(-Math.sin(s.yaw),0,-Math.cos(s.yaw)),Math.min(190,Math.max(0,Math.tan(1.57+s.pitch))*camera.position.y*.68)):game.pos.clone()
+    if(flying&&s.pitch>-.07)focus.copy(camera.position)
+    focus.y=flying?9:5
+    const snap=2*size/sun.shadow.mapSize.x
+    for(const k of ['x','z'])focus[k]=Math.round(focus[k]/snap)*snap
+    sun.target.position.copy(focus)
+    sun.position.set(123,194,-102).add(focus)
+    const sh=sun.shadow.camera
+    Object.assign(sh,{left:-size,right:size,top:size,bottom:-size});sh.updateProjectionMatrix()
+    sun.shadow.normalBias=flying?.105:.036
+    scene.fog.density=flying?.00142:.00212
+    renderer.shadowMap.autoUpdate=q.value==='high'
+    if(q.value!=='high'){
+      const didMove=sun.position.distanceToSquared(lastLight)>.001
+      if(didMove||elapsed-lastShadowTime>1/(q.value==='mid'?22:12)){
+        renderer.shadowMap.needsUpdate=true
+        lastShadowTime=elapsed;lastLight.copy(sun.position)
+      }
+    }
+  }
+  function update(dt){
+    elapsed+=dt
+    const [mx,my,mz]=input.poll(dt)
+    buffer+=dt
+    while(buffer>=timestep){
+      game.step(flying?0:mx,flying?0:mz,!flying&&s.jump)
+      s.jump=false;buffer-=timestep
+    }
+    if(!flying&&Math.hypot(mx,mz)>.2){
+      const a=Math.atan2(-mx,-mz)-walker.root.rotation.y
+      walker.root.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-dt*14))
+    }
+    walker.root.position.copy(game.pos);walker.update(dt,game.speed,game.grounded,game.velocity.y)
+    shade.position.copy(game.pos);shade.position.y+=.022;shade.visible=game.grounded
+    audio.update(dt,!flying&&game.grounded?game.speed:0)
+    camera.rotation.set(s.pitch,s.yaw,0,'YXZ')
+    camera.fov=flying?s.fov:(first?73:innerWidth<innerHeight?69:60)
+    camera.updateProjectionMatrix()
+    if(flying){
+      droneVel.lerp(new V(mx,my,mz),1-Math.exp(-dt*5.8))
+      const goal=droneVel.clone().multiplyScalar(dt)
+      // Axis-separated sweep lets the aircraft slide along a facade.
+      for(const k of ['x','z','y'])game.fly(drone,new V().setComponent('xyz'.indexOf(k),goal[k]))
+      camera.position.copy(drone);walker.root.visible=true
+      $('telemetry').querySelector('span').textContent=drone.y.toFixed(1)+' m  ·  '+droneVel.length().toFixed(1)+' m/s'
+    }else{
+      targetY=T.MathUtils.lerp(targetY,game.pos.y+(first?1.616:1.486),game.grounded?1-Math.exp(-dt*19):1)
+      const pivot=new V(game.pos.x,targetY,game.pos.z)
+      const dir=camera.getWorldDirection(new V()).negate()
+      let desired=first?0:game.clearance(pivot,dir,s.zoom)
+      if(dir.y<0)desired=Math.min(desired,Math.max(0,(targetY-.22)/-dir.y))
+      boom=Math.min(desired,boom+dt*6)
+      camera.position.copy(pivot).addScaledVector(dir,boom)
+      walker.root.visible=boom>.73
+    }
+    skyDome.position.copy(camera.position);animateFriends(elapsed,dt);illuminate();green.update(elapsed,camera,q.value,flying)
+    map(flying?drone:game.pos,s.yaw)
+  }
+  const frame=now=>{
+    const delta=then?Math.min((now-then)*.001,.102):timestep
+    then=now
+    if(!document.hidden&&$('over').hidden){
+      update(delta)
+      renderer.render(scene,camera)
+    }
+    requestAnimationFrame(frame)
+  }
+  $('status').textContent='正在生成竹影与光照…'
+  go(0)
+  update(timestep*2);if(!testing||!location.search.includes("skip"))renderer.render(scene,camera)
+  $('loading').hidden=true
+  setTimeout(()=>{$('touchHint').style.opacity=0},6500)
+  if(import.meta.env.DEV){
+    window.demo={scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);renderer.render(scene,camera)}}
+    if(testing)return
+  }
+  requestAnimationFrame(frame)
+}
+boot().catch(err=>{
+  console.error(err);$('status').textContent='加载失败，请用支持 WebGL 2 的新版浏览器打开。'+err.message
+})

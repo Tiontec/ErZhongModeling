@@ -1,0 +1,100 @@
+import * as T from 'three'
+import R from '@dimforge/rapier3d-compat'
+const V=T.Vector3
+const clamp=T.MathUtils.clamp
+import {spawn} from './locations.js'
+export {spawn}
+export const stops=[
+  ['竹影小径',spawn.x,spawn.z,spawn.yaw,spawn.pitch],
+  ['学校正门',1,-25,Math.PI,.13],
+  ['综合楼',0,30,Math.PI,.165],
+  ['教学楼',-197,5,-2.25,.26],
+  ['常青文化广场',-101,68,3.11,.155],
+  ['篮球场',9,121,-2.9,.025],
+  ['田径运动场',-132.5,350,0,-.065],
+  ['宿舍区',123,173,.96,.13],
+  ['饭堂',173,176,-1.47,.12],
+  ['西门',-202,52,1.57,.025]
+]
+export const timestep=1/60
+export async function physics(scene,boxes) {
+  await R.init()
+  const world=new R.World({x:0,y:-9.81,z:0})
+  world.timestep=timestep
+  const staticBox=(x,z,w,d,h,bottom=0)=>{
+    world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,bottom+h/2,z).setFriction(.82))
+  }
+  world.createCollider(new R.ColliderDesc(new R.HalfSpace({x:0,y:1,z:0})).setFriction(.82))
+  boxes.forEach(arg=>staticBox(...arg))
+  // Playable region, leaving enough room for a view back from the main road.
+  ;[[0,-32,650,.2],[-230,120,.2,460],[249,200,.2,520],[0,413,600,.2],
+    [54,350,.3,158],[150,273,192,.3],[42,37,.2,104],[-32,363,.22,100]].forEach(p=>staticBox(...p,4))
+  const player=world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn.x,.9,spawn.z))
+  const capsule=world.createCollider(R.ColliderDesc.capsule(.574,.287).setMass(67),player)
+  const motor=world.createCharacterController(.016)
+  motor.enableAutostep(.235,.18,false);motor.enableSnapToGround(.28)
+  motor.setApplyImpulsesToDynamicBodies(true);motor.setCharacterMass(67)
+  motor.setMaxSlopeClimbAngle(.79)
+  const balls=[]
+  for(const [x,z] of [[9,125],[-17,166],[41,202],[-98,330]]){
+    const b=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,.3,z).setCcdEnabled(true).setAngularDamping(1.09).setLinearDamping(.62))
+    world.createCollider(R.ColliderDesc.ball(.122).setRestitution(.74).setMass(.62).setFriction(.74),b)
+    const mesh=new T.Mesh(new T.SphereGeometry(.122,24,18),new T.MeshStandardMaterial({color:z>300?0xf5f3eb:0xd45c20}))
+    for(const dir of ['x','y','z']){
+      const ring=new T.Mesh(new T.TorusGeometry(.122,.0028,5,32),new T.MeshBasicMaterial({color:0x29232a}))
+      if(dir!=='z')ring.rotation[dir]=Math.PI/2
+      mesh.add(ring)
+    }
+    scene.add(mesh); mesh.castShadow=mesh.receiveShadow=true
+    balls.push([b,mesh])
+  }
+  let grounded=true,velocity=new V(),jumpTime=0,travel=0
+  const pos=new V()
+  function teleport(x,z,y=.91){
+    player.setTranslation({x,y,z},true);player.setNextKinematicTranslation({x,y,z})
+    grounded=false;velocity.set(0,0,0);jumpTime=0;world.step();read()
+  }
+  function read(){
+    pos.copy(player.translation());pos.y-=.866
+    for(const [b,m] of balls){m.position.copy(b.translation());m.quaternion.copy(b.rotation())}
+  }
+  function step(dx,dz,jump=false){
+    if(jump)jumpTime=.15
+    const response=grounded?.245:.052
+    velocity.x+=(dx-velocity.x)*response;velocity.z+=(dz-velocity.z)*response
+    if(jumpTime>0&&grounded){velocity.y=4.57;grounded=false;jumpTime=0}
+    jumpTime-=timestep
+    velocity.y=Math.max(-30,velocity.y-9.81*timestep)
+    const v=velocity.clone().multiplyScalar(timestep)
+    motor.computeColliderMovement(capsule,v)
+    grounded=motor.computedGrounded()
+    const d=motor.computedMovement()
+    if(grounded&&velocity.y<0)velocity.y=-.4
+    if(d.y<v.y-.001&&velocity.y>0)velocity.y=0
+    player.setNextKinematicTranslation(new V().copy(player.translation()).add(d))
+    world.step();read()
+    travel=Math.min(Math.hypot(d.x,d.z)/timestep,Math.hypot(velocity.x,velocity.z))
+    if(pos.y< -2)teleport(spawn.x,spawn.z)
+  }
+  // Center and four near-plane rays pull the boom clear of walls and stair rails.
+  function clearance(start,dir,length){
+    const right=new V(dir.z,0,-dir.x).normalize()
+    for(const [side,up] of [[0,0],[-.12,.09],[.12,.09],[.12,-.09],[-.12,-.09]]){
+      const o=start.clone().addScaledVector(right,side);o.y+=up
+      const hit=world.castRay(new R.Ray(o,dir),length,true,R.QueryFilterFlags.ONLY_FIXED,undefined,capsule)
+      if(hit)length=Math.max(.06,hit.timeOfImpact-.14)
+    }
+    return length
+  }
+  function fly(origin,delta){
+    const distance=delta.length()
+    if(distance>.0001){
+      const dir=delta.clone().normalize()
+      const hit=world.castRay(new R.Ray(origin,dir),distance+.42,true,R.QueryFilterFlags.ONLY_FIXED)
+      origin.addScaledVector(dir,hit?clamp(hit.timeOfImpact-.42,0,distance):distance)
+    }
+    origin.x=clamp(origin.x,-312,310);origin.y=clamp(origin.y,1.8,210);origin.z=clamp(origin.z,-116,475)
+  }
+  world.step();read()
+  return {step,teleport,clearance,fly,pos,velocity,get grounded(){return grounded},get speed(){return travel}}
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#15322d"><title>竹影二中 · 高州市第二中学 3D 漫游</title>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<main id="view" aria-label="高州市第二中学校园三维场景"></main>
+<div id="hud">
+<header>
+  <button id="map" title="校园地图 (M)" aria-label="校园地图"><canvas width="264" height="264" id="mini"></canvas><span>N</span><i data-i="expand"></i></button>
+  <div class="place"><h1>高州二中</h1><div><i data-i="pin"></i><span id="where">竹影小径</span></div></div>
+</header>
+<nav>
+  <section class="glass" id="modes"><button id="walk" class="active" title="步行模式"><i data-i="walk"></i><span>步行</span></button><button id="air" title="无人机模式 (F)"><i data-i="drone"></i><span>无人机</span></button></section>
+  <button class="glass" id="sound" title="开启环境音" aria-label="环境音"><i data-i="mute"></i></button>
+  <button class="glass" id="help" title="操作说明与设置 (H)" aria-label="操作说明与设置"><i data-i="help"></i></button>
+  <button class="glass" id="full" title="切换全屏" aria-label="全屏"><i data-i="full"></i></button>
+</nav>
+<div id="telemetry" class="glass" hidden><i data-i="up"></i><span></span></div>
+<div id="toast" class="glass" hidden></div>
+<div id="guide" class="glass"><span><kbd>W A S D</kbd> 移动</span><span><i data-i="mouse"></i> 拖动视角</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>空格</kbd> 跳跃</span><span><kbd>M</kbd> 地图</span></div>
+<div id="touchHint" class="glass">左侧摇杆移动 · 右侧滑动转向</div>
+<aside>
+  <button id="photo" class="glass" title="保存照片 (P)" aria-label="保存照片"><i data-i="camera"></i></button>
+  <button id="pov" class="glass" title="切换第一或第三人称 (V)" aria-label="切换视角"><i data-i="eye"></i></button>
+</aside>
+<div id="stick"><div></div></div>
+<div id="mobile"><button class="glass" id="dash" aria-label="奔跑"><i data-i="run"></i></button><button class="glass" id="jump" aria-label="跳跃"><i data-i="jump"></i></button></div>
+</div>
+<div id="over" hidden>
+<div class="panel" id="atlas" hidden>
+  <div class="heading"><div><small>高州市第二中学</small><h2>校园地图</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
+  <div class="atlasbody"><canvas id="plan" width="1060" height="960"></canvas><div id="stops"></div></div>
+  <p class="foot">选择地点即可前往 · 根据校园简图绘制，尺寸为估算值</p>
+</div>
+<div class="panel" id="manual" hidden>
+ <div class="heading"><div><small>竹影二中</small><h2>漫游指南</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
+ <dl>
+  <dt>行走与奔跑</dt><dd>WASD 移动，按住 Shift 奔跑，空格跳跃。</dd>
+  <dt>自由转向</dt><dd>拖动画面或用方向键转头。单击场景可锁定鼠标，Esc 释放。滚轮调节跟随距离。</dd>
+  <dt>视角与地图</dt><dd>V 切换人称，M 打开地图，R 回到竹林。按 P 保存照片。</dd>
+  <dt>无人机</dt><dd>F 起飞或返回人物，E 上升，Q 下降。按住 Shift 加速，滚轮变焦。</dd>
+  <dt>触屏操作</dt><dd>左手摇杆移动，右手滑动转向。右下方按键可加速、跳跃或控制升降。</dd>
+ </dl>
+ <div class="settings"><label for="quality">画质</label><select id="quality"><option value="low">流畅</option><option value="mid">均衡</option><option value="high">精细</option></select><button id="reset"><i data-i="reset"></i>回到竹林</button></div>
+ <p class="foot">非官方校园外景模型 · 部分位置与尺度按照片估算</p>
+</div></div>
+<div id="loading"><div><svg width="54" height="54" viewBox="0 0 64 64" fill="currentColor"><path d="M7 55 Q9 13 57 7 Q53 51 16 54 Q21 39 43 21 Q19 33 7 55Z"/></svg><h2>竹影二中</h2><p id="status">正在加载校园场景…</p><div class="line"></div></div></div>
+<script type="module" src="/src/main.js"></script>
+</body></html>

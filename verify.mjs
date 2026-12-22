@@ -1,0 +1,90 @@
+// Run with npm test. Tests boot the development scene and drive it in fixed time.
+import {chromium} from 'playwright'
+import {createServer} from 'vite'
+import {existsSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const server=await createServer({server:{host:'127.0.0.1',port:5188,strictPort:true}})
+await server.listen()
+let browser
+try{
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-accelerated-2d-canvas']})
+  const page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:true})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+  await page.goto('http://127.0.0.1:5188/?testing&skip')
+  await page.waitForFunction(()=>window.demo||document.querySelector('#status').innerText.includes('失败'),null,{timeout:130000})
+  assert.deepEqual(errors,[])
+  const result=await page.evaluate(()=>{
+    const {game,boxes,go,update,walker,action,camera,drone}=demo
+    const stats={boxes:boxes.length}
+    const assert=(ok,label)=>{if(!ok)throw Error(label)}
+    const tick=n=>{for(let i=0;i<n;i++)update(1/60)}
+    const key=(code,press)=>window.dispatchEvent(new KeyboardEvent(press?'keydown':'keyup',{code}))
+    for(let i=0;i<10;i++){
+      go(i);tick(35)
+      assert(game.grounded&&Math.abs(game.pos.y-.011)<.006,'ground '+i+' '+game.pos.y)
+      assert(!boxes.some(([x,z,w,d,h,b])=>b<1.75&&h>.04&&Math.abs(game.pos.x-x)<w/2+.215&&Math.abs(game.pos.z-z)<d/2+.215),'blocked spawn '+i)
+    }
+    go(0);tick(4)
+    let a=game.pos.clone()
+    key('KeyW',true);tick(60);stats.walk=game.pos.distanceTo(a)
+    assert(stats.walk>1.6&&stats.walk<1.95,'walk')
+    a=game.pos.clone();key('ShiftLeft',true);tick(60);stats.run=game.pos.distanceTo(a)
+    assert(stats.run>4,'run');key('KeyW',false);key('ShiftLeft',false);tick(25)
+    key('Space',true);tick(27);key('Space',false)
+    stats.jump=game.pos.y;assert(stats.jump>.92&&stats.jump<1.15,'jump')
+    tick(47);assert(game.grounded,'landing')
+    go(2);key('KeyW',true);key('ShiftLeft',true);tick(650);key('KeyW',false);key('ShiftLeft',false)
+    stats.stairs=game.pos.toArray();assert(game.pos.y>1.8&&game.pos.z<67&&game.pos.z>65,'stairs '+stats.stairs)
+    game.teleport(-12,54);for(let i=0;i<240;i++)game.step(0,4.7)
+    stats.wall=game.pos.z;assert(game.pos.z>63&&game.pos.z<65,'wall collision')
+    go(0);tick(10);key('KeyV',true);tick(2);assert(!walker.root.visible&&camera.position.y>1.5,'first person')
+    key('KeyV',true);tick(60);assert(walker.root.visible,'third person')
+    const original=game.pos.clone()
+    key('KeyF',true);tick(5);key('KeyE',true);key('KeyW',true);tick(70)
+    stats.flight=drone.toArray()
+    assert(drone.y>49&&Math.abs(drone.x-original.x)>8,'drone')
+    key('KeyE',false);key('KeyW',false);key('KeyF',true);tick(16)
+    assert(game.pos.distanceTo(original)<.01&&camera.position.distanceTo(original)<6,'return')
+    key('KeyM',true);assert(!document.getElementById('atlas').hidden,'map')
+    document.querySelectorAll('#stops button')[6].click()
+    assert(game.pos.z===350&&document.getElementById('over').hidden,'jump to track')
+    go(0);tick(5)
+    return stats
+  })
+  console.log('Desktop actions passed',result)
+  await page.setViewportSize({width:390,height:844})
+  const cdp=await page.context().newCDPSession(page)
+  const touches=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
+  const r=await page.locator('#stick').boundingBox()
+  const a={x:r.x+r.width/2,y:r.y+r.height/2,id:11},b={x:290,y:410,id:12}
+  const from=await page.evaluate(()=>[demo.s.yaw,...demo.game.pos.toArray()])
+  await touches('touchStart',[a]);await touches('touchStart',[a,b])
+  await touches('touchMove',[{...a,y:a.y-41},{...b,x:330}])
+  const to=await page.evaluate(()=>{
+    for(let j=0;j<60;j++)demo.update(1/60)
+    return [demo.s.yaw,...demo.game.pos.toArray()]
+  })
+  await touches('touchEnd',[])
+  assert(Math.abs(from[0]-to[0])>.15&&Math.abs(from[1]-to[1])>.9,'dual touch '+to)
+  await page.locator('#air').tap()
+  const jump=await page.locator('#jump').boundingBox()
+  await touches('touchStart',[{x:jump.x+22,y:jump.y+24,id:15}])
+  assert(await page.evaluate(()=>{for(let j=0;j<60;j++)demo.update(1/60);return demo.drone.y>47}),'touch flight')
+  await touches('touchEnd',[])
+  await page.locator('#walk').tap()
+  await page.locator('#map').tap()
+  assert(await page.locator('#atlas').isVisible())
+  if(process.env.CAPTURE)await page.screenshot({path:process.env.CAPTURE})
+  await page.locator('#atlas .close').tap()
+  await page.locator('#help').tap()
+  await page.locator('#quality').selectOption('low')
+  await page.locator('#reset').tap()
+  assert(await page.evaluate(()=>demo.game.pos.distanceTo({x:-58.15,y:0,z:33.65})<.06))
+  assert.deepEqual(errors,[])
+  console.log('Touch controls, flight, map, settings and return passed')
+}finally{
+  if(browser)await browser.close()
+  await server.close()
+}
