@@ -59,3 +59,16 @@ npm run dev
 执行 `npm run build` 会生成 `dist/index.html`。安装 Chromium 后可运行 `npm test` 检查人物移动、碰撞、地图、触摸和飞行。可通过 `npx playwright install chromium` 安装测试浏览器。
 
 网站由 `gh-pages` 分支根目录发布。更新版本时，把构建产物同步到主分支的 `docs/index.html` 和发布分支的 `index.html`，同时更新离线包及同内容的网络测试页 `globalping-play.html`。
+
+### 导出校园模型和人物动作
+
+在项目根目录安装好依赖和 Chromium 后，可以使用随附的[导出工具](tools)重新生成 3D 文件。中文牌匾使用系统字体，建议先确认本机有中文字体。
+
+```sh
+node tools/export.mjs --views
+blender -b --python-exit-code 1 -P tools/make_blend.py
+```
+
+第一步在 `generated/` 生成静态校园 `campus.glb`、带待机、行走、奔跑和跳跃动作的 `walker.glb`、出生点数据和三张 4K 画面。只需要模型时可以省略 `--views`。
+
+第二步用 Blender 4.3.2 导入这两个 GLB 并写出 `generated/ErZhong.blend`，包含 8 个分组和 6 个机位。网页实时计算的物理碰撞、叶片摆动与路人不会随模型一起运行。再次导出前请另存手工改过的工程。
