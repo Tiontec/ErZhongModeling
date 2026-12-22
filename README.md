@@ -1,5 +1,7 @@
 # 竹影二中 · 高州市第二中学 3D 漫游
 
+<img src="src/author/tiontec.jpg" width="32" height="32" alt="" align="absmiddle"> 作者：[雾峥奕](https://github.com/Tiontec)
+
 **[进入校园，开始漫游](https://tiontec.github.io/ErZhongModeling/)**　·　[下载离线版，约 2.4 MB](https://tiontec.github.io/ErZhongModeling/ErZhong-Play.zip)
 
 从竹叶下的小径出发，穿过教学区，到篮球场和田径场走走。点右上角的 **无人机** 就能从空中看校园，切回步行会回到起飞的位置。

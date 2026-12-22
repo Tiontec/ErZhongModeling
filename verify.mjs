@@ -12,8 +12,28 @@ try{
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-  await page.goto('http://127.0.0.1:5188/?testing&skip')
+  // Check the actual loading page before the game module replaces it.
+  let allowBoot
+  const ready=new Promise(resolve=>{allowBoot=resolve})
+  await page.route('**/src/main.js',async route=>{await ready; await route.continue()})
+  const checkAuthor=async parent=>{
+    const credit=page.locator(parent+' .author')
+    assert(await credit.isVisible())
+    assert.equal(await credit.textContent(),'作者：雾峥奕')
+    assert(await credit.locator('img').evaluate(async img=>{
+      await img.decode()
+      return img.naturalWidth>0 && img.naturalHeight>0
+    }))
+  }
+  await page.goto('http://127.0.0.1:5188/?testing&skip',{waitUntil:'commit'})
+  try{
+    await page.waitForSelector('#loading .author')
+    await checkAuthor('#loading')
+  }finally{
+    allowBoot()
+  }
   await page.waitForFunction(()=>window.demo||document.querySelector('#status').innerText.includes('失败'),null,{timeout:130000})
+  await checkAuthor('#hud')
   assert.deepEqual(errors,[])
   const result=await page.evaluate(()=>{
     const {game,boxes,go,update,walker,action,camera,drone}=demo
@@ -69,6 +89,7 @@ try{
   await touches('touchEnd',[])
   assert(Math.abs(from[0]-to[0])>.15&&Math.abs(from[1]-to[1])>.9,'dual touch '+to)
   await page.locator('#air').tap()
+  await checkAuthor('#hud')
   const jump=await page.locator('#jump').boundingBox()
   await touches('touchStart',[{x:jump.x+22,y:jump.y+24,id:15}])
   assert(await page.evaluate(()=>{for(let j=0;j<60;j++)demo.update(1/60);return demo.drone.y>47}),'touch flight')
