@@ -2,11 +2,11 @@
 
 <img src="src/author/tiontec.jpg" width="32" height="32" alt="" align="absmiddle"> 作者：[雾峥奕](https://github.com/Tiontec)
 
-**[下载完整 HTML 单文件（4.67 MB）](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/main/ErZhong-Play.html)**　·　[查看仓库中的文件](ErZhong-Play.html)
+**[下载单文件 ZIP（约 2.4 MB）](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/main/ErZhong-HTML.zip)**　·　[查看压缩包](ErZhong-HTML.zip)
 
-保存 `ErZhong-Play.html` 后，可直接用电脑浏览器打开。
+解压 `ErZhong-HTML.zip`，用电脑浏览器打开里面唯一的文件 `ErZhong-Play.html`。
 
-**[进入校园，开始漫游](https://tiontec.github.io/ErZhongModeling/)**　·　[下载离线版，约 2.4 MB](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/main/ErZhong-Play.zip)
+**[进入校园，开始漫游](https://tiontec.github.io/ErZhongModeling/)**　·　[下载含许可说明的离线版，约 2.4 MB](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/main/ErZhong-Play.zip)
 
 从竹叶下的小径出发，穿过教学区，到篮球场和田径场走走。点右上角的 **无人机** 就能从空中看校园，切回步行会回到起飞的位置。
 
@@ -38,7 +38,7 @@
 
 页面把代码、贴图和物理引擎都打包在一个 HTML 文件里，不需要登录或另装插件。若手机内置浏览器无法显示场景，可复制链接到系统浏览器。画面不流畅时，点右上角问号，把画质切到「流畅」。
 
-中国大陆不同网络的访问速度可能有差异。电脑可下载上方离线包，解压后用浏览器打开其中的 `index.html`。仓库中也保存了[同一份离线包](ErZhong-Play.zip)。
+中国大陆不同网络的访问速度可能有差异。电脑可下载含许可说明的离线包，解压后用浏览器打开其中的 `index.html`。仓库中也保存了[同一份离线包](ErZhong-Play.zip)。
 
 | 无人机视角 | 教学区 |
 | --- | --- |
@@ -64,7 +64,7 @@ npm run dev
 
 执行 `npm run build` 会生成 `dist/index.html`。安装 Chromium 后可运行 `npm test` 检查人物移动、碰撞、地图、触摸和飞行。可通过 `npx playwright install chromium` 安装测试浏览器。
 
-网站由 `gh-pages` 分支根目录发布。更新版本时，把构建产物同步到主分支的 `ErZhong-Play.html`、`docs/index.html` 和发布分支的 `index.html`，同时更新离线包及同内容的网络测试页 `globalping-play.html`。
+网站由 `gh-pages` 分支根目录发布。更新版本时，把构建产物同步到主分支的 `ErZhong-HTML.zip`（内含 `ErZhong-Play.html`）、`docs/index.html` 和发布分支的 `index.html`，同时更新离线包及同内容的网络测试页 `globalping-play.html`。
 
 ### 导出校园模型和人物动作
 
