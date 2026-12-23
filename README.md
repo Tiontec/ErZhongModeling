@@ -2,7 +2,7 @@
 
 <img src="src/author/tiontec.jpg" width="32" height="32" alt="" align="absmiddle"> 作者：[雾峥奕](https://github.com/Tiontec)
 
-**[下载单文件 ZIP（约 2.4 MB）](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/main/ErZhong-HTML.zip)**　·　[查看压缩包](ErZhong-HTML.zip)
+**[下载单文件 ZIP（约 2.4 MB）](https://raw.githubusercontent.com/Tiontec/ErZhongModeling/main/ErZhong-HTML.zip)**　·　[查看压缩包](ErZhong-HTML.zip)
 
 解压 `ErZhong-HTML.zip`，用电脑浏览器打开里面唯一的文件 `ErZhong-Play.html`。
 
