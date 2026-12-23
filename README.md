@@ -2,7 +2,11 @@
 
 <img src="src/author/tiontec.jpg" width="32" height="32" alt="" align="absmiddle"> 作者：[雾峥奕](https://github.com/Tiontec)
 
-**[进入校园，开始漫游](https://tiontec.github.io/ErZhongModeling/)**　·　[下载离线版，约 2.4 MB](https://tiontec.github.io/ErZhongModeling/ErZhong-Play.zip)
+**[下载完整 HTML 单文件（4.67 MB）](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/main/ErZhong-Play.html)**　·　[查看仓库中的文件](ErZhong-Play.html)
+
+保存 `ErZhong-Play.html` 后，可直接用电脑浏览器打开。
+
+**[进入校园，开始漫游](https://tiontec.github.io/ErZhongModeling/)**　·　[下载离线版，约 2.4 MB](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/main/ErZhong-Play.zip)
 
 从竹叶下的小径出发，穿过教学区，到篮球场和田径场走走。点右上角的 **无人机** 就能从空中看校园，切回步行会回到起飞的位置。
 
@@ -60,7 +64,7 @@ npm run dev
 
 执行 `npm run build` 会生成 `dist/index.html`。安装 Chromium 后可运行 `npm test` 检查人物移动、碰撞、地图、触摸和飞行。可通过 `npx playwright install chromium` 安装测试浏览器。
 
-网站由 `gh-pages` 分支根目录发布。更新版本时，把构建产物同步到主分支的 `docs/index.html` 和发布分支的 `index.html`，同时更新离线包及同内容的网络测试页 `globalping-play.html`。
+网站由 `gh-pages` 分支根目录发布。更新版本时，把构建产物同步到主分支的 `ErZhong-Play.html`、`docs/index.html` 和发布分支的 `index.html`，同时更新离线包及同内容的网络测试页 `globalping-play.html`。
 
 ### 导出校园模型和人物动作
 
