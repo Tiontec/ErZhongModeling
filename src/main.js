@@ -1,3 +1,4 @@
+import {upperGallery} from './gallery.js'
 import {campusLife} from './life.js'
 import {afterSchool} from './afterSchool.js'
 import * as T from 'three'
@@ -30,15 +31,38 @@ async function boot(){
   scene.add(sun,sun.target,hemi)
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=limited?T.PCFShadowMap:T.PCFSoftShadowMap
   const maps=await environment(scene)
-  const skyDome=new T.Mesh(new T.SphereGeometry(1380,64,32),new T.ShaderMaterial({uniforms:{tint:{value:new T.Color(0xffffff)},panorama:{value:maps.sky}},side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 sight;void main(){sight=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 sight;uniform vec3 tint;uniform sampler2D panorama; void main(){vec3 d=normalize(sight);vec2 st=vec2(atan(d.z,d.x)*0.159155+.5,asin(clamp(d.y,-1.,1.))*.31831+.5);vec3 sky=texture2D(panorama,st).rgb*1.25;gl_FragColor=vec4(mix(vec3(.59,.738,.88),sky,smoothstep(-.025,.215,d.y))*tint,1.);
- #include <colorspace_fragment>
-}`}))
+  const skyDome=new T.Mesh(new T.SphereGeometry(1380,64,32),new T.ShaderMaterial({
+    uniforms:{
+      tint:{value:new T.Color(0xffffff)},panorama:{value:maps.sky},
+      sunDir:{value:new V()},sunColor:{value:new T.Color()},haze:{value:new T.Color()}
+    },
+    side:T.BackSide,depthWrite:false,
+    vertexShader:`varying vec3 sight;
+      void main(){
+        sight=mat3(modelMatrix)*position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec3 sight;
+      uniform vec3 tint,sunDir,sunColor,haze;
+      uniform sampler2D panorama;
+      void main(){
+        vec3 d=normalize(sight);
+        vec2 st=vec2(atan(d.z,d.x)*.159155+.5-.4711,asin(clamp(d.y,-1.,1.))*.31831+.5);
+        vec3 sky=texture2D(panorama,vec2(fract(st.x),st.y)).rgb*1.25*tint;
+        float angle=max(0.,1.-dot(d,sunDir));
+        vec3 sunlight=sunColor*(1.4*(1.-smoothstep(.000024,.000055,angle))+
+          .55*exp(-angle*340.)+.24*exp(-angle*12.));
+        gl_FragColor=vec4(mix(haze,sky,smoothstep(-.025,.215,d.y))+sunlight,1.);
+        #include <colorspace_fragment>
+      }`
+  }))
   scene.background=new T.Color(0xc9e0f3);skyDome.name='晴空';skyDome.rotation.y=-2.96;skyDome.renderOrder=-100;scene.add(skyDome)
   $('status').textContent='正在搭建楼宇与林荫道…'
   await new Promise(r=>requestAnimationFrame(r))
   const boxes=[]
   const solid=(x,z,w,d,h,b=0)=>boxes.push([x,z,w,d,h,b])
   scene.background=maps.sky;buildArchitecture(scene,solid);scene.background=new T.Color(0xc9e0f3)
+  upperGallery(scene,solid)
   const green=campus(scene,solid,maps)
   ground(scene,maps,boxes)
   const [walker,game]=await Promise.all([createWalker(),physics(scene,boxes)])
@@ -80,23 +104,71 @@ async function boot(){
   const play=afterSchool(scene,walker,n=>life.reward(n))
   const life=await campusLife({scene,sun,hemi,sky:skyDome,game,play,state:s,go,panel,testing})
   const map=initMap(go,()=>play.point||life.goal)
+  // One cloth shader serves all students. Use bind-space coordinates so the
+  // fabric detail stays attached to the uniform through each animation.
+  const weave={value:1}
+  const uniform=walker.root.children[0].material
+  uniform.onBeforeCompile=shader=>{
+    shader.uniforms.weave=weave
+    shader.vertexShader='varying vec3 garment;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\n garment=position;')
+    shader.fragmentShader='varying vec3 garment; uniform float weave;\n'+shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        float cloth=1.-smoothstep(.02,.15,diffuseColor.r-diffuseColor.b);
+        float closeUp=1.-smoothstep(1.5,5.,length(vViewPosition));
+        vec2 uv=vec2(garment.x+garment.z,garment.y)*870.;
+        float detail=1.-smoothstep(.8,3.,length(fwidth(uv)));
+        float rib=sin(uv.x+uv.y*.2)*sin(uv.y-uv.x*.2);
+        diffuseColor.rgb*=1.+cloth*weave*closeUp*detail*rib*.095;
+        roughnessFactor=mix(.61,.87,cloth);`)
+  }
   const q=$('quality')
-  q.value=soft&&!testing?'low':limited?'mid':'high'
+  const shadows=$('shadows')
+  const labels={
+    high:'细致纹理与柔和阴影。手机发热时可切换到均衡。',
+    mid:'保留建筑细节，适当降低分辨率和阴影精度。',
+    low:'减少远处植被与阴影刷新次数，优先保证流畅度。'
+  }
+  // Always start at highest on both touch and desktop devices.
+  q.value='high'
   function resize(){
-    const ratio={low:.85,mid:1.16,high:1.75}[q.value]
-    const res={low:soft?475000:1152000,mid:2100000,high:4200000}[q.value]
+    const ratio={low:.85,mid:1.16,high:limited?2:2.25}[q.value]
+    const res={low:soft?475000:1152000,mid:2100000,high:limited?3200000:6200000}[q.value]
     renderer.setPixelRatio(Math.min(devicePixelRatio,ratio,Math.sqrt(res/(innerWidth*innerHeight))))
     renderer.setSize(innerWidth,innerHeight,false)
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
   }
+  const maxAniso=renderer.capabilities.getMaxAnisotropy()
+  const textures=new Set()
+  scene.traverse(o=>{
+    if(o.material?.map?.generateMipmaps)textures.add(o.material.map)
+  })
   function quality(){
-    const dim={low:1024,mid:1536,high:2048}[q.value]
-    sun.shadow.mapSize.set(dim,dim)
-    if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+    $('qualityNote').textContent=labels[q.value]
+    weave.value=q.value==='high'?1:0
+    for(const texture of textures){
+      const level=Math.min(maxAniso,{low:1,mid:2,high:8}[q.value])
+      if(texture.anisotropy!==level){texture.anisotropy=level;texture.needsUpdate=true}
+    }
+    const dim=Math.min(renderer.capabilities.maxTextureSize,
+      {low:1024,mid:1536,high:limited?2048:3072}[q.value])
+    if(dim!==sun.shadow.mapSize.x){
+      sun.shadow.mapSize.set(dim,dim)
+      if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+    }
+    const filter=q.value==='high'?T.PCFSoftShadowMap:T.PCFShadowMap
+    if(renderer.shadowMap.type!==filter||sun.castShadow!==shadows.checked){
+      renderer.shadowMap.type=filter
+      sun.castShadow=renderer.shadowMap.enabled=shadows.checked
+      const affected=new Set()
+      scene.traverse(obj=>{if(obj.receiveShadow&&obj.material)affected.add(obj.material)})
+      for(const material of affected)material.needsUpdate=true
+    }
     renderer.shadowMap.needsUpdate=true
     resize()
   }
-  q.onchange=quality;quality();window.addEventListener('resize',resize)
+  q.onchange=shadows.onchange=quality
+  quality();window.addEventListener('resize',resize)
   function panel(name){
     const close=name==='close'||!$(name).hidden
     $('over').hidden=close;$('manual').hidden=close||name!=='manual';$('atlas').hidden=close||name!=='atlas'
@@ -104,16 +176,18 @@ async function boot(){
     $('story').hidden=close||name!=='story'
     play.stop()
     input.clear();document.exitPointerLock?.()
+    if(name==='manual'&&!close)$('manual').scrollTop=0
     map(flying?drone:game.pos,s.yaw,true)
   }
   function go(i){
     play.cancel()
-    const [name,x,z,yaw,pitch]=stops[i]
+    const [name,x,z,yaw,pitch,floor=0]=stops[i]
     flying=false;droneVel.setScalar(0);input.mode(false)
     s.yaw=yaw;s.pitch=pitch;s.zoom=4.25
-    if(!i)first=false
-    game.teleport(x,z)
-    walker.root.rotation.y=yaw;boom=s.zoom;targetY=1.52
+    if(!i||game.pos.y>12)first=false
+    if(floor)first=true
+    game.teleport(x,z,floor+.91)
+    walker.root.rotation.y=yaw;boom=s.zoom;targetY=floor+1.52
     panel('close');update(0)
     if(elapsed>0)toast(name)
   }
@@ -171,14 +245,14 @@ async function boot(){
     const snap=2*size/sun.shadow.mapSize.x
     for(const k of ['x','z'])focus[k]=Math.round(focus[k]/snap)*snap
     sun.target.position.copy(focus)
-    sun.position.set(123,194,-102).add(focus)
+    sun.position.copy(skyDome.material.uniforms.sunDir.value).multiplyScalar(255).add(focus)
     const sh=sun.shadow.camera
     Object.assign(sh,{left:-size,right:size,top:size,bottom:-size});sh.updateProjectionMatrix()
-    sun.shadow.normalBias=flying?.105:.036
+    sun.shadow.normalBias=flying ? .105 : q.value==='high' ? .026 : .045
     scene.fog.density=flying?.00142:.00212
     renderer.shadowMap.autoUpdate=q.value==='high'
     if(q.value!=='high'){
-      const didMove=sun.position.distanceToSquared(lastLight)>.001
+      const didMove=sun.position.distanceToSquared(lastLight)>.09
       if(didMove||elapsed-lastShadowTime>1/(q.value==='mid'?22:12)){
         renderer.shadowMap.needsUpdate=true
         lastShadowTime=elapsed;lastLight.copy(sun.position)
@@ -247,6 +321,7 @@ async function boot(){
   $('status').textContent='正在生成竹影与光照…'
   go(0)
   life.restore();walker.root.rotation.y=s.yaw
+  if(game.pos.y>12){targetY=game.pos.y+1.6;first=true}
   update(timestep*2);if(!testing||!location.search.includes("skip"))renderer.render(scene,camera)
   $('loading').hidden=true
   setTimeout(()=>{$('touchHint').style.opacity=0},6500)

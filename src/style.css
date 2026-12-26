@@ -139,3 +139,60 @@ aside{bottom:calc(var(--bottom) + 122px);flex-direction:column}#stick{display:gr
  #choices{gap:5px}
  #note{margin-top:7px}
 }
+
+/* Graphics and input preferences */
+#manual{width:min(438px,93vw);padding:22px 24px;overscroll-behavior:contain}
+#manual .heading small{font-size:12px;letter-spacing:1px}
+#manual .graphics{margin-top:14px;background:#edf3e8;border-radius:17px;padding:0 16px}
+.graphics .row{display:flex;align-items:center;gap:12px;min-height:54px;font-weight:650;font-size:14px}
+.graphics .row+.row{border-top:1px solid #dbe5d7}
+.graphics label{margin-right:auto}
+#quality{color:white;background:#154d3c;padding:8px 12px;border-radius:12px;font-weight:650;min-width:106px}
+#qualityNote{color:#496356;font-size:13px;margin:0;padding:0 0 12px;border-bottom:1px solid #dbe5d7}
+#shadows{appearance:none;width:46px;height:27px;margin:0;padding:3px;border-radius:24px;background:#84978b;cursor:pointer}
+#shadows:checked{background:#14664c}
+#shadows:before{display:block;content:"";width:21px;height:21px;background:white;box-shadow:0 1px 4px #0b221e44;border-radius:50%;transition:transform .14s}
+#shadows:checked:before{transform:translateX(19px)}
+#sensitivity{accent-color:#14664c;width:min(33vw,160px);margin:0;touch-action:none;cursor:pointer;min-height:36px}
+#sensitivityValue{font-size:13px;color:#2e5549;min-width:37px;text-align:right;font-variant-numeric:tabular-nums}
+#manual summary{cursor:pointer;padding:16px 2px;font-size:14px;font-weight:650}
+#manual dl{margin:0 0 18px;gap:9px;font-size:13px}
+#manual .settings{justify-content:space-between;padding-top:14px}
+#manual .settings button{margin:0;font-weight:650;min-height:42px}
+#manual #reset{background:#e4eedf;color:#154d3c}
+#manual #close{padding:10px 26px}
+@media(max-height:480px){
+ #manual{max-height:96dvh;padding:12px 18px}
+ #manual h2{font-size:20px}
+ #manual .heading small{display:none}
+ #manual .graphics{margin-top:8px}
+ .graphics .row{min-height:43px}
+ #qualityNote{font-size:12px;padding-bottom:8px}
+ #manual .settings{padding-top:9px}
+ #manual summary{padding:10px 2px}
+}
+@media(max-width:365px){
+ #manual{padding:16px}
+ .graphics .row{gap:5px}
+ #sensitivity{width:28vw}
+ #manual #close{padding:9px 16px}
+}
+/* Keep the expanded 16 destinations visible without shrinking the plan. */
+#stops{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px;align-content:center}
+#stops button{white-space:nowrap;font-size:13px;gap:5px;padding:6px 4px}
+#atlas{width:min(94vw,915px)}
+#plan{width:calc(100% - 306px);align-self:center}
+@media(max-width:740px) and (min-height:501px){
+ #plan{width:100%;max-height:38dvh}
+ .atlasbody{flex-direction:column;gap:10px}
+ #stops button{padding:4px;font-size:12px}
+}
+@media(max-height:500px){
+ #atlas{width:96vw;padding:12px 18px;max-height:96dvh}
+ #atlas .heading small{display:none}
+ #atlas .atlasbody{flex-direction:row;gap:10px;margin-top:7px;align-items:center}
+ #plan{width:47%;max-height:68dvh}
+ #stops{gap:2px;max-height:68dvh;overflow-y:auto;touch-action:pan-y;align-content:start}
+ #stops button{font-size:12px;padding:3px}
+ #atlas .foot{margin-top:6px}
+}

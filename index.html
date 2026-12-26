@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <meta name="author" content="雾峥奕">
-<meta name="theme-color" content="#15322d"><title>竹影二中 · 二中模拟器 2.1 · 放学以后</title>
+<meta name="theme-color" content="#15322d"><title>竹影二中 · 二中模拟器 2.2 · 放学以后</title>
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -28,7 +28,7 @@
 <nav>
   <section class="glass" id="modes"><button id="walk" class="active" title="步行模式"><i data-i="walk"></i><span>步行</span></button><button id="air" title="无人机模式 (F)"><i data-i="drone"></i><span>无人机</span></button></section>
   <button class="glass" id="sound" title="开启环境音" aria-label="环境音"><i data-i="mute"></i></button>
-  <button class="glass" id="help" title="操作说明与设置 (H)" aria-label="操作说明与设置"><i data-i="help"></i></button>
+  <button class="glass" id="help" title="设置 (H)" aria-label="设置" aria-controls="manual"><i data-i="settings"></i></button>
   <button class="glass" id="full" title="切换全屏" aria-label="全屏"><i data-i="full"></i></button>
 </nav>
 <div id="telemetry" class="glass" hidden><i data-i="up"></i><span></span></div>
@@ -59,22 +59,30 @@
   <div class="atlasbody"><canvas id="plan" width="1060" height="960"></canvas><div id="stops"></div></div>
   <p class="foot">选择地点即可前往 · 根据校园简图绘制，尺寸为估算值</p>
 </div>
-<div class="panel" id="manual" hidden>
- <div class="heading"><div><small>竹影二中</small><h2>漫游指南</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
- <dl>
+<div class="panel" id="manual" role="dialog" aria-labelledby="settingsTitle" hidden>
+ <div class="heading"><div><small>二中模拟器 · 2.2</small><h2 id="settingsTitle">设置</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
+ <div class="graphics">
+  <div class="row">
+    <label for="quality">画面质量</label>
+    <select id="quality" aria-describedby="qualityNote"><option value="high" selected>最高</option><option value="mid">均衡</option><option value="low">流畅</option></select>
+  </div>
+  <p id="qualityNote" aria-live="polite"></p>
+  <div class="row"><label for="shadows">动态阴影</label><input type="checkbox" id="shadows" role="switch" checked></div>
+  <div class="row"><label for="sensitivity">转向灵敏度</label><input type="range" id="sensitivity" min="50" max="180" step="5" value="100"><output id="sensitivityValue" for="sensitivity">100%</output></div>
+ </div>
+ <details><summary>操作指南</summary><dl>
   <dt>行走与奔跑</dt><dd>WASD 移动，按住 Shift 奔跑，空格跳跃。B 上下滑板，J 选任务。C 查看校园生活，E 与身边同学互动。</dd>
   <dt>自由转向</dt><dd>拖动画面或用方向键转头。单击场景可锁定鼠标，Esc 释放。滚轮调节跟随距离。</dd>
   <dt>视角与地图</dt><dd>V 切换人称，M 打开地图，R 回到竹林。按 P 保存照片。</dd>
   <dt>无人机</dt><dd>F 起飞或返回人物，E 上升，Q 下降。按住 Shift 加速，滚轮变焦。</dd>
   <dt>触屏操作</dt><dd>左手摇杆移动，右手滑动转向。右下方按键可加速、跳跃或控制升降。</dd>
- </dl>
- <div class="settings"><label for="quality">画质</label><select id="quality"><option value="low">流畅</option><option value="mid">均衡</option><option value="high">精细</option></select><button id="reset"><i data-i="reset"></i>回到竹林</button></div>
- <p class="foot">非官方校园外景模型 · 部分位置与尺度按照片估算</p>
+ </dl></details>
+ <div class="settings"><button id="reset"><i data-i="reset"></i>回到竹林</button><button id="close">继续游戏</button></div>
 </div></div>
 <div id="loading">
   <div>
     <svg width="54" height="54" viewBox="0 0 64 64" fill="currentColor"><path d="M7 55 Q9 13 57 7 Q53 51 16 54 Q21 39 43 21 Q19 33 7 55Z"/></svg>
-    <h2>二中模拟器 2.1</h2>
+    <h2>二中模拟器 2.2</h2>
     <p class="author"><img src="/src/author/tiontec.jpg" alt="" width="44" height="44" draggable="false" fetchpriority="high"><span>作者：<strong>雾峥奕</strong></span></p>
     <p id="status">正在加载校园场景…</p>
     <div class="line"></div>

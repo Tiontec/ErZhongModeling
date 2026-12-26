@@ -19,7 +19,7 @@ export const lanes=[
   [-166,-29,111,8],[0,-23,628,16],[-236,95,23,635]
 ]
 export const gardens=[
-  [-179,12,13,6],[-111,12,38,12],[-177,99,33,10],
+  [-179,12,14.9,7.6],[-125,12,3.6,3.6],[-97,12,3.6,3.6],[-177,99,33,10],
   [-65,2,15,45],[21,31,18,26],[-20,31,15,26],
   [-68,22,16,10],[-67,40,15,9],[-51,69,7,12],[-50,92,8,11],
   [-90,79,14,4],[-117,79,14,4],[-78,61,15,4],[-130,61,15,4],
@@ -109,6 +109,8 @@ export function ground(scene,maps,boxes){
   plane(0,120,1900,1900,'grass',-3)
   for(const p of district)plane(...p,'stone',0)
   plane(0,30,74,53,'forecourt',1)
+  plane(-145,12,120,22,'forecourt',1)
+  plane(183,186,18,121,'sidewalk',1)
   plane(-100,81,88,51,'forecourt',1)
   plane(-61,32,32,9,'sidewalk',1)
   plane(-55,36,18,6,'sidewalk',1)
@@ -122,6 +124,17 @@ export function ground(scene,maps,boxes){
     for(const j of [-1,1])plane(x+(tall?j*(w/2+.1):0),z+(tall?0:j*(d/2+.1)),tall?.19:w,tall?d:.19,'stone',4,1.08)
   }
   for(const p of gardens)plane(...p,'grass',4)
+  // 493, 510 and 511: brick walk with a fork under the trees.
+  plane(-9,298,41,43,'grass',4,.68)
+  plane(-9,294,2.46,56,'sidewalk',5,.77)
+  for(let i=0;i<90;i++){
+    const t=i/89
+    plane(-9+21*t,286+19*t*t,2.49,2.4,'sidewalk',5,.77)
+    plane(-9-21*t,308-19*t*t,2.49,2.4,'sidewalk',5,.77)
+  }
+  // Canteen apron, brick verge and white hatching along the dorms (502, 512, 513).
+  plane(191.21,186,6.4,22.98,'stone',5)
+  plane(175.22,186,5.16,121,'sidewalk',3)
   paintCourts(decal,plane)
   pave()
   const crossing=canvasMap(1024,512,(c,w,h)=>{
@@ -151,6 +164,13 @@ export function ground(scene,maps,boxes){
         diffuseColor.rgb*=texture2D(contactMap,contact).rgb;
         vec3 variation=texture2D(map,vMapUv*.157).rgb;
         diffuseColor.rgb*=.93+variation*.4;
+        // Near-field aggregate and contact shading across the paving.
+        vec2 micro=vMapUv*3.75;
+        float fade=1.-smoothstep(6.,29.,length(vViewPosition));
+        if(fade>0.){
+          float rough=texture2D(map,micro).g-texture2D(map,micro+vec2(.005,.002)).g;
+          diffuseColor.rgb*=clamp(1.+rough*.65*fade,.78,1.22);
+        }
       `)
     }
     const mesh=new T.Mesh(g,m);mesh.name=b.key;mesh.receiveShadow=true;mesh.renderOrder=b.layer;group.add(mesh)

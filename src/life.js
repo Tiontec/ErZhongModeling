@@ -21,7 +21,7 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
   }catch{writable=false}
   function save(){
     if(testing)return
-    if(game.grounded&&!air)data.position=[game.pos.x,game.pos.z,state.yaw]
+    if(game.grounded&&!air)data.position=[game.pos.x,game.pos.z,state.yaw,game.pos.y]
     try{localStorage.setItem(key,JSON.stringify(data));writable=true}catch{writable=false}
   }
   window.addEventListener('pagehide',save)
@@ -54,14 +54,29 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
   }
   const blue=new T.Color(0xc9e0f3),orange=new T.Color(0xffb37d),night=new T.Color(0x30466c)
   const noon=new T.Color(0xfff7e5),lamp=new T.Color(0xff9448)
+  const paleSky=new T.Color(0xdbefff),blueHour=new T.Color(0x859bd5)
+  const warmGround=new T.Color(0xffdfc2),nightGround=new T.Color(0x9d89aa)
+  const lunar=new T.Color(0xb0ceff)
+  const atmosphere=sky.material.uniforms
   function light(){
     const altitude=Math.sin((data.time-360)*Math.PI/780)
     const day=T.MathUtils.smoothstep(altitude,-.17,.36)
     const sunset=1-Math.min(1,Math.abs(altitude-.1)*3.8)
-    sun.intensity=.32+day*2.56;hemi.intensity=.72+day*.76
-    sun.color.copy(noon).lerp(lamp,sunset*.79)
+    // Keep the glow and projected shadows aligned from morning to evening.
+    // Below the horizon, the same source becomes a soft cool moonlight.
+    const phase=(data.time-360)*Math.PI/780
+    const azimuth=phase-Math.PI/2
+    const height=.19+.93*Math.max(0,altitude)+.26*(1-day)
+    atmosphere.sunDir.value.set(Math.sin(azimuth)*.81,height,-.55).normalize()
+    sun.intensity=.38+day*2.55
+    hemi.intensity=1.06+day*.47
+    hemi.color.copy(blueHour).lerp(paleSky,day)
+    hemi.groundColor.copy(nightGround).lerp(warmGround,day)
+    sun.color.copy(noon).lerp(lamp,sunset*.79).lerp(lunar,1-day)
+    atmosphere.sunColor.value.copy(sun.color).multiplyScalar(.14+.86*day)
     scene.fog.color.copy(night).lerp(blue,day).lerp(orange,sunset*.48)
-    sky.material.uniforms.tint.value.setRGB(.06+.94*day,.115+.885*day,.25+.75*day).lerp(lamp,.52*sunset)
+    atmosphere.haze.value.copy(scene.fog.color)
+    atmosphere.tint.value.setRGB(.06+.94*day,.115+.885*day,.25+.75*day).lerp(lamp,.52*sunset)
   }
   function tick(dt,flying){
     air=flying
@@ -145,8 +160,10 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
   }
   function restore(){
     const p=data.position
-    if(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&Math.abs(p[0])<250&&p[1]>-32&&p[1]<413){
-      game.teleport(p[0],p[1]);state.yaw=p[2]
+    if(Array.isArray(p)&&[3,4].includes(p.length)&&p.every(Number.isFinite)&&Math.abs(p[0])<250&&p[1]>-32&&p[1]<413){
+      const height=p[3]>12&&Math.abs(p[0]+179)<20&&Math.abs(p[1]+.37)<1.4?15.04:Math.min(6,Math.max(0,p[3]||0))
+      game.teleport(p[0],p[1],height+.91);state.yaw=p[2]
+      if(height>12)state.pitch=-.78
     }
   }
   return {tick,restore,open:()=>open(-1),talk:()=>{if(near>=0)open(near)},

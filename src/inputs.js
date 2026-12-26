@@ -4,12 +4,18 @@ import {MathUtils as M} from 'three'
 export function controls(canvas,action){
   const held=new Set(),state={...spawn,zoom:4.25,fov:58,jump:false,joyX:0,joyY:0}
   const keyMap={KeyC:'life',KeyB:'board',KeyJ:'jobs',KeyF:'air',KeyM:'map',KeyH:'help',KeyV:'pov',KeyP:'photo',KeyR:'reset'}
+  const sensitivity=$('sensitivity')
+  let gain=1
+  sensitivity.oninput=()=>{
+    gain=Number(sensitivity.value)/100
+    $('sensitivityValue').textContent=sensitivity.value+'%'
+  }
   function rotate(dx,dy){
-    state.yaw-=dx;state.pitch=M.clamp(state.pitch-dy,-1.524,1.26)
+    state.yaw-=dx*gain;state.pitch=M.clamp(state.pitch-dy*gain,-1.524,1.26)
   }
   window.addEventListener('keydown',e=>{
     if(e.code==='Escape'){action('close');return}
-    if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='SELECT')return
+    if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches?.('select,input,summary'))return
     if(e.code==='KeyE'&&!action('isFlying')&&!e.repeat){action('talk');return}
     if(!e.repeat&&keyMap[e.code]){action(keyMap[e.code]);e.preventDefault();return}
     if(!$('over').hidden)return

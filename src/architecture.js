@@ -144,6 +144,12 @@ function facadeAtlas(random,scene) {
           float grain=texture2D(wallGrain,plane/2.4).r;
           float weather=texture2D(wallGrain,plane/91.).r;
           float dust=smoothstep(0.,.85,archPos.y);
+          // Analytic tile joints fade to a smooth surface at distance.
+          vec2 cell=plane*vec2(8.,14.);
+          vec2 aa=max(fwidth(cell),vec2(.001));
+          vec2 dist=min(fract(cell),1.-fract(cell));
+          vec2 seam=(1.-smoothstep(vec2(.008),vec2(.024)+aa*.58,dist))*(1.-smoothstep(.12,.64,aa));
+          diffuseColor.rgb*=1.-.26*max(seam.x,seam.y);
           diffuseColor.rgb*=(grain*.72+weather*.40)*(.73+.27*dust);
         }`)
       .replace('#include <opaque_fragment>',`
@@ -428,7 +434,13 @@ export function buildArchitecture(scene,solid) {
       face(s*4,2.03,10.9,.94,1.16,cream);
       for(let i=0;i<10;i++)face(s*4,2.13+i*.1,10.92,.76,.021,iron);
     }
-    label('综合楼',0,12.91,12.09,1.95,3.36);
+    // 488 shows the name above the portico, with the hall below it.
+    label('永盛楼',0,12.48,13.71,1.95,3.26,0xe4b14d);
+    label('常青报告厅',0,10.14,13.72,1.24,1.88,0x8a5a27);
+    for(const s of [-1,1]){
+      box(s*5.94,.04,13.68,1.23,8.95,.1,chalk);
+      label(s>0?'常年累月':'青出蓝中',s*5.94,8.02,13.76,.86,1.35,0x946321,0,true);
+    }
     for(let j=0;j<6;j++){
       for(let k=-7;k<=7;k++)
         windowPane(k*3.4,.85+4.14*j,-12.023,3.11,3.1,2,j>3?2:1);
@@ -477,6 +489,14 @@ export function buildArchitecture(scene,solid) {
         box(s*(A-.045),h+.44,-1.36,.2,1.6,d-2.69,plaster,.96,.93);
         const direction=s===1?1:3;
         if(dorm){
+          // Grilled drying balconies and tiled end walls opposite the canteen.
+          if(X===148&&s===(rotation===0?1:-1)){
+            const u=s*(A+.22)
+            box(u,h,B*.23,.32,1.01,4.44,0xb8a397)
+            box(u,h+3.19,B*.23,.33,.22,4.44,chalk)
+            for(let k=-6;k<=6;k++)box(u+s*.14,h+1,B*.23+k*.34,.043,2.21,.041,iron)
+            box(u+s*.14,h+2.12,B*.23,.05,.06,4.44,iron)
+          }
           for(const offset of [-.47,.3])windowPane(s*(A+.157),h+.76,B*offset,2.44,2.27,direction,1);
         }else{
           // Recessed side landing, coping and weather hood.
@@ -526,20 +546,35 @@ export function buildArchitecture(scene,solid) {
         label(name,s*(A+.55),storey+.69,3.16,.79,1.16,0x91642b,s>0?1:3);
         box(x,0,B,2.6,H+1.12,.79,plaster,.71,.99);
         block(x,B,2.6,.79,H+1.12);
-        if(s<0)label(mottos[index%6],x,H-1.07,B+.46,1.44,2.68,red,0,true);
-        else label(name,x,H-2.3,B+.46,1.53,2.44,red,0,true);
+        if(s<0)label(index===4?'海纳百川 有容乃大':mottos[index%6],x,H-1.07,B+.46,1.44,2.68,red,0,true);
+        else if(index<4)label(name,x,H-2.3,B+.46,1.53,2.44,red,0,true);
       }
     }
     if(!dorm){
-      banner(banners[index%4],0,storey*4+.29,B+.14,w*.455,1.11);
-      banner(banners[(index+1)%4],0,storey*3+.29,B+.14,w*.455,1.11,0,0xb52125,ivory);
-      label(index===4?'教学楼⑤':name,0,storey+.45,B+.16,.9,1.32,0x754f28);
+      if(index===4||index===5){
+        // 497/499: the two wings carry different roof inscriptions.
+        box(0,H-.16,B+.12,36,1.34,.21,chalk);
+        label(index===4?'天命之谓性 率性之谓道 修道之谓教':'人法地 地法天 天法道 道法自然',
+          0,H+.49,B+.263,.98,1.67,red);
+      }else if(index===1){
+        box(0,H-.16,B+.12,36,1.34,.21,chalk);
+        label('为天地立心 为生民立命',0,H+.49,B+.26,.99,1.8,red);
+        banner('志之所趋 无远弗届',0,storey*5+.29,B+.14,24,1.08);
+        banner('策马扬鞭争在前 自古英雄出少年',0,storey*4+.29,B+.14,24,1.08);
+      }else banner(banners[index%4],0,storey*4+.29,B+.14,w*.455,1.11);
+      if(index<4)banner(banners[(index+1)%4],0,storey*3+.29,B+.14,w*.455,1.11,0,0xb52125,ivory);
+      label(index===3?name:'教学楼'+'①②③④⑤⑥'[index],0,storey+.45,B+.16,.9,1.32,0x754f28);
     }else{
       label(name,0,storey+.24,B+.15,.96,1.38,red);
       for(let s of [-1,1]){
         box(s*19.7,0,-B-.49,3.4,H+1.12,.64,plaster,.74,1);
         label(name,s*19.7,H-3.1,-B-.86,1.45,2.52,red,2,true);
       }
+    }
+    if(dorm&&X===148){
+      const dir=rotation===0?1:3,side=rotation===0?1:-1;
+      label('学生公寓',side*(A+.53),H-1.57,0,1.2,2.05,0x946a35,dir);
+      banner('心中有梦 脚下有路',side*(A+.52),2.86,-2.5,6.7,1.69,dir,0xa84a42,white);
     }
     roof(w,d,H);
     end(name);
@@ -564,10 +599,13 @@ export function buildArchitecture(scene,solid) {
       box(a,0,s*1.9,.46,floor*n+.88,.47,chalk,.64,1);
       block(a,s*1.9,.46,.47,floor*n+.88);
     }
-    if(!dorm)banner('读书须有水滴石穿之功',0,n*floor+.23,2.18,d-.93,1.06,0,0xc42945,white);
+    if(!dorm){
+      banner('走稳高中教育高质量发展道路',0,n*floor+.23,-2.18,d-.93,1.06,2,chalk,red);
+      banner('读书须有水滴石穿之功',0,n*floor+.23,2.18,d-.93,1.06,0,0xc42945,white);
+    }
     end('连廊');
   }
-  for(const [x,a,b,i,j,side] of [[-179,-8,32,6,5,1],[-111,-8,32,1,2,1],[-177,77,121,3,4,-1]]){
+  for(const [x,a,b,i,j,side] of [[-179,-8,32,6,5,-1],[-111,-8,32,1,2,1],[-177,77,121,3,4,-1]]){
     wing(x,a,0,'教学楼'+i,i-1);
     wing(x,b,2,j===4?'实验楼':'教学楼'+j,j-1);
     gallery(x+side*24.25,(a+b)/2,b-a-18,side);
@@ -679,39 +717,95 @@ export function buildArchitecture(scene,solid) {
 
   function dining(){
     begin(218,186,3);
-    const H=14.7;
+    const H=14.7, brick=0xc56540, tile=0xe3e4df, steel=0x505359;
     box(0,0,-2.26,120,H,40.48,0xf1e4cf,.71,1);
-    block(0,-2.26,120,40.48,H);roof(120,45,H);
-    for(let s of [-1,1]){
-      const d=s===1?1:3;
-      box(s*56,0,20.12,8,H,4.8,0xc3885e,.81,1);
-      block(s*56,20.12,8,4.8,H);
-      for(let j=0;j<3;j++){
-        const h=j*4.91;
-        for(let k=0;k<8;k++)windowPane(s*60.03,h+.92,-19+k*5.38,4.49,3.01,d,1);
-        windowPane(s*56,h+.63,22.55,6.39,3.6,0,2);
-      }
-    }
+    block(0,-2.26,120,40.48,H);
+    roof(120,45,H);
     for(let j=0;j<3;j++){
       const h=j*4.91;
-      for(let i=-12;i<=12;i++) {
-        const a=i*4.11;
-        windowPane(a,h+.11,18.04,3.96,4.03,0,j===0?1:0);
-        windowPane(i*4.56,h+.87,-22.53,4.16,3.24,2,1);
-        if(!j)box(a,h+.86,18.19,.09,1.24,.2,iron);
-      }
-      box(0,h+4.38,20.28,104,.49,4.8,cream);
-      box(0,h+4.51,22.45,104,1.29,.28,chalk);
+      for(let i=-12;i<=12;i++)windowPane(i*4.56,h+.87,-22.53,4.16,3.24,2,1);
       box(0,h+4.55,-22.63,120,.36,.44,0xc29e7c);
     }
-    // Photos 494, 504, 508. The street faces local +Z.
-    const brick=0xb55a39, tile=0xe3e4df, steel=0x505359
-    for(let i=-6;i<=6;i++){
-      if(Math.abs(i)<3)continue
-      box(i*8,0,21.95,.89,H,.86,brick,.76,1);block(i*8,21.95,.89,.86,H);
+
+    // 502–503 look along the right wing toward the doors. 513–515 look
+    // across the road at the left wing, including its flared end wall.
+    const front=24.65;
+    function arch(x){
+      const base=10.06, radius=3.57, rise=3.13;
+      const curve=t=>base+rise*(1-t*t);
+      windowPane(x,base,front+.032,2*radius,rise,0,1,.64);
+      // Mask the upper corners of a single continuous sheet of glass.
+      // The return between the glass and the brickwork gives the arch depth.
+      for(let i=-12;i<12;i++){
+        const l=x+i*radius/12,r=x+(i+1)*radius/12;
+        const yl=curve(i/12),yr=curve((i+1)/12),z=front+.16;
+        quad([l,yl,z],[r,yr,z],[r,13.23,z],[l,13.23,z],brick);
+        quad([l,yl,front],[r,yr,front],[r,yr,z],[l,yl,z],steel);
+      }
+      face(x,13.23,front+.16,radius*2,2.47,brick);
+      box(x,13.2,front+.12,1.09,2.5,.14,tile);
+      for(let i=-2;i<=2;i++){
+        const h=curve((Math.abs(i)+.03)/3)-base;
+        box(x+i*radius/3,base,front+.06,.059,h,.052,iron);
+      }
+      for(let i=1;i<3;i++){
+        const half=radius*Math.sqrt(1-i/3);
+        box(x,base+rise*i/3,front+.065,2*half,.05,.053,iron);
+      }
     }
-    box(0,0,22.95,42,13.98,.62,tile)
-    block(0,22.95,42,.62,13.98)
+    for(const side of [-1,1]){
+      const dir=side===1?1:3;
+      box(side*40.5,0,21.3,39,15.7,6.7,brick,.87,1);
+      block(side*40.5,21.3,39,6.7,15.7);
+      for(let j=0;j<3;j++){
+        for(let k=0;k<8;k++)windowPane(side*60.03,j*4.91+.92,-19+k*5.43,4.49,3.01,dir,1);
+      }
+      for(const y of [4.26,9.1]){
+        box(side*40.5,y,front+.1,39,.95,.26,tile);
+        box(side*40.5,y,front+.22,39,.07,.11,stone);
+      }
+      box(side*40.5,0,front+.07,39,.26,.19,stone);
+      for(let i=0;i<4;i++){
+        const x=side*(26+i*8.6);
+        arch(x);
+        for(const delta of [-1.98,1.98]){
+          windowPane(x+delta,1.1,front+.037,3.91,3.16,0,1,.92);
+          windowPane(x+delta,5.21,front+.037,3.91,3.89,0,1,.84);
+        }
+        box(x,5.18,front+.064,1.08,3.97,.13,tile);
+        box(x,.26,front+.05,1.08,.84,.12,tile);
+        const acX=x+side*2.97;
+        box(acX,.36,front+.27,1.39,.095,.58,steel);
+        unit(acX,.455,front+.23,1.24);
+        for(const offset of [-.46,.46])box(acX+offset,.18,front+.12,.08,.19,.26,iron);
+      }
+      for(const u of [31,56.4]){
+        box(side*u,.2,front+.31,.16,15.5,.2,iron);
+        for(const y of [1,6,11,15])box(side*u,y,front+.15,.22,.12,.32,steel);
+      }
+      // Tapered orange parapet over the cross street, with a finished edge.
+      const l=side*60,r=side*63.2,z=front+.07;
+      const panel=[[l,9.09,z],[r,15.7,z],[l,15.7,z],[l,9.09,z]];
+      quad(...(side===1?panel:panel.reverse()),brick);
+      quad(...panel.map(([x,y])=>[x,y,z-.46]).reverse(),brick);
+      const rim=[[l,9.09,z],[l,9.09,z-.46],[r,15.7,z-.46],[r,15.7,z]];
+      quad(...(side===1?rim:rim.reverse()),brick);
+      box(side*61.6,15.67,z-.23,3.21,.055,.48,brick);
+
+      // Return walls and recessed entrances alongside the main staircase.
+      const inward=side===1?3:1, sx=side*20.96;
+      box(side*21.25,0,26.53,.5,14.68,4.28,brick);
+      block(side*21.25,26.53,.5,4.28,14.68);
+      box(side*21.25,14.68,25.4,.6,.24,6.65,tile);
+      for(const h of [5.58,10.26])windowPane(sx,h,25.91,5.35,3.91,inward,1);
+      windowPane(sx,.32,25.91,5.35,3.27,inward,1,.72);
+      face(side*20.92,0,25.91,1.78,3.12,dark,inward);
+      box(side*20.61,3.51,25.91,.98,.13,5.57,steel);
+      banner(side>0?'共享食安':'文明用餐',sx,4.48,25.91,5.52,1.64,inward,tile,red);
+      face(side*20.90,1.71,25.91,.69,.69,white,inward,emblem);
+    }
+    box(0,0,20.61,42,H,5.3,tile);
+    block(0,20.61,42,5.3,H);
     // Curved eave and exposed underside ribs.
     for(let i=-22;i<22;i++){
       const y=x=>16.55-.0036*x*x
@@ -720,6 +814,10 @@ export function buildArchitecture(scene,solid) {
         quad(...(d?q:q.reverse()),d?tile:0x8e8c85)
       }
       quad([i,y(i),27],[i+1,y(i+1),27],[i+1,y(i+1)+.28,27],[i,y(i)+.28,27],tile)
+      if(i>=-21&&i<21){
+        quad([i,14,23.31],[i+1,14,23.31],[i+1,y(i+1),23.31],[i,y(i),23.31],dark);
+        box(i,14,23.34,.058,y(i)-14,.08,iron);
+      }
       if(i%2===0)box(i,y(i)-.19,21,.13,.2,11.8,steel)
     }
     for(let i=-10;i<=10;i++){
@@ -736,10 +834,12 @@ export function buildArchitecture(scene,solid) {
         if(i%2===0)box(x,.84,23.57,.45,3.95,.6,brick)
       }
     }
+    for(const x of [-13.5,-6.3,6.3,13.5])box(x,5.82,23.41,.57,6.46,.31,brick)
+    box(0,4.78,23.32,38,1.04,.15,tile)
     for(const h of [7.1,10.2])box(0,h,23.39,37.8,.08,.08,steel)
     box(0,12.3,23.37,38,1.73,.31,tile)
     label('学生饭堂',0,13.13,23.57,1.19,2.31,0xc18c33)
-    label('吃好饭 读好书',0,5.29,23.39,.79,1.85,0xba1821)
+    label('吃好饭 读好书',0,5.29,23.44,.79,1.85,0xba1821)
     banner('光盘行动  拒绝浪费',0,10.74,23.5,12,1.23,0,0xa4232c,white)
     face(0,8.5,23.51,1.48,1.48,white,0,emblem)
     // Broad shallow front stairs with matching walkable risers.
@@ -749,6 +849,34 @@ export function buildArchitecture(scene,solid) {
       block(0,23.24+d/2,23,d,.15,.15*i)
       box(0,h-.05,23.25+d,23,.04,.026,0x68696a)
     }
+    // 506: tiled basin set on the entrance landing. The water is a
+    // separate animated surface at world (192.6, 1.23, 186).
+    const poolZ=25.4;
+    const ring=(i,r,y)=>[r*Math.sin(i*Math.PI/24),y,poolZ+r*Math.cos(i*Math.PI/24)];
+    for(let i=0;i<48;i++){
+      quad(ring(i,1.6,.90),ring(i+1,1.6,.90),ring(i+1,1.6,1.34),ring(i,1.6,1.34),tile,plain,.66,1);
+      quad(ring(i+1,1.48,.90),ring(i,1.48,.90),ring(i,1.48,1.34),ring(i+1,1.48,1.34),stone);
+      quad(ring(i,1.6,1.34),ring(i+1,1.6,1.34),ring(i+1,1.48,1.34),ring(i,1.48,1.34),chalk);
+      const y=1+(i*7%5)*.053;
+      quad(ring(i,1.604,y),ring(i+.33,1.604,y),ring(i+.33,1.604,y+.064),ring(i,1.604,y+.064),steel);
+    }
+    for(const [w,d] of [[1.66,3.05],[2.66,2.46],[3.06,1.59]])block(0,poolZ,w,d,.44,.9);
+    // Irregular facets lean toward the central limestone peak.
+    for(const [x,z,r,h] of [[-.21,-.18,.51,1.58],[.36,.07,.41,.97],[-.61,.16,.34,.8],[.02,.33,.33,.59]]){
+      const contour=(scale,t)=>Array.from({length:8},(_,i)=>{
+        const angle=i*Math.PI/4,rad=scale*r*(.74+random()*.46);
+        return [x*(1-t*.33)+rad*Math.sin(angle),1.08+h*t*(.92+random()*.13),poolZ+z+rad*Math.cos(angle)];
+      });
+      const levels=[contour(1,0),contour(.86,.36),contour(.59,.74),contour(.23,1),Array(8).fill([.67*x,1.08+h*1.06,poolZ+z])];
+      for(let j=0;j<4;j++){
+        const a=levels[j],b=levels[j+1];
+        for(let i=0;i<8;i++){
+          const k=(i+1)%8;
+          quad(a[i],a[k],b[k],b[i],j===0?0x4b5d3c:0x767770,plain,.56+random()*.23,.82+random()*.36);
+        }
+      }
+    }
+    block(0,poolZ,.98,.84,1.28,1.34);
     for(const side of [-1,1]){
       const x=side*14.7
       box(x,0,27.9,4.4,11.4,1.6,brick,.63,1)
@@ -758,14 +886,15 @@ export function buildArchitecture(scene,solid) {
       label(side>0?'得食':'惜食',x,8.5,28.76,2.5,3.3,0xffcf73,0,true)
       for(let j=0;j<27;j++){
         const u=side*(6.8+j*.37),h=.91+j*.18
-        box(u,.9,25.2,.38,h-.89,3.5,0xb9b3aa)
+        box(u,0,25.09,.37,h,3.62,0xb9b3aa)
+        block(u,25.09,.37,3.62,h)
+        block(u,26.99,.37,.16,h+1.11)
         box(u,0,26.99,.38,h+1,.16,tile)
         box(u,h+1,26.99,.38,.11,.21,brick)
       }
-      block(side*11.7,26.99,10.2,.16,6.7)
+      box(side*18.8,5.31,25.09,4.44,.28,3.62,tile)
+      block(side*18.8,25.09,4.44,3.62,.28,5.31)
     }
-    banner('共享食安',-27,4.04,22.85,7,1.26,0,tile,red)
-    face(-27,2.08,22.87,.84,.84,white,0,emblem)
     end('饭堂');
   }
   dining();

@@ -1,3 +1,4 @@
+import {courtyardPond,diningPond} from './water.js'
 import {bambooPatches} from './locations.js'
 import * as T from 'three'
 import {gardens,hoops,field,canvasMap,random} from './terrain.js'
@@ -67,32 +68,30 @@ export function campus(scene,solid,maps){
   for(const [x,z,v,k] of bambooPatches){
     green.bamboo(x,z,v,k);solid(x,z,1,1,3)
   }
+  const flows=[diningPond(group,maps)]
   for(const [x,z,w,d] of gardens){
+    if(x===-9&&z===298){
+      const grove=random(510)
+      for(let i=-3;i<=3;i++)for(let side of [-1,1])for(let k=0;k<3;k++){
+        const u=side*(3+k*6+grove()*3),v=i*5.7+grove()*2
+        if(Math.abs(v-side*(-12+19*(u/21)**2))>2.9)tree(x+u,z+v,6.5+grove()*4)
+      }
+      continue
+    }
     if(x===-179){
-      // Raised court opposite Teaching Block 5 (photos 500, 501).
+      flows.push(courtyardPond(x,z,{group,maps,green,box,solid,put,ellip,pillar,random}))
+      continue
+    }
+    if(z===12&&w<4){
+      // 479–481: a paved courtyard, not one continuous hedge.
+      tree(x,z,10.5)
       for(const s of [-1,1]){
-        box(x,0,z+s*3,13,.5,.24,0x9c6c59)
-        hedge(x,z+s*2.29,12.5,.98,.89)
-        for(const a of [-4,0,4])ellip(x+a,1.16,z+2.18*s,1.25,.85,.91,0x417341)
-        for(const t of [-1,1]){
-          box(x+s*6.45,0,z+t*2.05,.23,.54,1.97,0xa67965)
-          box(x+s*7.57,0,z+t*1.03,.32,1.02,.32,gray)
-          box(x+s*6.36,0,z+t*1.03,.32,1.58,.32,gray)
-          put('block',x+s*6.96,1.19,z+t*1.03,1.51,.14,.26,0xc6c6bf,0,0,-s*.47)
-          solid(x+s*6.96,z+t*1.03,1.54,.3,1.08)
-        }
-        for(let i=0;i<5;i++){
-          box(x+s*(7.58-i*.32),0,z,.32,(i+1)*.16,1.82,0xc2bcb0)
-          solid(x+s*(7.58-i*.32),z,.32,1.82,(i+1)*.16)
-        }
+        box(x,0,z+s*1.7,3.6,.41,.24,0x946855)
+        box(x+s*1.7,0,z,.24,.41,3.6,0x946855)
+        box(x, .41,z+s*1.7,3.7,.065,.31,0xd0afa0)
+        box(x+s*1.7,.41,z,.31,.065,3.6,0xd0afa0)
       }
-      box(x,0,z,12.3,.8,1.91,0xbeb6a7);solid(x,z,12.3,1.91,.8)
-      for(let i=-5;i<=5;i++){
-        box(x+i,.5,z-3.08,.06,.98,.06,iron)
-        for(let j=1;j<6;j++)box(x+i+j/6,.51,z-3.08,.021,.88,.024,iron)
-      }
-      box(x+.45,1.4,z-3.08,11.08,.07,.07,iron)
-      for(let i=-7;i<=7;i++)box(x+i*1.4,.014,z-4.12,1.37,.02,.22,0x67645e)
+      solid(x,z,3.6,3.6,.47)
       continue
     }
     const n=Math.ceil(w/9),m=Math.ceil(d/10)
@@ -105,6 +104,14 @@ export function campus(scene,solid,maps){
       for(let i of [-1,1])hedge(x+(w/2-.5)*i,z,.8,d-.2)
     }
   }
+  // Red dedication marker in the second courtyard.
+  for(let i=0;i<3;i++)box(-111,.145*i,12,3.2-i*.35,.145,2.06-i*.34,0x776457)
+  box(-111,.42,12,1.73,2.74,.42,0xbd202a)
+  solid(-111,12,3.2,2.06,3.16)
+  for(const [side,rot] of [[-1,Math.PI],[1,0]]){
+    sign('立志成才',-111,2.2,12+side*.22,1.6,.43,rot,'#b6202a','#ffde72')
+    sign('砥砺前行',-111,1.66,12+side*.22,1.6,.43,rot,'#b6202a','#ffde72')
+  }
   for(let x=-209;x<=-50;x+=9.4){
     if(Math.abs(x+144)<6)continue
     for(let z of [44.9,59.5])tree(x,z,8.5+rng()*3)
@@ -112,13 +119,43 @@ export function campus(scene,solid,maps){
   for(let z=17;z<=298;z+=10){
     if([52,99,140,264].some(x=>Math.abs(x-z)<7))continue
     tree(-46,z);tree(-32,z)
-    if(z>105&&z<253)tree(51,z)
+    if(z>105&&z<253&&Math.abs(z-171)>5)tree(51,z)
   }
   for(let x=46;x<243;x+=11)if(Math.abs(x-55)>6&&Math.abs(x-183)>6){
     tree(x,91);tree(x,271)
   }
   for(let z=8;z<143;z+=10)if(Math.abs(z-52)>6)tree(-219,z,11+rng())
-  for(let z=111;z<255;z+=11)if(Math.abs(z-171)>7&&Math.abs(z-186)>6)tree(190,z)
+  // 清心路: keep the canteen entrance and the east–west crossing clear.
+  for(let z=114;z<=252;z+=8){
+    if(Math.abs(z-171)<7||Math.abs(z-186)<15)continue
+    for(const x of [176.85,189.45]){
+      tree(x,z,7.7+rng()*1.8)
+      box(x,.012,z,1.35,.024,1.35,0x745941)
+      if(z>246)continue
+      const seat=z+3.14
+      box(x,.36,seat,.52,.14,1.58,0xb4b5b1)
+      for(const k of [-.53,.53])box(x,0,seat+k,.39,.36,.22,0x93928c)
+      solid(x,seat,.52,1.58,.5)
+    }
+  }
+  for(let z=109;z<258;z+=6){
+    if(Math.abs(z-171)>7)box(183,.016,z,.11,.009,2.8,0xebb953)
+    for(const x of [178.66,187.34])if(Math.abs(z-171)>7)box(x,.016,z,.11,.009,6,0xe5e0cc)
+  }
+  for(const z of [122,151,209,244]){
+    for(const x of [180.9,185.1])for(const s of [-1,1])for(const j of [-1,1])
+      box(x+s*.31,.019,z+j*.7,.09,.009,1.54,0xeee9d5,s*j*.414)
+  }
+  for(const z of [130,216,236])lamp(189.65,z+2)
+  // 485–487: pedestrian markings and the sides of the entrance stairs.
+  for(const x of [-22,21])for(let i=0;i<9;i++)box(x+i*.88-3.52,.018,49.1,.105,.01,1.72,0xf2eee1)
+  for(const x of [-22,21])for(const z of [48.25,49.95])box(x,.018,z,7.25,.01,.1,0xf2eee1)
+  for(const s of [-1,1]){
+    box(s*6.4,0,42,.29,.39,5.9,0xbab3a8)
+    box(s*6.4,.95,42,.25,.17,5.9,0xdad6cf)
+    for(let i=-2;i<=2;i++)box(s*6.4,0,42+i*1.36,.28,1.26,.32,0xdad6cf)
+    solid(s*6.4,42,.32,5.9,1.12)
+  }
   for(let z=160;z<400;z+=9){
     tree(-149+rng()*2,z)
     if(z<220)tree(-70+rng()*7,z)
@@ -336,5 +373,10 @@ export function campus(scene,solid,maps){
     m.castShadow=m.receiveShadow=true;m.name=type;group.add(m)
   }
   green.finish()
+  const updateTrees=green.update
+  green.update=(time,camera,quality,aerial)=>{
+    updateTrees(time,camera,quality,aerial)
+    for(const flow of flows)flow(time)
+  }
   return green
 }

@@ -41,10 +41,11 @@ try{
     const assert=(ok,label)=>{if(!ok)throw Error(label)}
     const tick=n=>{for(let i=0;i<n;i++)update(1/60)}
     const key=(code,press)=>window.dispatchEvent(new KeyboardEvent(press?'keydown':'keyup',{code}))
-    for(let i=0;i<12;i++){
+    for(let i=0;i<document.querySelectorAll('#stops button').length;i++){
       go(i);tick(35)
-      assert(game.grounded&&Math.abs(game.pos.y-.011)<.006,'ground '+i+' '+game.pos.y)
-      assert(!boxes.some(([x,z,w,d,h,b])=>b<1.75&&h>.04&&Math.abs(game.pos.x-x)<w/2+.215&&Math.abs(game.pos.z-z)<d/2+.215),'blocked spawn '+i)
+      const floor=i===12?15.04:0
+      assert(game.grounded&&Math.abs(game.pos.y-floor-.011)<.006,'ground '+i+' '+game.pos.y)
+      assert(!boxes.some(([x,z,w,d,h,b])=>b<floor+1.75&&b+h>floor+.03&&h>.04&&Math.abs(game.pos.x-x)<w/2+.215&&Math.abs(game.pos.z-z)<d/2+.215),'blocked spawn '+i)
     }
     go(0);tick(4)
     let a=game.pos.clone()

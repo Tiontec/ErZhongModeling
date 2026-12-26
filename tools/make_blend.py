@@ -26,8 +26,45 @@ sc.view_settings.look='AgX - Medium High Contrast'
 sc.view_settings.exposure=.35
 bpy.ops.import_scene.gltf(filepath=str(out/'campus.glb'),merge_vertices=False)
 print('Imported',len(sc.objects),sum(len(o.data.polygons) for o in sc.objects if o.type=='MESH'))
+# Give both pools editable, animated ripples in Cycles. Use object coordinates
+# to keep the wavelength consistent between the rectangular and circular pools.
+water=bpy.data.materials.new('水景 · 碧水流纹')
+water.use_nodes=True
+water.diffuse_color=(.024,.152,.136,1)
+nt=water.node_tree
+bs=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED')
+bs.inputs['Base Color'].default_value=water.diffuse_color
+bs.inputs['Roughness'].default_value=.12
+bs.inputs['Transmission Weight'].default_value=.26
+bs.inputs['IOR'].default_value=1.333
+coords=nt.nodes.new('ShaderNodeTexCoord')
+coords.location=(-1120,0)
+offset=nt.nodes.new('ShaderNodeVectorMath')
+offset.operation='ADD'
+offset.location=(-920,0)
+nt.links.new(coords.outputs['Object'],offset.inputs[0])
+noise=nt.nodes.new('ShaderNodeTexNoise')
+noise.location=(-710,0)
+noise.noise_dimensions='4D'
+noise.inputs['Scale'].default_value=3.1
+noise.inputs['Detail'].default_value=2.
+for frame in [0,72]:
+    offset.inputs[1].default_value=(frame*.004,-frame*.003,0.)
+    offset.inputs[1].keyframe_insert('default_value',frame=frame)
+    noise.inputs['W'].default_value=frame*.012
+    noise.inputs['W'].keyframe_insert('default_value',frame=frame)
+nt.links.new(offset.outputs['Vector'],noise.inputs['Vector'])
+bump=nt.nodes.new('ShaderNodeBump')
+bump.location=(-380,0)
+bump.inputs['Strength'].default_value=.37
+bump.inputs['Distance'].default_value=.047
+nt.links.new(noise.outputs['Fac'],bump.inputs['Height'])
+nt.links.new(bump.outputs['Normal'],bs.inputs['Normal'])
 for ob in sc.objects:
     if ob.type!='MESH':continue
+    if '水面' in ob.name:
+        ob.data.materials.clear()
+        ob.data.materials.append(water)
     if ob.name.startswith('树冠') or ob.name.startswith('绿篱'):
         for mat in ob.data.materials:
             bs=next((n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)
@@ -67,10 +104,13 @@ def camera(name,p,t,lens):
     return o
 cams=[camera('01｜正门',(.8,4.3,-29),(1,6.64,1),22),
       camera('02｜教学区航拍',(-296,134,-93),(-103,8,55),32),
-      camera('03｜综合楼',(0,3,20),(0,12,66),25),
+      camera('03｜永盛楼',(0,3,20),(0,12,66),25),
       camera('04｜竹影小径',(spawn['x']-3.85,2.1,spawn['z']-1.65),(spawn['x'],1.49,spawn['z']),18),
       camera('05｜校园全景',(45,273,436),(-18,0,145),23),
-      camera('06｜常青文化广场',(-99,3,66),(-102,9,115),25)]
+      camera('06｜常青文化广场',(-99,3,66),(-102,9,115),25),
+      camera('07｜教学楼⑤水池',(-184.5,2.57,12),(-179,.95,12),21),
+      camera('08｜学生饭堂',(174,3.8,198),(196,6.6,186),20),
+      camera('09｜五层看庭院',(-182.7,16.67,.59),(-179,2,12),20)]
 sc.camera=cams[1]
 for a in bpy.context.screen.areas:
     if a.type=='VIEW_3D':
@@ -123,7 +163,7 @@ for ob in list(sc.objects):
     elif name in {'远山','校园景观'}:
         group=6
         if name=='校园景观':ob.name='校外住宅'
-    elif name.startswith(('正门','综合楼','教学楼','宿舍楼','实验楼','连廊','德洋楼','仁学园','饭堂')):
+    elif name.startswith(('正门','永盛楼','综合楼','教学楼','宿舍楼','实验楼','连廊','德洋楼','仁学园','饭堂')):
         group=1
     else:group=5
     old=list(ob.users_collection)
@@ -136,7 +176,7 @@ sc.frame_set(1)
 sc['模型说明']='高州二中校园外景 · 楼距、标高、竹林位置及周边环境为估算'
 sc['坐标约定']='单位为米。正门为原点，Blender 的 +X 朝宿舍区，-Y 朝田径场，+Z 向上。'
 sc['人物动作']='选中校服骨架，在动作编辑器切换 Idle / Walk / Run / Jump。移动轨迹由网页版实时计算。'
-sc['漫游网址']='https://tiontec.github.io/ErZhongModeling/'
+sc['漫游网址']='https://tiontec.github.io/ErZhongModeling/play/'
 for i in bpy.data.images:
     if i.name=='sky.jpg' and i.packed_file:
         i.filepath='//textures/sky.jpg'
