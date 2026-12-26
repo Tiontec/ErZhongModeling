@@ -25,7 +25,7 @@ try{
       const {go,action,s,draw,update,game,scene}=demo
       go(0)
       go({overlook:12,pond:10,pond2:10,dining:8,arches:14,hall:2,second:13,grove:15}[name])
-      if(name!=='overlook')action('pov')
+      if(document.getElementById('viewMode').value!=='first')action('pov')
       if(name.startsWith('pond')){
         for(let j=0;j<176;j++)game.step(1.85,0)
         s.pitch=-.41

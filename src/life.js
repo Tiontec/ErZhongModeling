@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {createWalker} from './walker.js'
 import {$,toast} from './ui.js'
+import {schoolLocation} from './school.js'
 import {stops} from './motion.js'
 import {canvasMap} from './terrain.js'
 
@@ -96,7 +97,7 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
       actor.root.visible=d<60
       if(d<60)actor.update(dt)
       if(d<9)actor.root.rotation.y=Math.atan2(dx,dz)
-      if(!air&&d<5.6)near=i
+      if(!air&&d<5.6&&game.pos.y<2.2)near=i
     }
     const time=pad(data.time/60)+':'+pad(data.time%60)
     const schedule=schedules.filter(([start])=>start<=data.time).at(-1)[1]
@@ -161,9 +162,10 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
   function restore(){
     const p=data.position
     if(Array.isArray(p)&&[3,4].includes(p.length)&&p.every(Number.isFinite)&&Math.abs(p[0])<250&&p[1]>-32&&p[1]<413){
-      const height=p[3]>12&&Math.abs(p[0]+179)<20&&Math.abs(p[1]+.37)<1.4?15.04:Math.min(6,Math.max(0,p[3]||0))
+      const inside=schoolLocation({x:p[0],y:p[3]||0,z:p[1]})
+      const height=T.MathUtils.clamp(p[3]||0,0,inside?22.6:6)
       game.teleport(p[0],p[1],height+.91);state.yaw=p[2]
-      if(height>12)state.pitch=-.78
+      if(inside)state.pitch=-.12
     }
   }
   return {tick,restore,open:()=>open(-1),talk:()=>{if(near>=0)open(near)},

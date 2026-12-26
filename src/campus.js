@@ -1,3 +1,5 @@
+import {pathLights} from './lighting.js'
+import {sportsTerrace} from './terrace.js'
 import {courtyardPond,diningPond} from './water.js'
 import {bambooPatches} from './locations.js'
 import * as T from 'three'
@@ -47,7 +49,9 @@ export function campus(scene,solid,maps){
     for(let i=0;i<3;i++)box(x,.58+i*.13,z+.2,2.2,.115,.068,0x93522e)
     solid(x,z,2.2,.55,.88)
   }
+  const lamps=[]
   function lamp(x,z,banner=false){
+    lamps.push([x,z])
     pillar(x,0,z,.074,5.45,gray);pillar(x,0,z,.16,.56,iron);pillar(x,.55,z,.105,1.27,iron)
     pillar(x,5.15,z,.14,.22,iron)
     box(x,5.42,z,.15,.11,1.42,iron)
@@ -244,6 +248,10 @@ export function campus(scene,solid,maps){
   sign('孔 子',-102,1.8,100.21,1,.35,Math.PI,'transparent')
 
 
+  sportsTerrace({group,maps,box,put,pillar,ellip,solid,sign})
+  // 538. Opposite the sports ground, vertical lettering on the end wall.
+  sign('仰观宇宙之大',66.19,12.3,127.78,2.16,15.6,-Math.PI/2,'transparent','#9d1923')
+  sign('俯察品类之盛',66.19,12.3,124.46,2.16,15.6,-Math.PI/2,'transparent','#9d1923')
   // Hoops with metal support, board and net.
   for(const [x,z0] of hoops)for(const s of [-1,1]){
     const z=z0+s*15.1
@@ -373,8 +381,10 @@ export function campus(scene,solid,maps){
     m.castShadow=m.receiveShadow=true;m.name=type;group.add(m)
   }
   green.finish()
+  const updateLamps=pathLights(scene,lamps,scene.userData.night)
   const updateTrees=green.update
   green.update=(time,camera,quality,aerial)=>{
+    updateLamps()
     updateTrees(time,camera,quality,aerial)
     for(const flow of flows)flow(time)
   }

@@ -1,0 +1,86 @@
+import * as T from 'three'
+import {canvasMap} from './terrain.js'
+
+// The lamps use two draw calls regardless of pole count. A raised glow and
+// a second, wider pool of light fade together as the sun goes down.
+export function pathLights(scene,sites,night){
+  const root=new T.Group()
+  root.name='夜间灯晕'
+  scene.add(root)
+  const mask=canvasMap(128,128,c=>{
+    const g=c.createRadialGradient(64,64,0,64,64,64)
+    for(const [r,a] of [[0,1],[.1,.89],[.23,.4],[.55,.12],[1,0]])g.addColorStop(r,'rgba(255,255,255,'+a+')')
+    c.fillStyle=g;c.fillRect(0,0,128,128)
+  })
+  function layer(high){
+    const mat=new T.MeshBasicMaterial({map:mask,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:high?0xffecbb:0xffd18d})
+    if(high)mat.onBeforeCompile=s=>{
+      s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`
+        vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+        mvPosition.xy+=position.xy;
+        mvPosition.z+=.27;
+        gl_Position=projectionMatrix*mvPosition;
+      `)
+    }
+    const plane=high?new T.PlaneGeometry(3.4,3.4):new T.PlaneGeometry(12,14).rotateX(-Math.PI/2)
+    const mesh=new T.InstancedMesh(plane,mat,sites.length*(high?2:1))
+    let j=0
+    for(const [x,z] of sites)for(const offset of high?[-.69,.69]:[0])
+      mesh.setMatrixAt(j++,new T.Matrix4().makeTranslation(x,high?5.74:.046,z+offset))
+    root.add(mesh)
+    return mat
+  }
+  const bulbs=layer(true),pools=layer(false)
+  return ()=>{
+    root.visible=night.value>.005
+    bulbs.opacity=night.value*.96
+    pools.opacity=night.value*.44
+  }
+}
+
+// Local illumination follows the same desk grid as the room model. The floor
+// receives a soft occlusion footprint beneath each desk, chair and lectern.
+export function classroomLight(material,rows){
+  const shadow=canvasMap(512,768,c=>{
+    c.fillStyle='#fff';c.fillRect(0,0,512,768)
+    c.scale(512/9.4,768/15.4);c.translate(4.7,9)
+    function occlude(x,z,w,d){
+      c.save();c.translate(x,z);c.scale(w,d)
+      const g=c.createRadialGradient(0,0,.14,0,0,1)
+      g.addColorStop(0,'#0807098c');g.addColorStop(.6,'#140e1140');g.addColorStop(1,'#0000')
+      c.fillStyle=g;c.fillRect(-1,-1,2,2)
+      c.restore()
+    }
+    for(const z of rows)for(let i=0;i<5;i++)for(let j=0;j<4;j++){
+      const x=1.79-i*1.074,a=z+(j-1.5)*.81
+      occlude(x,a,.64,.73)
+      occlude(x-.56,a,.42,.5)
+    }
+    occlude(3.31,-1.4,1.6,3.6)
+  })
+  shadow.colorSpace=T.NoColorSpace
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.deskShadow={value:shadow}
+    shader.vertexShader='varying vec3 roomP;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\nroomP=position;')
+    shader.fragmentShader='varying vec3 roomP; uniform sampler2D deskShadow;\n'+shader.fragmentShader.replace(
+      '#include <opaque_fragment>',`
+        vec2 p=roomP.xz;
+        float row=min(abs(p.y+6.6),min(abs(p.y+1.96),abs(p.y-2.54)));
+        float bulb=min(abs(p.x+2.41),min(abs(p.x-.3),abs(p.x-2.67)));
+        float light=1./(1.+.32*bulb*bulb+.29*row*row);
+        float sky=smoothstep(3.,7.5,abs(p.y+1.35));
+        float direct=clamp(outgoingLight.g*2.6,.14,.95);
+        outgoingLight+=diffuseColor.rgb*(vec3(1.,.96,.87)*(.15+.21*light)+vec3(.3,.46,.51)*sky*direct);
+        if(roomP.y<.05){
+          float occlusion=texture2D(deskShadow,vec2((p.x+4.7)/9.4,1.-(p.y+9.)/15.4)).r;
+          outgoingLight*=occlusion*(.73+.27*smoothstep(0.,.68,min(4.7-abs(p.x),7.7-abs(p.y+1.3))));
+        }
+        if(roomP.y>3.12&&roomP.y<3.24&&bulb<.14&&row<1.2)outgoingLight+=vec3(1.,.98,.89);
+        if(roomP.y>.74&&roomP.y<.82&&diffuseColor.r>diffuseColor.g*1.45){
+          float grain=sin(p.x*120.+sin(p.y*5.)*2.)*.03+sin(p.x*310.+p.y)*.023;
+          outgoingLight*=1.+grain;
+        }
+        #include <opaque_fragment>`)
+  }
+}

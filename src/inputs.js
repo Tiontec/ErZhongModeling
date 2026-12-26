@@ -1,9 +1,10 @@
 import {$,icon,toast} from './ui.js'
+import {createStick,touchEditor} from './touch.js'
 import {spawn} from './motion.js'
 import {MathUtils as M} from 'three'
 export function controls(canvas,action){
-  const held=new Set(),state={...spawn,zoom:4.25,fov:58,jump:false,joyX:0,joyY:0}
-  const keyMap={KeyC:'life',KeyB:'board',KeyJ:'jobs',KeyF:'air',KeyM:'map',KeyH:'help',KeyV:'pov',KeyP:'photo',KeyR:'reset'}
+  const held=new Set(),state={...spawn,zoom:4.25,fov:58,jump:false,joyX:0,joyY:0,fire:false}
+  const keyMap={KeyI:'bag',KeyC:'life',KeyB:'board',KeyJ:'jobs',KeyF:'air',KeyM:'map',KeyH:'help',KeyV:'pov',KeyP:'photo',KeyR:'reset'}
   const sensitivity=$('sensitivity')
   let gain=1
   sensitivity.oninput=()=>{
@@ -14,16 +15,23 @@ export function controls(canvas,action){
     state.yaw-=dx*gain;state.pitch=M.clamp(state.pitch-dy*gain,-1.524,1.26)
   }
   window.addEventListener('keydown',e=>{
+    if(layout.editing){if(e.code==='Escape')layout.cancel();return}
     if(e.code==='Escape'){action('close');return}
     if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches?.('select,input,summary'))return
-    if(e.code==='KeyE'&&!action('isFlying')&&!e.repeat){action('talk');return}
+    if(e.code==='KeyE'&&!action('isFlying')){
+      if(!e.repeat&&$('over').hidden&&!action('use'))action('talk')
+      return
+    }
+    if(e.code==='KeyQ'&&action('canPlay')){if(!e.repeat)action('punch');return}
+    if(e.code==='KeyG'&&action('canPlay')){if(!e.repeat)startFire('KeyG');return}
+    if(state.runLocked&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code))stick.reset()
     if(!e.repeat&&keyMap[e.code]){action(keyMap[e.code]);e.preventDefault();return}
     if(!$('over').hidden)return
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)state.jump=true}
     held.add(e.code)
   })
   window.addEventListener('keyup',e=>held.delete(e.code))
-  let drag=null,stick=null,startX=0,startY=0,x=0,y=0,moved=false
+  let drag=null,startX=0,startY=0,x=0,y=0,moved=false
   document.addEventListener('mousemove',e=>{
     if(document.pointerLockElement===canvas)rotate(e.movementX*.0025,e.movementY*.0025)
   })
@@ -52,20 +60,26 @@ export function controls(canvas,action){
     else state.zoom=M.clamp(state.zoom+e.deltaY*.004,2.25,7)
     e.preventDefault()
   }
-  function moveStick(e){
-    if(stick!==e.pointerId)return
-    const r=$('stick').getBoundingClientRect()
-    const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
-    const factor=1/Math.max(40,Math.hypot(x,y))
-    state.joyX=x*factor;state.joyY=y*factor
-    $('stick').firstElementChild.style.transform='translate('+40*state.joyX+'px,'+40*state.joyY+'px)'
+  const stick=createStick(state,action)
+  let shotPending=false
+  function startFire(key){
+    held.add(key)
+    // Deliver even a tap shorter than a single render frame.
+    shotPending=true
   }
-  $('stick').onpointerdown=e=>{stick=e.pointerId;$('stick').setPointerCapture(stick);moveStick(e)}
-  $('stick').onpointermove=moveStick
-  function resetStick(){
-    stick=null;state.joyX=state.joyY=0;$('stick').firstElementChild.style.transform=''
+  document.addEventListener('mousedown',e=>{
+    if(e.button===0&&document.pointerLockElement===canvas&&action('canPlay'))startFire('primary')
+  })
+  document.addEventListener('mouseup',e=>{if(e.button===0)held.delete('primary')})
+  document.addEventListener('pointerlockchange',()=>held.delete('primary'))
+  const fire=$('fire')
+  fire.onpointerdown=e=>{
+    if(!action('canPlay'))return
+    fire.setPointerCapture(e.pointerId)
+    fire.classList.add('on')
+    startFire('fire')
   }
-  $('stick').onlostpointercapture=resetStick
+  fire.onlostpointercapture=()=>{fire.classList.remove('on');held.delete('fire')}
   for(const name of ['dash','jump']){
     const b=$(name)
     b.onpointerdown=e=>{
@@ -74,14 +88,22 @@ export function controls(canvas,action){
     }
     b.onlostpointercapture=()=>{b.classList.remove('on');held.delete(name)}
   }
-  function clear(){held.clear();resetStick();state.jump=false;drag=null}
+  function clear(){
+    held.clear();stick.reset();state.jump=false;drag=null
+    state.fire=shotPending=false
+    for(const id of ['fire','dash','jump'])$(id).classList.remove('on')
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
+  window.addEventListener('resize',clear)
   window.addEventListener('blur',clear)
   const down=(...keys)=>keys.some(k=>held.has(k))
   const poll=dt=>{
+    state.fire=(shotPending||down('fire','KeyG','primary'))&&!!action('canPlay')
+    shotPending=false
     rotate(dt*1.88*(down('ArrowRight')-down('ArrowLeft')),dt*1.28*(down('ArrowDown')-down('ArrowUp')))
     let mx=down('KeyD')-down('KeyA')+state.joyX,mz=down('KeyW')-down('KeyS')-state.joyY
     const n=Math.max(1,Math.hypot(mx,mz)),a=state.yaw
-    const flying=action('isFlying'),fast=down('ShiftLeft','ShiftRight')||(!flying&&down('dash'))
+    const flying=action('isFlying'),fast=down('ShiftLeft','ShiftRight')||(!flying&&(down('dash')||state.sprinting))
     const speed=(flying?(fast?33:13):(fast?4.7:1.85))/n
     return [(mx*Math.cos(a)-mz*Math.sin(a))*speed,(down('KeyE','Space','jump')-down('KeyQ','dash'))*(fast?20:9),(-mx*Math.sin(a)-mz*Math.cos(a))*speed]
   }
@@ -94,9 +116,10 @@ export function controls(canvas,action){
     $('guide').children[2].innerHTML='<kbd>Shift</kbd> '+(flying?'加速':'奔跑')
     clear()
   }
-  for(const b of document.querySelectorAll('button:not(#jump,#dash,#stops button)')){
+  for(const b of document.querySelectorAll('button:not(#jump,#dash,#fire,#sprintLock,#stops button)')){
     b.onclick=()=>{b.blur();action(b.id||'close')}
   }
+  const layout=touchEditor(action)
   $('over').onclick=e=>{if(e.target===$('over'))action('close')}
   return {state,poll,mode,clear}
 }

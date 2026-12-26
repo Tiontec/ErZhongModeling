@@ -1,0 +1,111 @@
+/* Keep all moveable keys in the viewport coordinate system. This rectangle
+   excludes notches and gesture bars. The handles and live keys share it. */
+#touchScreen{
+  position:fixed;pointer-events:none;
+  inset:var(--top) env(safe-area-inset-right,0px) var(--bottom) env(safe-area-inset-left,0px)
+}
+#hud>#bag,#hud>#use,#hud>#fire,#hud>#punch{position:absolute;right:var(--pad)}
+@media (min-width:841px) and (pointer:fine){#hud>#bag{top:calc(var(--top) + 55px)}}
+#hud #activity{right:calc(var(--pad) + 55px)}
+#hud>#use{bottom:calc(var(--bottom) + 59px)}
+#hud>#fire{bottom:calc(var(--bottom) + 118px)}
+#hud>#punch{right:calc(var(--pad) + 110px);bottom:var(--bottom)}
+#hud>#bag svg,#hud>#use svg,#hud>#fire svg,#hud>#punch svg{width:23px;height:23px}
+#hud>#use{background:#dbffa0;color:#11332b}
+#hud>#fire{background:#174539bf;border:1.5px solid #dcffa9}
+#hud>#fire.on{background:#daff86;color:#122f2b}
+#hud #sprintLock{
+  position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);
+  width:68px;height:45px;flex-direction:column;border-radius:15px;gap:0;
+  font-size:11px;font-weight:700;white-space:nowrap;line-height:1;
+  background:#092922cf;border:1px solid #e3ffa9ab;color:#e3ffa9;touch-action:none
+}
+#sprintLock svg{width:23px;height:23px}
+#hud .auto-run #sprintLock{color:#143a2d;background:#d6f58d}
+#hud #stick.auto-run{border-color:#deff97;background:#1832267d}
+#stick.auto-run>div{background:#e1ff9f}
+#hud #stick{touch-action:none;overflow:visible}
+
+@media (pointer:coarse),(max-width:840px){
+  #hud #activity,#hud #mobile,#hud aside{display:contents}
+  #hud #activity .positionable,#hud #mobile .positionable,#hud .positionable,
+  #hud>#stick.positionable,#hud>.glass.positionable{
+    position:fixed;top:var(--cy);left:var(--cx);right:auto;bottom:auto;
+    margin:0;padding:0;width:var(--cw);height:var(--ch);transform-origin:center;
+    transform:translate(-50%,-50%) scale(var(--cs));transition:background .13s;
+    white-space:nowrap;touch-action:none;font-size:13px
+  }
+  #hud nav{z-index:2;right:max(var(--pad),env(safe-area-inset-right))}
+  #hud #life{top:calc(var(--top) + 94px);right:max(var(--pad),env(safe-area-inset-right))}
+  #hud>#punch{background:#122822a8;border-color:#ffffffaa}
+  #hud>#fire svg{width:29px;height:29px}
+  #hud #stick{z-index:1}
+  #hud #talk{z-index:1}
+  #hud #touchHint{pointer-events:none;font-size:11px;padding:7px 12px}
+}
+@media (max-height:355px) and (min-width:540px){
+  #hud #life{right:calc(var(--pad) + 125px)}
+}
+@media (max-width:620px){
+  #hud #touchHint{bottom:calc(var(--bottom) + 240px)}
+}
+@media (max-height:500px) and (max-width:710px){
+  #hud #touchHint{bottom:var(--bottom);max-width:24vw;white-space:normal;text-align:center}
+}
+
+.editingTouch #over,.editingTouch #hud .positionable,.editingTouch #hud #talk,
+.editingTouch #hud #guide,.editingTouch #hud #touchHint{visibility:hidden}
+#touchEditor{
+  position:fixed;inset:0;z-index:40;touch-action:none;overflow:hidden;
+  background-color:#061f1c8a;
+  background-image:linear-gradient(#e2ffee11 1px,transparent 1px),linear-gradient(90deg,#e2ffee11 1px,transparent 1px);
+  background-size:24px 24px
+}
+.touchKey{
+  position:absolute;left:var(--cx);top:var(--cy);width:var(--cw);height:var(--ch);
+  border-radius:100px;font-size:13px;font-weight:650;background:#0e302cce;
+  border:1px solid #fff9;transition:none;touch-action:none;cursor:grab;
+  transform:translate(-50%,-50%) scale(var(--cs))
+}
+.touchKey:active{z-index:6;transform:translate(-50%,-50%) scale(var(--cs));cursor:grabbing}
+.touchKey[aria-pressed="true"]{
+  background:#d9fa93;color:#15372d;border-color:white;z-index:3;
+  box-shadow:0 0 0 4px #d9ff926b,0 5px 26px #0a292555
+}
+#move-stick{box-shadow:inset 0 0 0 10px #aadca32b,inset 0 0 0 32px #0f3e2d33}
+#move-stick:before{
+  content:"↑ 锁定";position:absolute;bottom:calc(100% + 10px);font-size:11px;
+  border:1px dashed #ddff9788;border-radius:15px;padding:5px 12px;white-space:nowrap;
+  color:#deff97;background:#10302ad6;pointer-events:none
+}
+#touchTools{
+  position:absolute;z-index:4;transform:translate(-50%,-50%);
+  width:min(266px,91vw);background:#f3f8ec;color:#133b33;padding:11px 15px 14px;
+  box-shadow:0 12px 60px #021b1b52;border:1px solid #fff;border-radius:18px
+}
+#touchHandle,#touchTools label,.touchChoices{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#touchHandle{cursor:move;touch-action:none;padding-bottom:5px;border-bottom:1px solid #d1e0d8}
+#touchHandle strong{font-size:16px;letter-spacing:.6px}
+#touchHandle span{font-size:12px;color:#53685f}
+#touchHandle button{border-radius:22px;background:#dfecdd;width:30px;height:30px}
+#touchHandle svg{width:18px;height:18px}
+#touchTools label{font-weight:650;font-size:13px;min-height:46px}
+#touchTools output{font-variant-numeric:tabular-nums;min-width:39px;text-align:right}
+#touchScale{width:60%;accent-color:#186346;height:38px;touch-action:none}
+.touchChoices button{background:#e0eedb;font-weight:650;height:35px;border-radius:20px;padding:0 12px;font-size:13px}
+.touchChoices #touchSave{background:#124437;color:#fff;flex:1}
+.touchChoices button:disabled{opacity:.42;cursor:default}
+/* Context messages share the centre of the screen with the score.
+   Move the score out of their way when a prompt is active. */
+#hud #talk:not([hidden])~#arcadeHud #arcadeMeter,
+#hud #doorHint:not([hidden])~#arcadeHud #arcadeMeter{visibility:hidden}
+#hud:has(#bag.ready) #touchHint{display:none}
+.editingTouch #arcadeHud,.editingTouch #doorHint{visibility:hidden}
+@media (max-width:540px) and (min-height:501px){
+  #hud #talk{bottom:calc(var(--bottom) + 227px)}
+  #hud #doorHint{bottom:calc(var(--bottom) + 228px)}
+  #hud #touchHint{bottom:calc(var(--bottom) + 277px)}
+}
+@media (max-width:385px){
+  #hud #doorHint{font-size:11px;padding:7px 10px}
+}

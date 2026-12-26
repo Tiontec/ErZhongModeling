@@ -2,25 +2,27 @@
 
 <img src="src/author/tiontec.jpg" width="32" height="32" alt="" align="absmiddle"> 作者：[雾峥奕](https://github.com/Tiontec)
 
-**[下载单文件 ZIP（约 2.4 MB）](https://raw.githubusercontent.com/Tiontec/ErZhongModeling/main/ErZhong-HTML.zip)**　·　[查看压缩包](ErZhong-HTML.zip)
+**[直接玩二中模拟器 2.3](https://tiontec.github.io/ErZhongModeling/play/?v=2.3)**　·　[单文件备用入口](https://tiontec.github.io/ErZhongModeling/world/index.html)　·　[下载离线包](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/world-v2/ErZhong-Play.zip)　·　[Blender 工程](models/ErZhong.blend)
 
-解压 `ErZhong-HTML.zip`，用电脑浏览器打开里面唯一的文件 `ErZhong-Play.html`。
+手机建议用 Safari 或 Chrome 横屏打开。点左上角小地图，选 **17 ⑥号楼一层**，往前走进楼梯间。上半层后在平台折返，走到新楼层的走廊，靠近门时点亮起的门图标。也可直接选 **13 ⑥号楼五层** 俯看水池，或选 **18 球场台阶** 体验新场景。
 
-**[进入校园，开始漫游](https://tiontec.github.io/ErZhongModeling/)**　·　[下载含许可说明的离线版，约 2.4 MB](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/main/ErZhong-Play.zip)
+| 教室 | ⑤、⑥号楼之间的水池 |
+| --- | --- |
+| ![教室和黑板](preview/08-classroom.jpg) | ![五层走廊视野](preview/13-overlook.jpg) |
+| ![球场台阶](preview/09-terrace.jpg) | ![亮灯后的校道](preview/10-night.jpg) |
 
-从竹叶下的小径出发，穿过教学区，到篮球场和田径场走走。点右上角的 **无人机** 就能从空中看校园，切回步行会回到起飞的位置。
+### 手机操作
 
-[![竹影小径的开场画面，点图进入校园](preview/01-spawn.jpg)](https://tiontec.github.io/ErZhongModeling/)
+<a href="https://tiontec.github.io/ErZhongModeling/play/"><img src="preview/play-qr.png" alt="扫码打开二中模拟器" width="154"></a>
 
-### 手机扫码进入
+- 摇杆轻推慢走，上推到底疾跑。继续把手指拖到上方的小人图标，松开后仍会前进。点图标或重新拨杆即可解除锁定。
+- 右上角齿轮可以切换第一、第三人称及调整转向灵敏度。每次打开默认最高画质并开启动态阴影。设备发热时可手动调整。
+- 在设置中选「手机键位 → 自定义布局」。拖动按键并用滑条调整大小，点保存。横屏和竖屏分别记录。碰到被面板挡住的按键，可拖面板标题栏移开。
+- 点背包选择光能装备，在校园里对战巡游的虚构角色。可点射、按住连续发射或挥拳。光点消散后随机落下 1 到 5 枚金币，走过去拾取。任务角色不参与。金币与饭卡分开保存。
 
-<a href="https://tiontec.github.io/ErZhongModeling/"><img src="preview/play-qr.png" alt="扫码打开高州二中校园漫游" width="154"></a>
-
-直达网址　https://tiontec.github.io/ErZhongModeling/
-
-建议用支持 WebGL 2 的新版浏览器横屏打开。左手推摇杆，右手滑动画面转向。右下角按键控制奔跑、跳跃，飞行时改为升降。点左上角地图，可直达正门、教学楼、饭堂、运动场等 10 个地点。
-
-![手机横屏操作](preview/07-mobile.jpg)
+| 设置 | 键位编辑 |
+| --- | --- |
+| ![默认画质和视角](preview/11-settings.jpg) | ![编辑键位](preview/12-layout.jpg) |
 
 ### 电脑操作
 
@@ -32,21 +34,17 @@
 | 航拍 | F 起飞或返回，E 上升，Q 下降，Shift 加速，滚轮变焦 |
 | 找路 | M 打开地图，R 回到竹林 |
 | 保存照片 | P 保存不带界面的 PNG |
-| 调画质 | H 打开设置，可选流畅、均衡、精细 |
+| 调画质 | H 打开设置，可选最高、均衡、流畅 |
+| 互动 | E 开关门或对话，C 校园生活，B 滑板，J 任务 |
+| 光能游戏 | I 背包，G 或锁定鼠标后按左键发射，Q 挥拳 |
 
 ### 在线与离线
 
-页面把代码、贴图和物理引擎都打包在一个 HTML 文件里，不需要登录或另装插件。若手机内置浏览器无法显示场景，可复制链接到系统浏览器。画面不流畅时，点右上角问号，把画质切到「流畅」。
-
-中国大陆不同网络的访问速度可能有差异。电脑可下载含许可说明的离线包，解压后用浏览器打开其中的 `index.html`。仓库中也保存了[同一份离线包](ErZhong-Play.zip)。
-
-| 无人机视角 | 教学区 |
-| --- | --- |
-| ![从运动区向教学区俯瞰](preview/04-aerial.jpg) | ![教学区的楼宇与连廊](preview/03-courtyards.jpg) |
+本站使用 GitHub Pages 官方地址。入口和游戏文件均由同一域名提供。若主页面长时间停在加载画面，可点下方的单文件链接。电脑也可解压 `ErZhong-Play.zip` 后用支持 WebGL 2 的浏览器打开 `index.html`。存档保存在当前浏览器及域名下，换设备或域名不会自动同步。
 
 ### 建模范围
 
-这是依据校园简图、实景照片和视频制作的非官方校园外景模型。现阶段可在室外道路、广场、运动区和部分台阶活动。楼内房间未建模。楼距、标高、竹林位置和部分外立面细节按画面估算，后续可用实测尺寸和标注照片校准。
+参考仓库平面简图、实景照片和视频制作的非官方校园游戏。教学区 6 栋楼按每栋 7 层、每层 4 间布置。房间数、门牌、楼距、标高、林荫道及球场台阶位置是游戏中的估算。其余建筑主要供室外漫游。详见 [更新与操作说明](WORLD.md)。
 
 ### 开发与校准
 
@@ -64,7 +62,7 @@ npm run dev
 
 执行 `npm run build` 会生成 `dist/index.html`。安装 Chromium 后可运行 `npm test` 检查人物移动、碰撞、地图、触摸和飞行。可通过 `npx playwright install chromium` 安装测试浏览器。
 
-网站由 `gh-pages` 分支根目录发布。更新版本时，把构建产物同步到主分支的 `ErZhong-HTML.zip`（内含 `ErZhong-Play.html`）、`docs/index.html` 和发布分支的 `index.html`，同时更新离线包及同内容的网络测试页 `globalping-play.html`。
+运行 `npm run build:pages`，将 `generated/play/` 的入口、当次构建的脚本和许可说明同步到 `gh-pages` 分支的 `play/`，并将 `dist/index.html` 同步到 `world/index.html`。发布分支根目录仍是早期漫游版。游戏源码在 `world-v2` 分支。
 
 ### 导出校园模型和人物动作
 
@@ -77,4 +75,4 @@ blender -b --python-exit-code 1 -P tools/make_blend.py
 
 第一步在 `generated/` 生成静态校园 `campus.glb`、带待机、行走、奔跑和跳跃动作的 `walker.glb`、出生点数据和三张 4K 画面。只需要模型时可以省略 `--views`。
 
-第二步用 Blender 4.3.2 导入这两个 GLB 并写出 `generated/ErZhong.blend`，包含 8 个分组和 6 个机位。网页实时计算的物理碰撞、叶片摆动与路人不会随模型一起运行。再次导出前请另存手工改过的工程。
+第二步用 Blender 4.3.2 导入这两个 GLB 并写出 `generated/ErZhong.blend`，包含 8 个分组、12 个机位、两处带动画的水面和教室照明。网页实时计算的物理碰撞、叶片摆动与路人不会随模型一起运行。再次导出前请另存手工改过的工程。

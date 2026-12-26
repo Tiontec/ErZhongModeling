@@ -1,7 +1,14 @@
 import {district,lanes,gardens,hoops} from './terrain.js'
+import {schoolLocation} from './school.js'
 import {stops} from './motion.js'
 export const $=id=>document.getElementById(id)
 export const icons={
+bag:'M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 12a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zm4 7v-4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4m-8-4h8M11 9h2',
+use:'M2 21h10m6 0h4M5 21V3h14v18M5 3l10 3v16l-10-1m7-7v-2',
+punch:'M6 11V6a2 2 0 0 1 4 0v3-5a2 2 0 0 1 4 0v5-4a2 2 0 0 1 4 0v5-3a2 2 0 0 1 4 0v7l-4 5v3H8v-3l-5-5v-3a1.7 1.7 0 0 1 1.7-1.7H11a2 2 0 0 1 0 4H8l2 2',
+fire:'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0M12 1v6m0 10v6M1 12h6m10 0h6m-12 0h2',
+layout:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zm11 4h8m-4-4v8',
+coin:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6l4 6-4 6-4-6z',
 walk:'M14 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4m-8 8 1-4 5-2 4 5 4 1m-8-5-2 7 5 2 1 5m-6-7-4 7',
 drone:'M9 10 5 6m10 4 4-4M9 14l-4 4m10-4 4 4M8 6a3 3 0 1 1-3-3M16 6a3 3 0 1 0 3-3M8 18a3 3 0 1 0-3 3m11-3a3 3 0 1 1 3 3M9 10h6v4H9z',
 pin:'M12 22C9 19 4 14 4 9a8 8 0 1 1 16 0c0 5-5 10-8 13Zm3-13a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -55,6 +62,8 @@ export function initMap(go,goal){
   for(const [x,z] of hoops){
     rect([x,z,18,31],'#db9578');rect([x,z,15,28],'#75b9ac');rect([x,z,15,1],'#fffde9')
   }
+  rect([46.4,171,6.8,68],'#8bae74')
+  rect([47,171,7,11.4],'#73868b')
   c.beginPath();c.roundRect(-137,244,78,166,39);c.fillStyle='#cf7957';c.fill()
   c.beginPath();c.roundRect(-126,255,56,144,28);c.fillStyle='#82b475';c.fill()
   const arrow=(c,x,y,yaw,r=1)=>{
@@ -65,7 +74,7 @@ export function initMap(go,goal){
   const ctx=$('plan').getContext('2d'),m=$('mini').getContext('2d')
   const num=i=>(i+1+'').padStart(2,'0')
   // Separate markers sharing the same courtyard on the site plan.
-  const pins=stops.map(([,x,z],i)=>({10:[-182,22],12:[-181,-10],0:[-66,33],11:[-36,48]}[i]||[x,z]))
+  const pins=stops.map(([,x,z],i)=>({10:[-182,22],12:[-184,-11],16:[-157,-12],17:[54,174],0:[-66,33],11:[-36,48]}[i]||[x,z]))
   stops.forEach(([name],i)=>{
     let b=document.createElement('button');b.innerHTML='<b>'+num(i)+'</b>'+name;b.onclick=()=>go(i);$('stops').append(b)
   })
@@ -84,11 +93,13 @@ export function initMap(go,goal){
     const {x,z}=pos
     let best=1e5,name=''
     stops.forEach(([n,a,b])=>{const d=Math.hypot(x-a,z-b);if(d<best){name=n;best=d}})
-    if(pos.y>12&&Math.abs(x+179)<21&&Math.abs(z+.37)<2)name='⑥号楼五层'
+    const room=schoolLocation(pos)
+    if(room)name=room
     else if(Math.abs(x+179)<15&&Math.abs(z-12)<10)name='教学楼⑤水池'
     else if(Math.abs(x-183)<6&&z>108&&z<261&&Math.abs(z-186)>15)name='清心路'
     else if(Math.abs(z-52)<10&&Math.abs(x+39)<9)name='树人广场'
     else if(z>243&&x< -49)name='田径运动场'
+    else if(z>135&&z<207&&x>43&&x<50)name='球场台阶'
     else if(z>106&&z<262&&x>-33&&x<51)name='篮球场'
     else if(z>105&&z<260&&x>61&&x<179)name='宿舍区'
     else if(z>18&&Math.abs(x+39)<6)name='清华路'

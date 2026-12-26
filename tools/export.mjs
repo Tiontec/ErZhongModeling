@@ -9,7 +9,7 @@ import {join} from 'node:path'
 const root=fileURLToPath(new URL('../',import.meta.url))
 const out=join(root,'generated')
 mkdirSync(out,{recursive:true})
-const server=await createServer({root,server:{host:'127.0.0.1',port:5193}})
+const server=await createServer({root,server:{host:'127.0.0.1',port:5193,hmr:false}})
 let b
 try {
   await server.listen()

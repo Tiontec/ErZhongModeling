@@ -27,7 +27,7 @@ export const gardens=[
   [87,139,30,6],[147,139,30,6],[87,226,30,6],[147,226,30,6],
   [-9,298,41,43]
 ]
-export const hoops=[-19,10,39].flatMap(x=>[128,164,200,236].map(z=>[x,z]))
+export const hoops=[-19,10,34].flatMap(x=>[128,164,200,236].map(z=>[x,z]))
 export const field={x:-98,z:327,r:39,half:44}
 export async function environment(scene) {
   const loader=new T.TextureLoader()
@@ -125,7 +125,7 @@ export function ground(scene,maps,boxes){
   }
   for(const p of gardens)plane(...p,'grass',4)
   // 493, 510 and 511: brick walk with a fork under the trees.
-  plane(-9,298,41,43,'grass',4,.68)
+  plane(47.4,171,5.6,68,'grass',4,.66)
   plane(-9,294,2.46,56,'sidewalk',5,.77)
   for(let i=0;i<90;i++){
     const t=i/89
@@ -156,6 +156,10 @@ export function ground(scene,maps,boxes){
     for(const k of ['position','uv','color'])g.setAttribute(k,new T.Float32BufferAttribute(b[k],k==='uv'?2:3))
     g.setIndex(b.index);g.computeVertexNormals()
     const m=new T.MeshLambertMaterial({map:materials[b.key][0],vertexColors:true})
+    if(['stone','forecourt','path','sidewalk','street'].includes(b.key)){
+      m.bumpMap=m.map
+      m.bumpScale=b.key==='sidewalk'?.024:.016
+    }
     m.onBeforeCompile=s=>{
       s.uniforms.contactMap={value:shade}
       s.vertexShader='varying vec2 contact;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncontact=vec2(.5)+vec2(position.x,175.-position.z)*(3.5/2048.);')

@@ -3,7 +3,7 @@ import {chromium} from 'playwright'
 import {createServer} from 'vite'
 import {existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const server=await createServer({server:{host:'127.0.0.1',port:5188,strictPort:true}})
+const server=await createServer({server:{host:'127.0.0.1',port:5188,strictPort:true,hmr:false}})
 await server.listen()
 let browser
 try{

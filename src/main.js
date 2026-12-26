@@ -1,3 +1,6 @@
+import {createSchool} from './school.js'
+import {createArcade} from './arcade.js'
+import {inventory} from './inventory.js'
 import {upperGallery} from './gallery.js'
 import {campusLife} from './life.js'
 import {afterSchool} from './afterSchool.js'
@@ -16,7 +19,7 @@ const scene=new T.Scene()
 async function boot(){
   const testing=import.meta.env.DEV&&new URLSearchParams(location.search).has("testing")
   const canvas=document.createElement('canvas')
-  const context=canvas.getContext('webgl2',{antialias:!limited,powerPreference:'high-performance',alpha:false})
+  const context=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance',alpha:false})
   if(!context)throw Error('WebGL 2 不可用')
   const ext=context.getExtension('WEBGL_debug_renderer_info')
   const soft=!!(ext&&/swiftshader|llvmpipe/i.test(context.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
@@ -29,8 +32,9 @@ async function boot(){
   sun.castShadow=true;sun.shadow.normalBias=.036;sun.shadow.bias=-.00012
   sun.shadow.camera.near=1;sun.shadow.camera.far=560
   scene.add(sun,sun.target,hemi)
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=limited?T.PCFShadowMap:T.PCFSoftShadowMap
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
   const maps=await environment(scene)
+  const night=scene.userData.night={value:0}
   const skyDome=new T.Mesh(new T.SphereGeometry(1380,64,32),new T.ShaderMaterial({
     uniforms:{
       tint:{value:new T.Color(0xffffff)},panorama:{value:maps.sky},
@@ -66,6 +70,7 @@ async function boot(){
   const green=campus(scene,solid,maps)
   ground(scene,maps,boxes)
   const [walker,game]=await Promise.all([createWalker(),physics(scene,boxes)])
+  const school=createSchool({scene,game,boxes,solid})
   scene.add(walker.root);walker.root.name='漫游者'
   const audio=ambience()
   const contactMap=canvasMap(64,64,c=>{
@@ -79,14 +84,15 @@ async function boot(){
   }
   const shade=footprint()
   const friends=[]
-  for(const [x,z,dx,dz] of [[-40.5,19,0,67],[-41.3,20,0,67],[-100,51.3,65,0],[-117,53,66,0],[-5,22,0,30],[2,54,0,-30],[-132,87,48,0],[55,129,0,101],[56,128,0,101],[-132,284,0,80],[-130.5,287,0,78]]){
+  for(const [x,z,dx,dz] of [[-40.5,19,0,67],[-41.3,20,0,67],[-100,51.3,65,0],[-117,53,66,0],[-5,22,0,30],[2,54,0,-30],[-132,87,48,0],[55,129,0,101],[56,128,0,101],[-132,284,0,80],[-130.5,287,0,78],[-40,36,0,42],[-154,18,40,0],[-197,5,37,0],[182,217,0,-62],[182,142,0,64],[53.8,249,0,-76],[23,99,54,0]]){
     const i=friends.length
     const f=await createWalker({low:true,backpack:i%3===1,variation:i%3,phase:i*.17})
     scene.add(f.root);f.root.name='同学'+(i+1);f.root.scale.setScalar(.923+.016*(i%5))
     friends.push({f,x,z,dx,dz,len:Math.hypot(dx,dz),offset:(i*8.2)%31,shadow:footprint()})
   }
   function animateFriends(elapsed,dt){
-    for(const {f,x,z,dx,dz,len,offset,shadow} of friends){
+    for(const {f,x,z,dx,dz,len,offset,shadow,out} of friends){
+      if(out){f.root.visible=shadow.visible=false;continue}
       let p=((elapsed*1.34+offset)/(len*2))%1
       const u=p>.5?2-2*p:p*2
       f.root.position.set(x+dx*u,.018,z+dz*u)
@@ -101,6 +107,37 @@ async function boot(){
   let first=false,flying=false,onFoot,elapsed=0,buffer=0,then=0,boom=4.25,targetY=1.51
   const drone=new V(),droneVel=new V()
   const input=controls(canvas,action),s=input.state
+  const viewMode=$('viewMode')
+  let preference=null
+  try{preference=localStorage.getItem('erzhong.view')}catch{}
+  function view(isFirst,remember=false){
+    first=isFirst
+    viewMode.value=first?'first':'third'
+    if(remember){
+      preference=viewMode.value
+      try{localStorage.setItem('erzhong.view',preference)}catch{}
+    }
+    if(first)boom=0
+  }
+  viewMode.onchange=()=>view(viewMode.value==='first',true)
+  const arcade=createArcade({scene,camera,game,walker,friends,toast})
+  function syncEquipment(){
+    $('punch').hidden=flying
+    $('fire').hidden=flying||arcade.weapon==='hand'
+    $('bag').classList.toggle('ready',arcade.weapon!=='hand')
+    s.fire=false
+  }
+  const openBag=inventory(arcade,panel,syncEquipment)
+  let doorText=null
+  function syncDoor(){
+    const prompt=flying?'':school.prompt
+    if(doorText===prompt)return
+    doorText=prompt
+    $('use').hidden=$('doorHint').hidden=!prompt
+    $('touchHint').hidden=!!prompt
+    $('doorHint').textContent=prompt?(limited?'点击门图标 · ':'E  ')+prompt:''
+    if(prompt)$('use').title=prompt
+  }
   const play=afterSchool(scene,walker,n=>life.reward(n))
   const life=await campusLife({scene,sun,hemi,sky:skyDome,game,play,state:s,go,panel,testing})
   const map=initMap(go,()=>play.point||life.goal)
@@ -125,15 +162,15 @@ async function boot(){
   const q=$('quality')
   const shadows=$('shadows')
   const labels={
-    high:'细致纹理与柔和阴影。手机发热时可切换到均衡。',
+    high:'最高画质 · 高分辨率软阴影、精细纹理与水面反光',
     mid:'保留建筑细节，适当降低分辨率和阴影精度。',
     low:'减少远处植被与阴影刷新次数，优先保证流畅度。'
   }
   // Always start at highest on both touch and desktop devices.
-  q.value='high'
+  q.value='high';shadows.checked=true
   function resize(){
-    const ratio={low:.85,mid:1.16,high:limited?2:2.25}[q.value]
-    const res={low:soft?475000:1152000,mid:2100000,high:limited?3200000:6200000}[q.value]
+    const ratio={low:.85,mid:1.16,high:3}[q.value]
+    const res={low:soft?475000:1152000,mid:2100000,high:limited?4200000:8294400}[q.value]
     renderer.setPixelRatio(Math.min(devicePixelRatio,ratio,Math.sqrt(res/(innerWidth*innerHeight))))
     renderer.setSize(innerWidth,innerHeight,false)
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
@@ -147,11 +184,11 @@ async function boot(){
     $('qualityNote').textContent=labels[q.value]
     weave.value=q.value==='high'?1:0
     for(const texture of textures){
-      const level=Math.min(maxAniso,{low:1,mid:2,high:8}[q.value])
+      const level=Math.min(maxAniso,{low:1,mid:2,high:16}[q.value])
       if(texture.anisotropy!==level){texture.anisotropy=level;texture.needsUpdate=true}
     }
     const dim=Math.min(renderer.capabilities.maxTextureSize,
-      {low:1024,mid:1536,high:limited?2048:3072}[q.value])
+      {low:1024,mid:1536,high:limited?3072:4096}[q.value])
     if(dim!==sun.shadow.mapSize.x){
       sun.shadow.mapSize.set(dim,dim)
       if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
@@ -172,6 +209,7 @@ async function boot(){
   function panel(name){
     const close=name==='close'||!$(name).hidden
     $('over').hidden=close;$('manual').hidden=close||name!=='manual';$('atlas').hidden=close||name!=='atlas'
+    $('inventory').hidden=close||name!=='inventory'
     $('missions').hidden=close||name!=='missions'
     $('story').hidden=close||name!=='story'
     play.stop()
@@ -182,16 +220,27 @@ async function boot(){
   function go(i){
     play.cancel()
     const [name,x,z,yaw,pitch,floor=0]=stops[i]
-    flying=false;droneVel.setScalar(0);input.mode(false)
+    flying=false;droneVel.setScalar(0);input.mode(false);syncEquipment()
     s.yaw=yaw;s.pitch=pitch;s.zoom=4.25
-    if(!i||game.pos.y>12)first=false
-    if(floor)first=true
+    view(preference?preference==='first':!!floor)
     game.teleport(x,z,floor+.91)
     walker.root.rotation.y=yaw;boom=s.zoom;targetY=floor+1.52
     panel('close');update(0)
     if(elapsed>0)toast(name)
   }
   function action(name){
+    if(name==='canPlay')return !flying&&$('over').hidden
+    if(name==='bag')return openBag()
+    if(name==='use'){
+      if(flying||!$('over').hidden||!school.prompt)return false
+      if(!school.use())toast('请稍等，或往门外退一步')
+      syncDoor()
+      return true
+    }
+    if(name==='punch'){
+      if(!flying&&$('over').hidden)arcade.punch()
+      return
+    }
     if(name==='life')return $('story').hidden?life.open():panel('close')
     if(name==='talk'&&$('over').hidden&&!flying)return life.talk()
     if(name==='jobs'){play.menu();return panel('missions')}
@@ -217,9 +266,9 @@ async function boot(){
       }else {
         Object.assign(s,onFoot);toast('已返回步行位置')
       }
-      input.mode(flying)
+      input.mode(flying);syncEquipment();syncDoor()
     }
-    if(name==='pov'&&!flying){first=!first;toast(first?'第一人称':'第三人称')}
+    if(name==='pov'&&!flying){view(!first,true);toast(first?'第一人称':'第三人称')}
     if(name==='photo'){
       renderer.render(scene,camera)
       canvas.toBlob(blob=>{
@@ -241,7 +290,7 @@ async function boot(){
     const size=flying?clamp(camera.position.y*1.67,72,285):47
     const focus=flying?camera.position.clone().addScaledVector(new V(-Math.sin(s.yaw),0,-Math.cos(s.yaw)),Math.min(190,Math.max(0,Math.tan(1.57+s.pitch))*camera.position.y*.68)):game.pos.clone()
     if(flying&&s.pitch>-.07)focus.copy(camera.position)
-    focus.y=flying?9:5
+    focus.y=flying?9:game.pos.y+4
     const snap=2*size/sun.shadow.mapSize.x
     for(const k of ['x','z'])focus[k]=Math.round(focus[k]/snap)*snap
     sun.target.position.copy(focus)
@@ -269,7 +318,10 @@ async function boot(){
       game.step(flying?0:mx,flying?0:mz,!flying&&s.jump)
       s.jump=false;buffer-=timestep
     }
-    if(first&&!flying)walker.root.rotation.y=s.yaw
+    school.update(dt,game.pos)
+    syncDoor()
+    const equipped=arcade.weapon!=='hand'
+    if((first||equipped)&&!flying)walker.root.rotation.y=s.yaw
     else if(!flying&&Math.hypot(mx,mz)>.2){
       const a=Math.atan2(-mx,-mz)-walker.root.rotation.y
       walker.root.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-dt*14))
@@ -279,6 +331,7 @@ async function boot(){
     walker.update(dt,play.riding?0:game.speed,game.grounded,game.velocity.y)
     walker.firstPerson(first&&!flying)
     life.tick(dt,flying)
+    night.value=1-T.MathUtils.smoothstep(hemi.intensity,1.07,1.43)
     play.tick(game.pos,s.yaw,dt,flying,game.speed)
     shade.position.copy(game.pos);shade.position.y+=.022;shade.visible=game.grounded
     audio.update(dt,!play.riding&&!flying&&game.grounded?game.speed:0)
@@ -296,6 +349,10 @@ async function boot(){
       targetY=T.MathUtils.lerp(targetY,game.pos.y+lift+(first?1.616:1.486),game.grounded?1-Math.exp(-dt*19):1)
       const pivot=new V(game.pos.x,targetY,game.pos.z)
       const dir=camera.getWorldDirection(new V()).negate()
+      if(equipped&&!first){
+        const right=new V(Math.cos(s.yaw),0,-Math.sin(s.yaw))
+        pivot.addScaledVector(right,game.clearance(pivot,right,.56))
+      }
       let desired=first?0:game.clearance(pivot,dir,s.zoom)
       if(dir.y<0)desired=Math.min(desired,Math.max(0,(targetY-.22)/-dir.y))
       boom=Math.min(desired,boom+dt*6)
@@ -306,7 +363,7 @@ async function boot(){
       }
       walker.root.visible=first||boom>.73
     }
-    skyDome.position.copy(camera.position);animateFriends(elapsed,dt);illuminate();green.update(elapsed,camera,q.value,flying)
+    skyDome.position.copy(camera.position);animateFriends(elapsed,dt);arcade.update(dt,s,first,flying);illuminate();green.update(elapsed,camera,q.value,flying)
     map(flying?drone:game.pos,s.yaw)
   }
   const frame=now=>{
@@ -321,12 +378,12 @@ async function boot(){
   $('status').textContent='正在生成竹影与光照…'
   go(0)
   life.restore();walker.root.rotation.y=s.yaw
-  if(game.pos.y>12){targetY=game.pos.y+1.6;first=true}
+  if(game.pos.y>.6)targetY=game.pos.y+(first?1.616:1.486)
   update(timestep*2);if(!testing||!location.search.includes("skip"))renderer.render(scene,camera)
   $('loading').hidden=true
   setTimeout(()=>{$('touchHint').style.opacity=0},6500)
   if(import.meta.env.DEV){
-    window.demo={life,play,scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);renderer.render(scene,camera)}}
+    window.demo={school,arcade,input,life,play,scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);renderer.render(scene,camera)}}
     if(testing)return
   }
   requestAnimationFrame(frame)

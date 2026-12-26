@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <meta name="author" content="雾峥奕">
-<meta name="theme-color" content="#15322d"><title>竹影二中 · 二中模拟器 2.2 · 放学以后</title>
+<meta name="theme-color" content="#15322d"><title>竹影二中 · 二中模拟器 2.3 · 放学以后</title>
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -34,15 +34,29 @@
 <div id="telemetry" class="glass" hidden><i data-i="up"></i><span></span></div>
 <div id="toast" class="glass" hidden></div>
 <div id="guide" class="glass"><span><kbd>W A S D</kbd> 移动</span><span><i data-i="mouse"></i> 拖动视角</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>空格</kbd> 跳跃</span><span><kbd>M</kbd> 地图</span></div>
-<div id="touchHint" class="glass">左侧摇杆移动 · 右侧滑动转向</div>
+<div id="touchHint" class="glass">上推摇杆锁定疾跑 · 右侧滑动转向</div>
 <aside>
   <button id="photo" class="glass" title="保存照片 (P)" aria-label="保存照片"><i data-i="camera"></i></button>
   <button id="pov" class="glass" title="切换第一或第三人称 (V)" aria-label="切换视角"><i data-i="eye"></i></button>
 </aside>
+<button id="bag" class="glass" aria-label="背包" title="背包 (I)"><i data-i="bag"></i></button>
+<button id="use" class="glass" aria-label="开关门" title="开关门 (E)" hidden><i data-i="use"></i></button>
+<button id="punch" class="glass" aria-label="挥拳" title="挥拳 (Q)"><i data-i="punch"></i></button>
+<button id="fire" class="glass" aria-label="射击" title="射击 (G)" hidden><i data-i="fire"></i></button>
+<div id="doorHint" hidden></div>
 <div id="stick"><div></div></div>
 <div id="mobile"><button class="glass" id="dash" aria-label="奔跑"><i data-i="run"></i></button><button class="glass" id="jump" aria-label="跳跃"><i data-i="jump"></i></button></div>
 </div>
 <div id="over" hidden>
+<div class="panel" id="inventory" role="dialog" aria-labelledby="invTitle" hidden>
+  <div class="heading"><h2 id="invTitle"><i data-i="bag"></i> 我的背包</h2>
+    <span id="purse"><i data-i="coin"></i><b id="myCoins">0</b> 金币</span>
+    <button class="close" aria-label="关闭"><i data-i="close"></i></button>
+  </div>
+  <p class="bagNote">光能对战</p>
+  <div id="loadout"></div>
+  <p class="bagHelp">选好装备，瞄准走动的游戏角色，按射击或挥拳。击败后走近掉落的金币才能收集。任务角色不参与对战。</p>
+</div>
 <div class="panel" id="story" hidden>
  <div class="heading"><div><small id="balance"></small><h2 id="who"></h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
  <p id="line"></p><div id="choices"></div><p class="foot" id="note"></p>
@@ -60,7 +74,7 @@
   <p class="foot">选择地点即可前往 · 根据校园简图绘制，尺寸为估算值</p>
 </div>
 <div class="panel" id="manual" role="dialog" aria-labelledby="settingsTitle" hidden>
- <div class="heading"><div><small>二中模拟器 · 2.2</small><h2 id="settingsTitle">设置</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
+ <div class="heading"><div><small>二中模拟器 · 2.3</small><h2 id="settingsTitle">设置</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
  <div class="graphics">
   <div class="row">
     <label for="quality">画面质量</label>
@@ -68,21 +82,24 @@
   </div>
   <p id="qualityNote" aria-live="polite"></p>
   <div class="row"><label for="shadows">动态阴影</label><input type="checkbox" id="shadows" role="switch" checked></div>
+  <div class="row"><label for="viewMode">人物视角</label><select id="viewMode"><option value="third">第三人称</option><option value="first">第一人称</option></select></div>
+  <div class="row" id="touchSettings"><span>手机键位</span><button id="editControls"><i data-i="layout"></i>自定义布局</button></div>
   <div class="row"><label for="sensitivity">转向灵敏度</label><input type="range" id="sensitivity" min="50" max="180" step="5" value="100"><output id="sensitivityValue" for="sensitivity">100%</output></div>
  </div>
  <details><summary>操作指南</summary><dl>
-  <dt>行走与奔跑</dt><dd>WASD 移动，按住 Shift 奔跑，空格跳跃。B 上下滑板，J 选任务。C 查看校园生活，E 与身边同学互动。</dd>
+  <dt>行走与奔跑</dt><dd>WASD 移动，按住 Shift 奔跑，空格跳跃。B 上下滑板，J 选任务。C 查看校园生活，E 开关门或对话。</dd>
   <dt>自由转向</dt><dd>拖动画面或用方向键转头。单击场景可锁定鼠标，Esc 释放。滚轮调节跟随距离。</dd>
   <dt>视角与地图</dt><dd>V 切换人称，M 打开地图，R 回到竹林。按 P 保存照片。</dd>
   <dt>无人机</dt><dd>F 起飞或返回人物，E 上升，Q 下降。按住 Shift 加速，滚轮变焦。</dd>
   <dt>触屏操作</dt><dd>左手摇杆移动，右手滑动转向。右下方按键可加速、跳跃或控制升降。</dd>
+  <dt>光能对战</dt><dd>I 打开背包，G 或锁定鼠标后按左键发射，Q 挥拳。走近金币拾取。</dd>
  </dl></details>
  <div class="settings"><button id="reset"><i data-i="reset"></i>回到竹林</button><button id="close">继续游戏</button></div>
 </div></div>
 <div id="loading">
   <div>
     <svg width="54" height="54" viewBox="0 0 64 64" fill="currentColor"><path d="M7 55 Q9 13 57 7 Q53 51 16 54 Q21 39 43 21 Q19 33 7 55Z"/></svg>
-    <h2>二中模拟器 2.2</h2>
+    <h2>二中模拟器 2.3</h2>
     <p class="author"><img src="/src/author/tiontec.jpg" alt="" width="44" height="44" draggable="false" fetchpriority="high"><span>作者：<strong>雾峥奕</strong></span></p>
     <p id="status">正在加载校园场景…</p>
     <div class="line"></div>

@@ -39,6 +39,10 @@ export async function exportScene(kind){
       clips.push(new T.AnimationClip(name,sec,tracks))
     }
   }else{
+    window.demo.school.showAll()
+    const lights=scene.getObjectByName('夜间灯晕')
+    if(lights)lights.visible=false
+    if(window.demo.arcade.group)window.demo.arcade.group.visible=false
     green.update(0,{position:new T.Vector3(999,999,999)})
     const matrix=new T.Matrix4(),col=new T.Color()
     scene.updateMatrixWorld(true)

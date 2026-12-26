@@ -1,15 +1,16 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--disable-accelerated-2d-canvas','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
 try{
  const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true})
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto('http://127.0.0.1:5193/?testing&skip')
- await p.waitForFunction(()=>window.demo)
- const shot=async name=>p.screenshot({path:'generated/tests/'+name+'.jpg',quality:94})
- const click=async t=>p.getByRole('button',{name:t}).first().click({timeout:5000})
- await p.evaluate(()=>demo.draw())
+ await p.waitForFunction(()=>window.demo,null,{timeout:120000})
+const capture=!process.env.SKIP_SHOTS
+ const shot=async name=>capture&&p.screenshot({path:'generated/tests/'+name+'.jpg',quality:94})
+ const click=async t=>p.getByRole('button',{name:t}).first().click({timeout:60000})
+if(capture) await p.evaluate(()=>demo.draw())
  await shot('life')
  await click('对话')
  await shot('accept')

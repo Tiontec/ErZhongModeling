@@ -10,7 +10,9 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 sc.unit_settings.system='METRIC'
 sc.render.engine='CYCLES'
-sc.cycles.samples=32
+sc.cycles.samples=160
+sc.cycles.use_adaptive_sampling=True
+sc.cycles.adaptive_threshold=.012
 sc.cycles.use_denoising=False
 sc.cycles.max_bounces=3
 sc.cycles.diffuse_bounces=1
@@ -110,7 +112,10 @@ cams=[camera('01｜正门',(.8,4.3,-29),(1,6.64,1),22),
       camera('06｜常青文化广场',(-99,3,66),(-102,9,115),25),
       camera('07｜教学楼⑤水池',(-184.5,2.57,12),(-179,.95,12),21),
       camera('08｜学生饭堂',(174,3.8,198),(196,6.6,186),20),
-      camera('09｜五层看庭院',(-182.7,16.67,.59),(-179,2,12),20)]
+      camera('09｜五层看庭院',(-182.7,16.67,.59),(-179,2,12),20),
+      camera('10｜楼梯间',(-158.8,1.62,-2.55),(-158.85,2.59,-8.6),18),
+      camera('11｜教室',(-166.3,1.63,-2.95),(-160.54,1.27,-9.42),19),
+      camera('12｜球场台阶',(57.75,1.72,175),(46,2,171),21)]
 sc.camera=cams[1]
 for a in bpy.context.screen.areas:
     if a.type=='VIEW_3D':
@@ -170,10 +175,26 @@ for ob in list(sc.objects):
     groups[group].objects.link(ob)
     for c in old:c.objects.unlink(ob)
     if ob.type=='MESH':ob.data.name=ob.name
+# A linked ceiling area light in each room lets interior cameras render
+# with the roof in place. All rooms share one editable light definition.
+panel=bpy.data.lights.new('教室 · 灯带',type='AREA')
+panel.shape='RECTANGLE'
+panel.size=5.7
+panel.size_y=10.8
+panel.color=(1,.955,.89)
+panel.energy=960
+for ob in list(groups[1].objects):
+    if ob.name.startswith('教学楼') and ob.name.endswith('室'):
+        light=bpy.data.objects.new(ob.name+' · 照明',panel)
+        light.location=ob.matrix_world @ Vector((0,0,0))
+        # glTF local +Z is floor depth, converted to -Y during import.
+        light.location.z+=2.93
+        light.location.y+=1.33 if ob.name[3] in '136' else -1.33
+        groups[8].objects.link(light)
 sc.frame_start=0
 sc.frame_end=72
 sc.frame_set(1)
-sc['模型说明']='高州二中校园外景 · 楼距、标高、竹林位置及周边环境为估算'
+sc['模型说明']='高州二中校园 2.3 · 教室数量、内部布局、楼距、标高和球场台阶位置按照片及简图估算'
 sc['坐标约定']='单位为米。正门为原点，Blender 的 +X 朝宿舍区，-Y 朝田径场，+Z 向上。'
 sc['人物动作']='选中校服骨架，在动作编辑器切换 Idle / Walk / Run / Jump。移动轨迹由网页版实时计算。'
 sc['漫游网址']='https://tiontec.github.io/ErZhongModeling/play/'

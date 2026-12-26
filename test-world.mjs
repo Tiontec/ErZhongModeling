@@ -1,21 +1,22 @@
 import {chromium} from 'playwright'
-const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--disable-accelerated-2d-canvas','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
 try{
 const p=await b.newPage({viewport:{width:844,height:390},hasTouch:true})
 p.on('pageerror',e=>console.log('ERR',e))
 await p.goto('http://127.0.0.1:5193/?testing&skip')
-await p.waitForFunction(()=>window.demo)
-await p.evaluate(()=>{document.getElementById("quality").value="low";demo.draw()})
-await p.screenshot({path:'generated/tests/world.jpg'})
+await p.waitForFunction(()=>window.demo,null,{timeout:120000})
+const capture=!process.env.SKIP_SHOTS
+if(capture)await p.evaluate(()=>{demo.draw()})
+if(capture)await p.screenshot({path:'generated/tests/world.jpg'})
 await p.click('#jobs')
-await p.screenshot({path:'generated/tests/menu.jpg'})
+if(capture)await p.screenshot({path:'generated/tests/menu.jpg'})
 await p.click('#delivery')
 await p.click('#board');await p.mouse.move(300,160)
-await p.evaluate(()=>{demo.draw()})
-await p.screenshot({path:'generated/tests/ride.jpg'})
+if(capture)await p.evaluate(()=>{demo.draw()})
+if(capture)await p.screenshot({path:'generated/tests/ride.jpg'})
 await p.click('#pov')
-await p.evaluate(()=>{demo.s.pitch=-1.39;demo.draw()})
-await p.screenshot({path:'generated/tests/feet.jpg'})
+if(capture)await p.evaluate(()=>{demo.s.pitch=-1.39;demo.draw()})
+if(capture)await p.screenshot({path:'generated/tests/feet.jpg'})
 console.log(await p.evaluate(()=>{
  const {action,game,play,update,go}=demo
  if(!play.riding||!play.point)throw Error('buttons')
@@ -40,6 +41,6 @@ console.log(await p.evaluate(()=>{
  return [log,Object.keys(localStorage)]
 }))
 await p.setViewportSize({width:390,height:844})
-await p.evaluate(()=>{demo.play.start(1);demo.draw()})
-await p.screenshot({path:'generated/tests/phone.jpg'})
+if(capture)await p.evaluate(()=>{demo.play.start(1);demo.draw()})
+if(capture)await p.screenshot({path:'generated/tests/phone.jpg'})
 }finally{await b.close()}

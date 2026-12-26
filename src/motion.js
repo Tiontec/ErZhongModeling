@@ -20,7 +20,9 @@ export const stops=[
   ['⑥号楼五层',-182.7,.59,Math.PI+.30,-.78,15.04],
   ['教学楼②庭院',-122,7,-2.12,.22],
   ['清心路',183,247,-.32,.08],
-  ['桃李园',-9,279,Math.PI,-.09]
+  ['桃李园',-9,279,Math.PI,-.09],
+  ['⑥号楼一层',-159.2,3.4,0,.015],
+  ['球场台阶',56,174,1.18,.04]
 ]
 export const timestep=1/60
 export async function physics(scene,boxes) {
@@ -28,7 +30,7 @@ export async function physics(scene,boxes) {
   const world=new R.World({x:0,y:-9.81,z:0})
   world.timestep=timestep
   const staticBox=(x,z,w,d,h,bottom=0)=>{
-    world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,bottom+h/2,z).setFriction(.82))
+    return world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,bottom+h/2,z).setFriction(.82))
   }
   world.createCollider(new R.ColliderDesc(new R.HalfSpace({x:0,y:1,z:0})).setFriction(.82))
   boxes.forEach(arg=>staticBox(...arg))
@@ -103,5 +105,5 @@ export async function physics(scene,boxes) {
     origin.x=clamp(origin.x,-312,310);origin.y=clamp(origin.y,1.8,210);origin.z=clamp(origin.z,-116,475)
   }
   world.step();read()
-  return {step,teleport,clearance,fly,pos,velocity,get grounded(){return grounded},get speed(){return travel}}
+  return {step,teleport,clearance,fly,pos,velocity,staticBox,get grounded(){return grounded},get speed(){return travel}}
 }

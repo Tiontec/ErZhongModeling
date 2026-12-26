@@ -1,3 +1,4 @@
+import {teachingShell} from './school.js'
 import * as THREE from 'three';
 
 // All facades, panes and lettering share a single texture. Each building is
@@ -131,12 +132,13 @@ function facadeAtlas(random,scene) {
   texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;
   texture.magFilter=THREE.LinearFilter;texture.needsUpdate=true;
   mat.onBeforeCompile=shader=>{
+    shader.uniforms.dusk=scene.userData.night||{value:0};
     shader.uniforms.wallGrain={value:texture};
     shader.uniforms.campusReflection={value:reflection};
     let varying='varying vec3 archPos; varying float archFinish;\n';
     shader.vertexShader=varying+'attribute float finish;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\n archPos=position; archFinish=finish;');
-    shader.fragmentShader=varying+'uniform sampler2D campusReflection, wallGrain;\n'+shader.fragmentShader
+    shader.fragmentShader=varying+'uniform float dusk; uniform sampler2D campusReflection, wallGrain;\n'+shader.fragmentShader
       .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
         if (archFinish>0.5) {
           vec3 n=abs(inverseTransformDirection(normal,viewMatrix));
@@ -157,9 +159,17 @@ function facadeAtlas(random,scene) {
           vec3 view=normalize(vViewPosition);
           float edge=pow(clamp(1.-abs(dot(normal,view)),0.,1.),3.);
           vec3 ray=inverseTransformDirection(reflect(-view,normal),viewMatrix);
-          vec2 uv=equirectUv(ray)+vec2(.471,0.);
+          vec2 uv=equirectUv(ray)-vec2(.4711,0.);
           vec3 reflection=texture2D(campusReflection,uv).rgb;
-          outgoingLight+=reflection*vec3(.64,.88,.93)*(.14+.44*edge);
+          outgoingLight+=reflection*vec3(.64,.88,.93)*(.14+.44*edge)*(1.-dusk*.87);
+          float pane=floor((archPos.y+.15)/3.76)+floor((archPos.x+archPos.z)*.104);
+          float lit=step(.29,fract(pane*.38197+.5));
+          outgoingLight+=dusk*lit*vec3(1.,.74,.38)*clamp(diffuseColor.g*2.3,.018,.63);
+        }else if(archFinish>.5){
+          // Grazing highlights from the glaze on ceramic facade tiles.
+          vec3 fromEye=normalize(vViewPosition);
+          float edge=pow(1.-min(abs(dot(normal,fromEye)),1.),4.);
+          outgoingLight+=edge*vec3(.038,.051,.059)*smoothstep(.02,.21,diffuseColor.g)*(1.-.86*dusk);
         }
         #include <opaque_fragment>`);
   };
@@ -466,19 +476,21 @@ export function buildArchitecture(scene,solid) {
       pillar=dorm?0xaf7b62:amber, plaster=dorm?0xe6edf1:chalk;
     const mottos=['海纳百川 有容乃大','学高为师 德高为范','厚德载物 自强不息','志存高远 脚踏实地','勤学善思 明辨笃行','天道酬勤 厚积薄发'];
     const banners=['弘扬优良传统 建设文明校园','读书须有水滴石穿之功','勤奋学习 立志成才','博学之 审问之 慎思之 明辨之 笃行之'];
-    box(0,0,-1.34,w,H,d-2.68,body,.74,1);
-    block(0,-1.43,w,d-2.5,H);
+    if(dorm){
+      box(0,0,-1.34,w,H,d-2.68,body,.74,1);
+      block(0,-1.43,w,d-2.5,H);
+    }else teachingShell({box,block,windowPane,banner});
     for(let j=0;j<n;j++){
       const h=j*storey;
       // Open, colonnaded walkways on the courtyard face.
-      face(0,h+.05,B-2.66,w,storey-.05,cream,0,plain,.59,.32);
+      if(dorm)face(0,h+.05,B-2.66,w,storey-.05,cream,0,plain,.59,.32);
       for(let k=0;k<12;k++){
         const x=(k-5.5)*(w-4)/12;
-        if(k%3===1) {
+        if(dorm&&k%3===1) {
           windowPane(x,h+.12,B-2.63,2.27,2.97,0,1,.73);
           box(x,h+.14,B-2.59,.075,2.78,.094,iron);
           if(!j)box(x+.25,h+1.08,B-2.45,.052,.51,.15,0xaf9960);
-        } else windowPane(x,h+.95,B-2.63,(w-4)/12-.32,2.19,0,1,.67);
+        } else if(dorm)windowPane(x,h+.95,B-2.63,(w-4)/12-.32,2.19,0,1,.67);
         windowPane(x,h+.87,-B-.024,(w-4)/12-.66,storey-1.24,2,j%3?0:1);
         if(!(k%3))unit(x-1.27,h+.23,-B-.25,.86,2);
       }
@@ -517,8 +529,9 @@ export function buildArchitecture(scene,solid) {
     }
     for(let k=-2;k<=2;k++){
       const x=k*(w-4)/6;
-      box(x,0,B-1.96,.33,H,1.39,0xe0d6bd,.59,.77);
-      block(x,B-1.96,.33,1.39,H);
+      const depth=dorm?1.39:.83,z=B-2.65+depth/2;
+      box(x,0,z,.33,H,depth,0xe0d6bd,.59,.77);
+      block(x,z,.33,depth,H);
       box(x,0,-B-.27,.49,H,.8,band);
       if(Math.abs(k)!==1){
         box(x,0,B-.33,.46,H,.49,plaster,.63,1);
@@ -544,8 +557,10 @@ export function buildArchitecture(scene,solid) {
         box(s*(A+.14),0,B-.78,.39,H+3.11,.34,band,.75,1);
         box(s*(A+.14),H+1.63,B-2.39,.39,1.48,3.41,band);
         label(name,s*(A+.55),storey+.69,3.16,.79,1.16,0x91642b,s>0?1:3);
-        box(x,0,B,2.6,H+1.12,.79,plaster,.71,.99);
-        block(x,B,2.6,.79,H+1.12);
+        box(x,storey-.34,B,2.6,H+1.46-storey,.79,plaster,.71,.99);
+        block(x,B,2.6,.79,H+1.46-storey,storey-.34);
+        box(x+s*.57,0,B,1.25,storey-.34,.79,plaster,.71,.99);
+        block(x+s*.57,B,1.25,.79,storey-.34);
         if(s<0)label(index===4?'海纳百川 有容乃大':mottos[index%6],x,H-1.07,B+.46,1.44,2.68,red,0,true);
         else if(index<4)label(name,x,H-2.3,B+.46,1.53,2.44,red,0,true);
       }
