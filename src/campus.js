@@ -350,7 +350,7 @@ export function campus(scene,solid,maps){
   const terrain=new T.Mesh(hills,new T.MeshLambertMaterial({vertexColors:true,map:maps.grass}))
   maps.grass.repeat.set(1,1)
   const hilltex=maps.grass.clone();hilltex.repeat.set(82,82);terrain.material.map=hilltex
-  terrain.name='远山';group.add(terrain)
+  terrain.name='远山';terrain.renderOrder=50;group.add(terrain)
   // Paved surroundings and lower floors around the residential area.
   for(let i=0;i<2;i++){
     box(-45,-.04,-61-i*93,616,.045,10,0x606668)

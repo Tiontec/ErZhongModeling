@@ -1,7 +1,7 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-accelerated-2d-canvas']})
 try{
   const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true})
   const errors=[]
@@ -75,6 +75,14 @@ try{
     return {count,total:arcade.coins,returned:arcade.weapon}
   })
   assert.equal(result.returned,'hand')
+  await page.evaluate(()=>localStorage.setItem('erzhong.view','third'))
+  await page.goto('http://127.0.0.1:5193/?testing&skip&equip=ak')
+  await page.waitForFunction(()=>window.demo,null,{timeout:90000})
+  assert.deepEqual(await page.evaluate(()=>[
+    demo.arcade.weapon,document.getElementById('viewMode').value,
+    localStorage.getItem('erzhong.view')
+  ]),['pulse','first','third'])
+  assert(await page.isVisible('#fire'))
   assert.deepEqual(errors,[])
-  console.log('PASS inventory, toy modes, obstruction, respawn, grounded pickup, persistence, glove',result)
+  console.log('PASS AK entry, inventory, light tag, obstruction, respawn, grounded pickup, persistence, glove',result)
 }finally{await browser.close()}

@@ -1,3 +1,5 @@
+import {residences} from './locations.js'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {teachingShell,teachingFloors,floorHeight} from './school.js'
 import * as THREE from 'three';
 
@@ -212,7 +214,7 @@ export function buildArchitecture(scene,solid) {
     const obj=new THREE.Mesh(mesh,mat);obj.name=name;
     obj.position.set(ox,0,oz);obj.rotation.y=turn*Math.PI/2;
     obj.castShadow=obj.receiveShadow=true;obj.updateMatrix();obj.matrixAutoUpdate=false;
-    group.add(obj);
+    group.add(obj);return obj;
   }
   // Building-local coordinates use +z as the front. Y denotes bottom height.
   function block(x,z,w,d,h,y=0) {
@@ -606,9 +608,9 @@ export function buildArchitecture(scene,solid) {
   }
   // Residential blocks have recessed, fully grilled loggias. The central
   // stair shaft and the end walls are independent of the teaching section.
-  function residence(X,Z,rotation,index){
+  function residentialWing(X,Z,rotation,index,base){
     begin(X,Z,rotation)
-    const base=X===90&&Z<170?1.49:0,story=3.34,H=story*6+base
+    const story=3.34,H=story*6+base
     const tile=0xc59680,band=0xe3e8e7,metal=0x727576,shaft=0xb08271
     const name='学生公寓'+index+'栋'
     block(0,0,47,14,H)
@@ -652,15 +654,64 @@ export function buildArchitecture(scene,solid) {
       box(0,base,s*7.26,3.21,H-base+.84,.63,shaft)
       for(let l=0;l<6;l++)windowPane(0,base+l*story+.33,s*7.59,2.4,2.81,dir,2)
       box(0,H-.14,s*6.85,47,.39,1.02,band)
-      label(name,s*23.61,base+4.14,3.47,.783,.988,0x94622c,side)
+      if(!rotation)label(name,s*23.61,base+4.14,3.47,.783,.988,0x94622c,side)
       banner('文明宿舍  共同创建',s*23.62,base+1.91,3.51,5.86,1.94,side,0xa0504a,0xf7eae1)
     }
     roof(47,14,H,false)
-    end(name+' · 六层围网宿舍')
+    // Short white roof housings and the central ventilator spine visible
+    // above each residential wing in the aerial reference.
+    for(const side of [-1,1]){
+      box(side*20.84,H+.22,3.92,3.63,1.45,3.74,0xe5e4da)
+      box(side*20.84,H+1.67,3.92,3.92,.16,4,0xf8f8e9)
+      face(side*20.84,H+.56,5.82,1.83,.83,0x485863)
+      for(let i=0;i<4;i++)box(side*20.84,H+.58+i*.212,5.86,1.91,.047,.09,0xb3b6b6)
+    }
+    box(0,H+.22,0,39,.2,.64,0x939991)
+    for(let i=-8;i<=8;i++){
+      box(i*2.29,H+.42,0,.48,.37,.48,0xb2b6b2)
+      box(i*2.29,H+.79,0,.62,.078,.62,0xe0e1db)
+    }
+    return end(name)
   }
-  for(const [x,z,i,j] of [[90,126,3,2],[148,126,1,4],[90,213,5,6],[148,213,7,8]]){
-    residence(x,z,0,i)
-    residence(x,z+27,2,j)
+  // Each building has two residential wings and full-height gallery returns.
+  // Leave the ground-level archways open on axis with the approach steps.
+  for(const [x,z,id] of residences){
+    const base=id===3?1.49:0,story=3.34
+    const wings=[residentialWing(x,z-13.5,0,id,base),residentialWing(x,z+13.5,2,id,base)]
+    begin(x,z)
+    for(const side of [-1,1]){
+      const u=side*21.88,plaster=0xe3e8e7
+      for(const v of [-6.26,-3.57,3.57,6.26]){
+        box(u,base,v,3.22,story*6,.32,0xba8871)
+        block(u,v,3.22,.32,story*6,base)
+        box(u+side*1.63,base,v,.09,story*6,.41,plaster)
+      }
+      for(let floor=1;floor<=6;floor++){
+        const y=base+floor*story
+        box(u,y-.17,0,3.29,.39,13.15,plaster)
+        block(u,0,3.29,13.15,.39,y-.17)
+        for(const sign of [-1,1]){
+          const edge=u+sign*1.53
+          box(edge,y+.22,0,.19,.62,13.08,0xc89a81)
+          box(edge,y+.84,0,.22,.1,13.08,plaster)
+          box(edge,y+1.01,0,.056,.056,13.08,0x687679)
+          if(floor<6){
+            face(edge+sign*.114,y+.94,0,13,2.23,white,sign>0?1:3,grille)
+            for(const v of [-1.74,0,1.74])box(edge,y+.91,v,.081,2.26,.05,0x748182)
+          }
+        }
+      }
+      // A continuous roof edge around the open well.
+      for(const v of [-6.48,6.48])box(u,base+story*6+.19,v,3.26,.73,.18,plaster)
+    }
+    const building=end('学生公寓'+id+'栋 · 六层围网宿舍')
+    const parts=[building.geometry]
+    for(const wing of wings){
+      parts.push(wing.geometry.applyMatrix4(wing.matrix).translate(-x,0,-z))
+      group.remove(wing)
+    }
+    building.geometry=mergeGeometries(parts)
+    for(const g of parts)g.dispose()
   }
 
   // Curved east/west wings, high screen and raised loggia in the plaza photo.

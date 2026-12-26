@@ -1,13 +1,14 @@
+import {equipment} from './equipment.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import './arcade.css'
 
 export const weapons=[
-  {id:'pulse',name:'星脉连发器',description:'按住连续发送蓝色光球'},
-  {id:'nova',name:'晴空聚能器',description:'金色大光球，充能间隔较长'}
+  {id:'pulse',name:'赤木 AK',description:'连续发射 · 蓝色光束'},
+  {id:'nova',name:'银钢左轮',description:'蓄能重击 · 金色光束'}
 ]
 const V=T.Vector3,PI=Math.PI,TAU=PI*2
-const ink=0x15364b,coal=0x102537,ivory=0xf7fff9,teal=0x0c8893,amber=0xff9a2e,coral=0xfd563a
+const ink=0x15364b,teal=0x0c8893,amber=0xff9a2e
 const bolt=['#6affff','#ffca62']
 const currency='erzhong.light-coins.v1'
 function hud(){
@@ -36,7 +37,7 @@ function hud(){
 
 // Only the roaming cast takes part in the light-tag minigame. Keep gameplay
 // effects separate from the campus, story characters and Blender export.
-export function createArcade({scene,camera,game,walker,friends}){
+export function createArcade({scene,camera,game,walker,friends,onShot,onPunch}){
   const root=new T.Group()
   root.name='光能游戏'
   scene.add(root)
@@ -84,38 +85,10 @@ export function createArcade({scene,camera,game,walker,friends}){
   }
   const rig=walker.root.children[0].skeleton
   const arm=rig.getBoneByName('UpperArmR'),elbow=rig.getBoneByName('ForearmR'),hand=rig.getBoneByName('WristR')
+  const support=rig.getBoneByName('UpperArmL'),forearm=rig.getBoneByName('ForearmL')
   const gauntlet=group(root),beams=[],motes=[],drops=[]
-  function blaster(large){
-    const m=group(gauntlet),accent=large?coral:teal,spark=bolt[+large]
-    const radius=large?.085:.057
-    const drum=(color,z,r,h)=>{
-      const cylinder=disc(m,color,0,.074,z,r,h)
-      cylinder.rotation.x=PI/2
-    }
-    pod(m,ink,0,-.003,0,.055,.161,.068,.014).rotation.x=.18
-    pod(m,ivory,0,.06,-.028,.122,.108,.19,.035)
-    pod(m,accent,0,.088,-.012,.105,.095,.132,.032)
-    pod(m,ink,0,.087,.055,.088,.063,.036,.017)
-    for(let i=-1;i<2;i++)box(m,spark,i*.018,.091,.075,.011,.026,.009)
-    drum(coal,-.151,radius+.012,.118)
-    drum(spark,-.158,radius+.013,.049)
-    drum(amber,-.232,radius+.015,.052)
-    drum(ink,-.266,radius+.004,.04)
-    ball(m,spark,0,.074,-.285,radius*.75,radius*.75,.033)
-    for(let n=0;n<4;n++){
-      const strip=group(m,0,.074,0)
-      strip.rotation.z=n*PI*.5
-      pod(strip,ivory,0,radius+.014,-.166,.041,.029,.16,.012)
-      box(strip,accent,0,radius+.03,-.166,.026,.007,.065)
-    }
-    if(large)for(const s of [-1,1]){
-      pod(m,coral,s*.084,.119,-.115,.034,.097,.169,.017)
-      box(m,ivory,s*.084,.162,-.083,.036,.015,.04)
-    }
-    m.visible=false
-    return m
-  }
-  const toys={pulse:blaster(false),nova:blaster(true)}
+  const skins={pulse:equipment(false),nova:equipment(true)}
+  gauntlet.add(skins.pulse,skins.nova)
   const glove=group(gauntlet)
   pod(glove,teal,0,0,-.035,.113,.106,.127,.036)
   pod(glove,ink,0,0,.024,.126,.126,.05,.016)
@@ -247,7 +220,7 @@ export function createArcade({scene,camera,game,walker,friends}){
     const color=bolt[+large]
     const end=target?target.friend.f.root.position.clone().addScaledVector(up,1.02):
       camera.position.clone().addScaledVector(direction,game.clearance(camera.position,direction,35))
-    const point=ball(root,color,muzzle.x,muzzle.y,muzzle.z,large?.125:.074)
+    const point=ball(root,color,muzzle.x,muzzle.y,muzzle.z,large?.048:.031)
     const halo=ring(point,'#f9fff6',0,0,0,1.22,.081)
     halo.quaternion.copy(camera.quaternion)
     const duration=Math.min(.24,.045+muzzle.distanceTo(end)*.005)
@@ -283,30 +256,34 @@ export function createArcade({scene,camera,game,walker,friends}){
     gauntlet.visible=active&&(weapon!=='hand'||fist>0)
     if(!gauntlet.visible)return
     glove.visible=bracelet.visible=fist>0
-    for(const id of Object.keys(toys))toys[id].visible=weapon===id&&fist<=0
+    for(const id of Object.keys(skins))skins[id].visible=weapon===id&&fist<=0
     walker.root.rotation.y=s.yaw
     const pitch=T.MathUtils.clamp(s.pitch,-.73,.73)
     // Work on the real avatar skeleton after its walking animation. Follow
     // the moving wrist rather than drawing a fixed sprite over the screen.
     arm.rotation.set(.97+pitch*.73+.55*jab+kick*.072,first?.07:.095,.02,'ZXY')
     elbow.rotation.set(1.19-jab*1.05,0,-.012)
+    if(weapon==='pulse'&&fist<=0){
+      support.rotation.set(1.16+pitch*.82,-.33,.055,'YXZ')
+      forearm.rotation.set(.69,0,.42,'XYZ')
+    }
     hand.rotation.x=-.34
     hand.getWorldPosition(gauntlet.position)
     gauntlet.quaternion.copy(camera.quaternion)
-    gauntlet.rotateY(.06);gauntlet.rotateX(kick*.079)
+    gauntlet.rotateY(weapon==='pulse'?.135:.085);gauntlet.rotateX(kick*.079)
     gauntlet.translateZ(-.059)
     gauntlet.translateY(.014)
     if(first){
-      // Keep the toy within the small phone field of view during steep turns.
-      const side=Math.min(.155,.192*camera.aspect)
-      const center=new V(side,-.189-jab*.012,-.31-jab*.139+kick*.027).applyQuaternion(camera.quaternion).add(camera.position)
+      // Keep the prop within the small phone field of view during steep turns.
+      const side=Math.min(.175,.207*camera.aspect)
+      const center=new V(side,-.223-jab*.012,(weapon==='pulse'?-.17:-.33)-jab*.139+kick*.027).applyQuaternion(camera.quaternion).add(camera.position)
       gauntlet.position.lerp(center,.5+Math.min(.5,Math.abs(s.pitch)))
     }
     bracelet.scale.setScalar(.89+jab*.7)
-    muzzle.set(0,.074,-.336).applyQuaternion(gauntlet.quaternion).add(gauntlet.position)
+    muzzle.set(0,weapon==='pulse'?.076:.093,weapon==='pulse'?-.711:-.326).applyQuaternion(gauntlet.quaternion).add(gauntlet.position)
   }
   function equip(id){
-    if(id!=='hand'&&!Object.prototype.hasOwnProperty.call(toys,id))return false
+    if(id!=='hand'&&!Object.prototype.hasOwnProperty.call(skins,id))return false
     weapon=id
     queued=false;fist=0;kick=0
     ui.el.style.setProperty('--plasma',bolt[+(id==='nova')])
@@ -331,6 +308,7 @@ export function createArcade({scene,camera,game,walker,friends}){
       }
     }
     if(queued&&active&&fist<=0){
+      onPunch()
       fist=.38
       const actor=aim(true)
       if(actor)tag(actor,true,'#98fcff')
@@ -340,6 +318,7 @@ export function createArcade({scene,camera,game,walker,friends}){
     const equipped=weapon!=='hand'
     const target=active&&equipped?aim(false):null
     if(active&&equipped&&s.fire&&cool<=0&&fist<=0){
+      onShot(weapon)
       send(target,weapon==='nova')
       cool=weapon==='nova'?.74:.17
     }

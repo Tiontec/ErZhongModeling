@@ -1,65 +1,63 @@
 import * as T from 'three'
 
-// Photos 534, 535 and 538 show the wide steps beside a tree-lined road.
-// The exact offset along the sports ground is inferred from the school plan.
+import {courtSteps} from './locations.js'
+
+// The road between 永盛楼 and the north ends of the courts runs east-west.
+// The stair rises towards +Z. Both flights meet the walkable landing.
 export function sportsTerrace({group,maps,box,put,pillar,ellip,solid,sign,tree}){
-  const edge=46.03,base=49.43,h=1.7,z=171,w=11.8
-  const slab=0x6a7b88,lip=0xa8b6c0,rail=0xb2bfc1,white=0xeae7dc
-  box(44.79,0,z,2.48,h,68,0x93988c)
-  box(44.79,h-.052,z,2.48,.052,68,0xb0a99c)
-  solid(44.79,z,2.48,68,h)
-  for(let i=0;i<10;i++){
-    const d=(i+.5)*.34,rise=(i+1)*.17
-    box(base-d,0,z,.34,rise,w,slab)
-    solid(base-d,z,.34,w,rise)
-    box(base-d+.146,rise,z,.043,.006,w,lip)
-    // Level with the court at the north and south ends.
-    for(const s of [-1,1]){
-      const v=z+s*(37.4-d)
-      box(44.79,0,v,2.48,rise,.34,slab)
-      solid(44.79,v,2.48,.34,rise)
-    }
-  }
+  const {x,z,width,run,landing,height}=courtSteps
+  const step=run/10,rise=height/10,mid=z+run+landing/2
+  const slab=0x6a7b88,lip=0xa8b6c0
+  box(x,0,mid,width, height,landing,slab)
+  solid(x,mid,width,landing,height)
   for(const s of [-1,1]){
-    const side=z+s*(w*.5+.11)
-    put('block',47.73,.996,side,3.84,.17,.22,white,0,0,-Math.atan(.5))
-    for(let i=0;i<10;i++)box(base-(i+.5)*.34,0,side,.34,.98+.17*(i-4),.21,0x909899)
-    solid(47.73,side,3.4,.19,1.8)
-    const bank=z+s*20
-    const strip=new T.Mesh(new T.PlaneGeometry(Math.hypot(3.36,h),28),
-      new T.MeshLambertMaterial({map:maps.grass,color:0x9b966b}))
-    const uv=strip.geometry.attributes.uv
-    for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*6.2)
-    strip.position.set(47.71,h/2,bank)
-    strip.rotation.order='ZXY'
-    strip.rotation.set(-Math.PI/2,0,-Math.atan(h/3.36))
-    strip.name='球场 · 植草坡';strip.receiveShadow=true;group.add(strip)
-    box(47.71,0,bank,3.36,.12,28,0x79624d)
-    for(let i=0;i<4;i++)solid(46.45+i*.84,bank,.84,28,h*(.875-.25*i))
-    for(const u of [6,34])box(47.7,0,z+s*u,3.35,h,.107,0x928a78)
-    for(const u of [8.6,13.8,20.1,26.7,32]){
-      const v=z+s*u
-      pillar(edge,h,v,.042,1.08,rail)
-      for(let j=0;j<3;j++)ellip(48.72,.39,v+j*.49,.51,.36,.45,j%2?0x53713c:0x759143)
+    for(let i=0;i<10;i++){
+      const v=mid+s*(landing/2+(9.5-i)*step),h=rise*(i+1)
+      box(x,0,v,width,h,step,slab)
+      solid(x,v,width,step,h)
+      box(x,h,v+s*.145,width,.007,.042,lip)
     }
-    for(const y of [h+.55,h+1.04])box(edge,y,bank,.055,.053,28,rail)
-    solid(edge,bank,.12,28,1.1,h)
-    ellip(49.6,.61,side+s*.49,.57,.82,.54,0x9f8051,.28)
-    sign(s<0?'義':'美',50.175,.73,side+s*.49,.54,.61,Math.PI/2,'transparent','#c0161a')
-  }
-  // Keep the full width of the landing open, including its collision mesh.
-  // Match the lower court grade on the back edge of this terrace.
-  for(let j=0;j<10;j++){
-    const x=43.55-(j+.5)*.34,t=(10-j)*.17
-    box(x,0,z,.34,t,w,slab)
-    box(x-.146,t,z,.043,.006,w,lip)
-    solid(x,z,.34,w,t)
-  }
-  for(const v of [162.55,179.45]){
-    pillar(49.82,0,v,.078,5.5,0xf0ecdf)
-    pillar(49.82,0,v,.094,2.12,0x1d5786)
-    box(50.22,5.39,v,1.02,.134,.29,0x74878a)
-    solid(49.82,v,.21,.21,5.53)
+    const edge=x+s*width/2
+    for(const dir of [-1,1]){
+      put('block',edge,.99,mid+dir*(landing+run)/2,.23,.18,3.82,0xc3cac7,dir*Math.atan(height/run))
+    }
+    box(edge,0,mid,.23,height+.18,landing,0x99a1a4)
+    // Grass banks on either side. A solid curb separates each from the steps.
+    const length=s<0?12:48,center=edge+s*length/2
+    box(center,0,mid,length,height,landing,0x909684)
+    solid(center,mid,length,landing,height)
+    for(const dir of [-1,1]){
+      const slope=new T.Mesh(new T.PlaneGeometry(length,Math.hypot(run,height)),
+        new T.MeshLambertMaterial({map:maps.grass,color:0x9b966b}))
+      const uv=slope.geometry.attributes.uv
+      for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*length/4)
+      slope.position.set(center,height/2,mid+dir*(landing+run)/2)
+      slope.rotation.x=-Math.PI/2+dir*Math.atan(height/run)
+      slope.name='球场 · 植草坡';slope.receiveShadow=true;group.add(slope)
+      for(let i=0;i<10;i++){
+        const v=mid+dir*(landing/2+(9.5-i)*step),h=rise*(i+1)
+        box(edge,0,v,.22,h+.074,step,0x939998)
+        solid(center,v,length,step,h-rise/2)
+      }
+      const end=edge+s*length
+      for(let i=0;i<10;i++)box(end,0,mid+dir*(landing/2+(9.5-i)*step),.15,rise*(i+1),step,slab)
+    }
+    solid(edge,mid,.23,2*run+landing,height+.21)
+    box(edge+s*length,0,mid,.15,height,landing,slab)
+    for(let d=1.55;d<length;d+=4.6){
+      const u=edge+s*d
+      pillar(u,height,mid,.047,1.11,0x899596)
+      for(let j=0;j<3;j++)ellip(u+j*.42,.47,z+.85,.46,.39,.49,j%2?0x53713c:0x759143)
+    }
+    for(const h of [.55,1.05])box(center,height+h,mid,length,.05,.05,0x899596)
+    solid(center,mid,length,.1,1.1,height)
+    const lamp=edge+s*2.51
+    pillar(lamp,0,z-.05,.078,5.5,0xf0ecdf)
+    pillar(lamp,0,z-.05,.094,2.12,0x1d5786)
+    box(lamp,5.39,z-.43,.29,.134,1.02,0x74878a)
+    solid(lamp,z-.05,.21,.21,5.53)
+    ellip(edge+s*.67,.61,z,.57,.82,.54,0x9f8051,.28)
+    sign(s<0?'義':'美',edge+s*.67,.73,z-.55,.54,.61,Math.PI,'transparent','#c0161a')
   }
   // 529–531, 541: the dorm approach rises from the road on a shorter,
   // earth-coloured bank. Both side paths return to grade.
@@ -127,15 +125,5 @@ export function sportsTerrace({group,maps,box,put,pillar,ellip,solid,sign,tree})
         }
       }
     }
-  }
-  // Backboard and posts beside the landing.
-  box(43.85,h,176.1,.18,3.35,.16,0x306782)
-  box(43.85,h+2.88,176.1,.095,1.15,1.82,0x4486a7)
-  box(43.79,h+3.12,176.1,.045,.56,.85,0xcfdbd7)
-  put('ring',43.52,h+3.06,176.1,1,1,1,0xa94935,Math.PI/2)
-  for(let i=0;i<6;i++){
-    const a=146.5+2.9*i
-    pillar(44.03,h,a,.04,3.15,rail)
-    box(44.03,h+3.08,a+1.45,.045,.04,2.9,rail)
   }
 }

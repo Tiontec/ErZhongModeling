@@ -3,22 +3,27 @@ import './touch.css'
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 
+function sprintReach(center,scale,safeTop){
+  const target=innerWidth>=innerHeight?Math.max(safeTop+97,innerHeight/4):center-184*scale
+  return clamp((center-target)/scale,108,(center-safeTop)/scale-24)
+}
+
 // The speed and the lock target are both relative to the rendered stick,
 // including any scale chosen by the player.
 export function createStick(state,action){
   const el=$('stick'),knob=el.firstElementChild
-  let pointer=null
+  let pointer=null,reach=160,originX,originY,scale
   const latch=document.createElement('button')
   latch.id='sprintLock'
   latch.hidden=true
   latch.innerHTML=icon('run')+'<span></span>'
   el.append(latch)
-  function show(sprint,locked=false){
-    state.sprinting=sprint
+  function show(ready,locked=false){
+    state.sprinting=locked
     state.runLocked=locked
-    latch.hidden=!sprint
+    latch.hidden=!ready
     el.classList.toggle('auto-run',locked)
-    const hint=locked?'解除疾跑':'上拉锁定'
+    const hint=locked?'解除疾跑':'锁定疾跑'
     if(latch.ariaLabel!==hint){
       latch.ariaLabel=hint
       latch.lastChild.textContent=hint
@@ -40,16 +45,15 @@ export function createStick(state,action){
   }
   function drag(e){
     if(pointer!==e.pointerId||state.runLocked)return
-    const r=el.getBoundingClientRect(),scale=116/r.width
-    const x=(e.clientX-r.left-r.width/2)*scale
-    const y=(e.clientY-r.top-r.height/2)*scale
+    const x=(e.clientX-originX)*scale
+    const y=(e.clientY-originY)*scale
     const len=Math.hypot(x,y)
     const magnitude=clamp((len-3)/37,0,1)
     const slope=magnitude/Math.max(len,.01)
     point(x*slope,y*slope)
-    const forward=!action('isDriving')&&!action('isFlying')&&y<-36&&-y/len>.77
+    const forward=!action('isDriving')&&!action('isFlying')&&y<-43&&-y/len>.77
     // Test a swept target to accommodate flicks that skip over the badge.
-    if(forward&&y<-66&&Math.abs(x)<34)return lock()
+    if(forward&&-y>=reach-22.5&&Math.abs(x)<=34)return lock()
     show(forward)
   }
   latch.onpointerdown=e=>{e.stopPropagation();if(state.runLocked)reset();else lock()}
@@ -57,6 +61,12 @@ export function createStick(state,action){
   el.onpointerdown=e=>{
     if(pointer!==null)return
     reset();pointer=e.pointerId;el.setPointerCapture(pointer)
+    // Use the same coordinates for the visible target and its swept hit area.
+    const r=el.getBoundingClientRect()
+    originX=r.left+r.width/2;originY=r.top+r.height/2;scale=116/r.width
+    const safeTop=$('touchScreen').getBoundingClientRect().top
+    reach=sprintReach(originY,1/scale,safeTop)
+    el.style.setProperty('--reach',reach+'px')
     drag(e)
   }
   el.onpointermove=drag
@@ -152,7 +162,7 @@ export function touchEditor(action){
   function fit(key,x,y,scale){
     const [,w,h]=buttons[key]
     scale=clamp(scale,.75,1.55)
-    const a=w*scale/2+4,b=h*scale/2+4,head=key==='stick'?scale*55:0
+    const a=w*scale/2+4,b=h*scale/2+4,head=key==='stick'?scale*81:0
     x=clamp(x,a,rect.width-a)
     y=clamp(y,b+head,rect.height-b)
     // Leave the map and the settings button reachable in every layout.
@@ -175,6 +185,7 @@ export function touchEditor(action){
       node.style.setProperty('--cw',w+'px')
       node.style.setProperty('--ch',h+'px')
       node.style.setProperty('--cs',s)
+      if(key==='stick')node.style.setProperty('--reach',sprintReach(rect.top+y,s,rect.top)+'px')
     }
     if(selected===key){
       slider.value=Math.round(s*100)

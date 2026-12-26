@@ -1,3 +1,4 @@
+import {courtSteps} from './locations.js'
 import * as T from 'three'
 const urls=import.meta.glob('./assets/*.jpg',{eager:true,query:'?url',import:'default'})
 export function canvasMap(width,height,paint) {
@@ -78,16 +79,33 @@ export function ground(scene,maps,boxes){
     surfaces.sort((a,b)=>b.layer-a.layer)
     const unique=arr=>Array.from(new Set(arr)).sort((a,b)=>a-b)
     const zs=unique(surfaces.flatMap(p=>[p.z0,p.z1]))
+    // Merge adjacent cells of the same material before uploading. Texture
+    // coordinates, contact shadows and detail masks are in world space.
+    const spans=[]
+    let previous=new Map()
     for(let i=1;i<zs.length;i++){
       const u=zs[i-1],v=zs[i]
       const row=surfaces.filter(p=>p.z1>=v&&p.z0<=u)
       const xs=unique(row.flatMap(p=>[p.x0,p.x1]))
+      const line=[]
       for(let j=1;j<xs.length;j++){
         const l=xs[j-1],r=xs[j],p=row.find(p=>p.x0<=l&&p.x1>=r)
         if(!p)continue
-        tile((l+r)*.5,(u+v)*.5,r-l,v-u,p.key,p.layer,p.tint)
+        const last=line.at(-1)
+        if(last&&last.r===l&&last.key===p.key&&last.tint===p.tint&&last.layer===p.layer)last.r=r
+        else line.push({l,r,u,v,key:p.key,layer:p.layer,tint:p.tint})
       }
+      const current=new Map()
+      for(const cell of line){
+        const key=[cell.l,cell.r,cell.key,cell.layer,cell.tint].join('/')
+        const above=previous.get(key)
+        if(above)above.v=v
+        else spans.push(cell)
+        current.set(key,above||cell)
+      }
+      previous=current
     }
+    for(const {l,r,u,v,key,layer,tint} of spans)tile((l+r)*.5,(u+v)*.5,r-l,v-u,key,layer,tint)
   }
   function tile(x,z,w,d,key,layer,tint){
     let name=key+'_'+layer
@@ -130,7 +148,7 @@ export function ground(scene,maps,boxes){
   }
   for(const p of gardens)plane(...p,'grass',4)
   // 493, 510 and 511: brick walk with a fork under the trees.
-  plane(47.4,171,5.6,68,'grass',4,.66)
+  plane(6,courtSteps.z+4.1,71.8,8.2,'grass',4,.66)
   plane(56.04,139.5,2.05,12.6,'sidewalk',5,.86)
   plane(-9,294,2.46,56,'sidewalk',5,.77)
   for(let i=0;i<90;i++){
@@ -147,7 +165,7 @@ export function ground(scene,maps,boxes){
     c.fillStyle='#faf6df'
     for(let i=0;i<11;i++)c.fillRect(i*w/11,0,w/21,h)
   })
-  for(const [x,z,w,d] of [[-39,52,10,4],[-144,52,8,4],[55,99,8,4],[55,171,8,4],[183,99,9,4],[-39,99,10,4],[-39,264,10,4]])decal(x,z,w,d,crossing)
+  for(const [x,z,w,d] of [[-39,52,10,4],[-144,52,8,4],[55,99,8,4],[55,171,8,4],[courtSteps.x,99,9,9],[183,99,9,4],[-39,99,10,4],[-39,264,10,4]])decal(x,z,w,d,crossing)
   const hatch=canvasMap(1024,512,(c,w,h)=>{
     c.strokeStyle='#ffd775';c.lineWidth=3
     for(let i=-5;i<15;i++){

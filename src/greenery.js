@@ -337,10 +337,11 @@ export function createGreenery(scene) {
   const leaves=foliageMaterial(sprayTexture(),wind);
   const blades=foliageMaterial(bladeTexture(),wind,true);
   const trees=[[],[],[]],batches=[],shadows=[];
-  let hedges=new Batch();
+  const hedges=new Map();
 
   function add(mesh,name) {
     mesh.name=name;
+    if(name==='树冠'||name==='绿篱')mesh.renderOrder=12;
     mesh.castShadow=mesh.receiveShadow=true;
     scene.add(mesh);
     return mesh;
@@ -355,7 +356,9 @@ export function createGreenery(scene) {
     shadows.push([x,z,width*7,width*7]);
   }
   function hedge(x,z,width,depth,height=.85) {
-    clippedHedge(hedges,x,z,width,depth,height,r);
+    const cell=Math.floor(x/68)+','+Math.floor(z/68)
+    if(!hedges.has(cell))hedges.set(cell,new Batch())
+    clippedHedge(hedges.get(cell),x,z,width,depth,height,r);
     shadows.push([x,z,width*1.52+.51,depth*1.52+.51]);
   }
   function bamboo(x,z,dirX,dirZ) {
@@ -365,8 +368,8 @@ export function createGreenery(scene) {
     shadows.push([x,z,4.5,4.5]);
   }
   function finish() {
-    if(hedges.count)add(new T.Mesh(hedges.geometry(),leaves),'绿篱');
-    hedges=null;
+    for(const hedge of hedges.values())add(new T.Mesh(hedge.geometry(),leaves),'绿篱')
+    hedges.clear()
     // Two instanced sets per species, updated only when the camera travels.
     trees.forEach((list,type)=>{
       if(!list.length)return;
@@ -403,15 +406,19 @@ export function createGreenery(scene) {
     const far=aerial||quality==='high'?1e6:quality==='mid'?199:137
     last.copy(camera.position);
     for(const {list,levels} of batches) {
-      const counts=[0,0];
+      const counts=[0,0],changed=[false,false];
       for(const item of list){
         const dist=last.distanceToSquared(item.p)
-        if(dist>far*far)continue
+        if(dist>far*far){item.level=-1;continue}
         const level=dist<near*near?0:1;
-        for(const mesh of levels[level])mesh.setMatrixAt(counts[level],item.transform);
-        counts[level]++;
+        const slot=counts[level]++
+        if(item.slot===slot&&item.level===level)continue
+        item.slot=slot;item.level=level
+        changed[level]=true
+        for(const mesh of levels[level])mesh.setMatrixAt(slot,item.transform)
       }
       for(let i=0;i<2;i++)for(const mesh of levels[i]){
+        if(mesh.count===counts[i]&&!changed[i])continue
         mesh.count=counts[i];
         mesh.visible=!!counts[i];
         mesh.instanceMatrix.needsUpdate=true;

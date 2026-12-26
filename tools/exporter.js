@@ -39,6 +39,13 @@ export async function exportScene(kind){
       clips.push(new T.AnimationClip(name,sec,tracks))
     }
   }else{
+    // Stow both original equipment meshes in an optional Blender collection.
+    for(const [i,name] of ['赤木 AK','银钢左轮'].entries()){
+      const item=scene.getObjectByName(name).clone()
+      item.visible=true
+      item.position.set(i*.43,1,0)
+      out.add(item)
+    }
     window.demo.school.showAll()
     const lights=scene.getObjectByName('夜间灯晕')
     if(lights)lights.visible=false

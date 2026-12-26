@@ -33,7 +33,7 @@ try{
         roof:[-179,-5,Math.PI,-.09,22.56],yard:[-135,12,-1.57,.12],dorm:[52,140,-1.52,.13],gate3:[58.48,140,-1.15,.23],
         basin:[-159.25,-2.5,-1.57,-.18,3.76],stairsTop:[-156.5,-1.38,.5,.05,22.56],
         office:[-169.6,-2.85,0,-.105],wc:[-153.36,-5.92,.19,-.106],door:[-164,-.08,0,-.11],classroom:[-165.3,-2.95,-.72,-.095],stairs:[-158.78,-2.48,0,.09],
-        bank:[57.75,175,1.11,.04],overlook:[-182.7,.59,Math.PI+.30,-.78,15.04],night:[-39,44,Math.PI,-.06],
+        bank:[-9,97,2.83,.065],overlook:[-182.7,.59,Math.PI+.30,-.78,15.04],night:[-39,44,Math.PI,-.06],
         pool:[-184.33,12,-Math.PI/2,-.39,.97],hall:[0,30,Math.PI,.235],road:[55,105,Math.PI,.11]
       }[key]
       if(pose){
@@ -43,6 +43,12 @@ try{
         game.teleport(x,z,floor+.91);s.yaw=yaw;s.pitch=pitch
         arcade.equip('hand');document.querySelector('#fire').hidden=true
         document.getElementById('hud').style.display=key==='door'?'':'none'
+      }
+      if(['aerial','courtAir'].includes(key)){
+        demo.action('air')
+        if(key==='aerial'){demo.drone.set(22,107,118);s.yaw=-2.145;s.pitch=-.80}
+        else{demo.drone.set(-36,29,84);s.yaw=-2.46;s.pitch=-.61}
+        document.getElementById('hud').style.display='none'
       }
       if(key==='night')demo.life.tick(120,false)
       for(let j=0;j<30;j++)update(.01667)

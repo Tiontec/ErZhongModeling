@@ -1,3 +1,4 @@
+import {residences,courtSteps} from './locations.js'
 import {district,lanes,gardens,hoops} from './terrain.js'
 import {schoolLocation} from './school.js'
 import {stops} from './motion.js'
@@ -15,8 +16,6 @@ pin:'M12 22C9 19 4 14 4 9a8 8 0 1 1 16 0c0 5-5 10-8 13Zm3-13a3 3 0 1 1-6 0 3 3 0
 expand:'M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6',
 settings:'M10.5 2h3l.5 2.5 2 .83 2.16-1.46 2.12 2.12-1.48 2.16.81 1.9L22 10.5v3l-2.4.5-.8 1.9 1.48 2.16-2.12 2.12L16 18.7l-2 .8-.5 2.5h-3l-.5-2.5-2-.8-2.16 1.48-2.12-2.12L5.2 15.9l-.8-1.9-2.4-.5v-3l2.4-.45.8-1.9-1.48-2.16 2.12-2.12L8 5.33l2-.83zM15.35 12a3.35 3.35 0 1 1-6.7 0 3.35 3.35 0 1 1 6.7 0z',
 full:'M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4',
-mute:'M11 4 6 9H2v6h4l5 5zm5 6 5 5m-5 0 5-5',
-volume:'M11 4 6 9H2v6h4l5 5zm4 5a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12',
 mouse:'M12 2a7 7 0 0 1 7 7v6a7 7 0 0 1-14 0V9a7 7 0 0 1 7-7Zm0 5v3',
 camera:'M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
 eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -58,13 +57,15 @@ export function initMap(go,goal){
     for(const j of [0,x===-177?44:40])rect([x,z+j,53,18],'#e1b16b')
     rect([x+(x===-111?24:-24),z+21,5,41],'#e1b16b')
   }
-  for(const x of [90,148])for(const z of [126,153,213,240])rect([x,z,47,14],'#d9a68a')
+  for(const [x,z] of residences){
+    rect([x,z,47,41],'#d9a68a')
+    rect([x,z,40.5,13],'#e2d7bf')
+  }
   for(const [x,z] of hoops){
     rect([x,z,18,31],'#db9578');rect([x,z,15,28],'#75b9ac');rect([x,z,15,1],'#fffde9')
   }
-  rect([46.4,171,6.8,68],'#8bae74')
-  rect([44.8,171,9.3,11.8],'#73868b')
-  rect([90.18,139.5,48,12.92],'#e2d7bf')
+  rect([6,108.5,72,8.2],'#8bae74')
+  rect([courtSteps.x,108.5,courtSteps.width,8.2],'#73868b')
   rect([58.49,139.5,2.88,6.1],'#8a7972')
   c.beginPath();c.roundRect(-137,244,78,166,39);c.fillStyle='#cf7957';c.fill()
   c.beginPath();c.roundRect(-126,255,56,144,28);c.fillStyle='#82b475';c.fill()
@@ -76,7 +77,7 @@ export function initMap(go,goal){
   const ctx=$('plan').getContext('2d'),m=$('mini').getContext('2d')
   const num=i=>(i+1+'').padStart(2,'0')
   // Separate markers sharing the same courtyard on the site plan.
-  const pins=stops.map(([,x,z],i)=>({10:[-182,22],12:[-184,-11],16:[-157,-12],17:[54,174],18:[-205,-25],0:[-66,33],11:[-36,48]}[i]||[x,z]))
+  const pins=stops.map(([,x,z],i)=>({10:[-182,22],12:[-184,-11],16:[-157,-12],17:[courtSteps.x,105],18:[-205,-25],0:[-66,33],11:[-36,48]}[i]||[x,z]))
   stops.forEach(([name],i)=>{
     let b=document.createElement('button');b.innerHTML='<b>'+num(i)+'</b>'+name;b.onclick=()=>go(i);$('stops').append(b)
   })
@@ -88,7 +89,7 @@ export function initMap(go,goal){
     pins.forEach(([a,b],i)=>{const d=Math.hypot(x-a,z-b);if(d<best){index=i;best=d}})
     if(index>=0)go(index)
   }
-  let prev=0
+  let prev=0,prevX,prevZ,prevYaw,prevGoalX,prevGoalZ
   return (pos,yaw,force=false)=>{
     if(!force&&performance.now()-prev<85)return
     prev=performance.now()
@@ -102,16 +103,21 @@ export function initMap(go,goal){
     else if(Math.abs(z-52)<10&&Math.abs(x+39)<9)name='树人广场'
     else if(z>243&&x< -49)name='田径运动场'
     else if(x>=57&&x<117&&z>132.9&&z<146.1)name=x<60?'男生宿舍台阶':z<139.5?'学生公寓3栋':'男生宿舍'
-    else if(z>135&&z<207&&x>43&&x<50)name='球场台阶'
+    else if(z>=98&&z<=113&&Math.abs(x-courtSteps.x)<7)name='球场台阶'
     else if(z>106&&z<262&&x>-33&&x<51)name='篮球场'
-    else if(z>105&&z<260&&x>61&&x<179)name='宿舍区'
+    else if(z>105&&z<260&&x>61&&x<179){
+      const block=residences.find(([u,v])=>Math.abs(x-u)<24&&Math.abs(z-v)<21)
+      name=block?'学生公寓'+block[2]+'栋':'宿舍区'
+    }
     else if(z>18&&Math.abs(x+39)<6)name='清华路'
     else if(x< -51&&z>45&&z<59)name='兴学西路'
     else if(z>91&&z<107&&x>34)name='兴学东路'
     else if(best>81)name='高州二中'
-    $('where').textContent=name
-    m.fillStyle='#cee1bc';m.fillRect(0,0,264,264);m.drawImage(map,2*(260+x)-132,2*(z+52)-132,264,264,0,0,264,264)
+    if($('where').textContent!==name)$('where').textContent=name
     const point=goal()
+    if(!force&&x===prevX&&z===prevZ&&yaw===prevYaw&&point?.[0]===prevGoalX&&point?.[1]===prevGoalZ)return
+    prevX=x;prevZ=z;prevYaw=yaw;prevGoalX=point?.[0];prevGoalZ=point?.[1]
+    m.fillStyle='#cee1bc';m.fillRect(0,0,264,264);m.drawImage(map,2*(260+x)-132,2*(z+52)-132,264,264,0,0,264,264)
     function flag(ctx,x,y,r){
       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)
       ctx.fillStyle='#e2ff55';ctx.fill();ctx.strokeStyle='#163634';ctx.lineWidth=3;ctx.stroke()

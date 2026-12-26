@@ -22,7 +22,15 @@ aside{bottom:calc(var(--bottom) + 122px);flex-direction:column}#stick{display:gr
 }
 @media(max-height:500px){#touchHint{bottom:var(--bottom)}#map{width:74px;height:74px}#plan{max-height:none}#atlas{width:92vw}.atlasbody{align-items:center}#stops{grid-template-columns:1fr 1fr}#plan{width:51%}#stops button{font-size:12px;padding:4px}#telemetry{right:74px}#toast{top:30%}}
 
-/* The credit stays visible in both walking and drone views. */
+.place .author{transition:opacity .3s}
+#sound svg{display:block;flex:none;width:22px;height:22px;color:#fff}
+#sound[aria-pressed="false"] .waves,#sound[aria-pressed="true"] .slash{display:none}
+#about{border-bottom:1px solid #dbe5d7}
+.byline{text-decoration:none;color:inherit;display:flex;align-items:center;gap:12px;padding:10px 13px;margin:0 0 12px;border-radius:15px;background:#eaf2e5}
+.byline img{border-radius:50%}
+.byline strong{display:block;letter-spacing:.07em}
+.byline span{margin-left:auto;color:#486356;font-size:12px}
+@media(prefers-reduced-motion:reduce){.place .author{transition:none}}
 .author {
   display: flex;
   align-items: center;
@@ -49,7 +57,9 @@ aside{bottom:calc(var(--bottom) + 122px);flex-direction:column}#stick{display:gr
   letter-spacing: .06em;
   color: #fff;
 }
+@keyframes loadingCredit{0%,92%{opacity:1}100%{opacity:0;visibility:hidden}}
 #loading .author {
+  animation:loadingCredit 4s forwards;
   margin: 20px auto 32px;
   font-size: 15px;
   gap: 12px;

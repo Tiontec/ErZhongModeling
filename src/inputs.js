@@ -123,44 +123,30 @@ export function controls(canvas,action){
   for(const b of document.querySelectorAll('button:not(#jump,#dash,#fire,#sprintLock,#stops button)')){
     b.onclick=()=>{b.blur();action(b.id||'close')}
   }
+  // Mobile browsers can suppress the synthetic click immediately after a
+  // swipe. Commit genuine taps on release and cancel their delayed click.
+  const taps=new Map()
+  document.addEventListener('touchstart',e=>{
+    for(const t of e.changedTouches){
+      const b=t.target.closest?.('button:not(#jump,#dash,#fire,#sprintLock,.touchKey)')
+      if(b)taps.set(t.identifier,{b,x:t.clientX,y:t.clientY})
+    }
+  },{passive:true})
+  document.addEventListener('touchcancel',e=>{
+    for(const t of e.changedTouches)taps.delete(t.identifier)
+  },{passive:true})
+  document.addEventListener('touchend',e=>{
+    for(const t of e.changedTouches){
+      const tap=taps.get(t.identifier)
+      taps.delete(t.identifier)
+      if(!tap||!e.cancelable||Math.hypot(t.clientX-tap.x,t.clientY-tap.y)>12)continue
+      if(tap.b.contains(document.elementFromPoint(t.clientX,t.clientY))){
+        e.preventDefault()
+        tap.b.click()
+      }
+    }
+  },{passive:false})
   const layout=touchEditor(action)
   $('over').onclick=e=>{if(e.target===$('over'))action('close')}
   return {state,poll,mode,clear}
-}
-
-export function ambience(){
-  let ctx,bus,enabled=false,timer=0,time=0
-  const create=()=>{
-    ctx=new AudioContext();bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination)
-    const buf=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),data=buf.getChannelData(0)
-    let f=0
-    for(let i=0;i<data.length;i++){f=f*.974+.026*(Math.random()-.5);data[i]=f}
-    const wind=ctx.createBufferSource();wind.buffer=buf;wind.loop=true;wind.connect(bus);wind.start()
-  }
-  function voice(hz,hz2,dur,vol,delay=0,kind='sine'){
-    const a=ctx.currentTime+delay,n=ctx.createOscillator(),g=ctx.createGain()
-    n.type=kind;n.frequency.setValueAtTime(hz,a);n.frequency.exponentialRampToValueAtTime(hz2,a+dur)
-    g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(vol,a+.012);g.gain.exponentialRampToValueAtTime(.0001,a+dur)
-    n.connect(g);g.connect(bus);n.start(a);n.stop(a+dur)
-  }
-  return {
-    toggle(){
-      if(!ctx)create()
-      ctx.resume();enabled=!enabled
-      bus.gain.setTargetAtTime(enabled?.39:0,ctx.currentTime,.12)
-      $('sound').innerHTML=icon(enabled?'volume':'mute');$('sound').title=enabled?'关闭环境音':'开启环境音'
-    },
-    update(dt,speed){
-      if(!enabled)return
-      time-=dt
-      if(time<0){
-        time=2.6+Math.random()*5
-        for(let j=0;j<3;j++)voice(1730+Math.random()*450,3260-j*330,.17,.04,j*.17)
-      }
-      if(speed>0.25){
-        timer+=dt*speed/(speed>3?1.29:.8)
-        if(timer>=1){timer=0;voice(135,42,.14,.14,0,'triangle');voice(335,132,.065,.034,.009,'triangle')}
-      }
-    }
-  }
 }

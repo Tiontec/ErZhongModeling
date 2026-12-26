@@ -94,7 +94,7 @@ export function createSchool({scene,game}){
           game.staticBox(x+s*3.31*scale,cz-s*1.4,.85*scale,1.83,1.19,y)
         }
         const collider=game.staticBox(x,z,1.68,.097,2.42,y)
-        const d={x,y,z,s,kind:r.kind,room,batch,collider,number,i:(l*rooms.length+j)*2,f:0,open:false}
+        const d={x,y,z,s,kind:r.kind,half:r.width*.5,room,batch,collider,number,i:(l*rooms.length+j)*2,f:0,open:false}
         doors.push(d);draw(d)
       }
     }
@@ -105,14 +105,18 @@ export function createSchool({scene,game}){
     for(const flight of flights)flight.visible=Math.abs(flight.position.y-pos.y)<8&&flight.position.distanceToSquared(pos)<48*48
     for(const d of doors){
       const dx=pos.x-d.x,dz=pos.z-d.z,dy=Math.abs(pos.y-d.y)
-      d.room.visible=dy<3.4&&Math.abs(dx)<15&&Math.abs(dz)<22
+      // The window atlas and closed door are opaque. Retain the room on
+      // both sides of the threshold and throughout the entire door swing.
+      const open=d.open||d.f>0
+      d.room.visible=dy<3.4&&Math.abs(dx)<(open?15:d.half+.46)&&Math.abs(dz)<22&&
+        (open||dz*d.s<.55)
       if(dy<1.3&&Math.abs(dx)<1.72&&Math.abs(dz)<2.15)near=d
     }
     for(const d of moving){
       d.f=T.MathUtils.clamp(d.f+(d.open?1:-1)*dt*3.5,0,1)
       draw(d)
       if(d.f===Number(d.open)){
-        d.collider.setEnabled(!d.open)
+        d.collider.setEnabled(!d.open);game.invalidate()
         moving.delete(d)
       }
     }
@@ -122,7 +126,7 @@ export function createSchool({scene,game}){
     const d=near
     if(d.open&&Math.abs(game.pos.x-d.x)<1.17&&Math.abs(game.pos.z-d.z)<.32)return false
     d.open=!d.open
-    if(!d.open)d.collider.setEnabled(true)
+    if(!d.open){d.collider.setEnabled(true);game.invalidate()}
     moving.add(d)
     return true
   }

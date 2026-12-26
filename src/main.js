@@ -1,3 +1,4 @@
+import {softShadows,cullInstances} from './rendering.js'
 import {createDrive} from './drive.js'
 import {createSchool} from './school.js'
 import {createArcade} from './arcade.js'
@@ -11,7 +12,8 @@ import {environment,ground,canvasMap} from './terrain.js'
 import {campus} from './campus.js'
 import {createWalker} from './walker.js'
 import {physics,stops,timestep} from './motion.js'
-import {controls,ambience} from './inputs.js'
+import {controls} from './inputs.js'
+import {ambience} from './audio.js'
 import {$,initMap,toast} from './ui.js'
 
 const V=T.Vector3,clamp=T.MathUtils.clamp
@@ -65,7 +67,7 @@ async function boot(){
         #include <colorspace_fragment>
       }`
   }))
-  scene.background=new T.Color(0xc9e0f3);skyDome.name='薄云与天光';skyDome.rotation.y=-2.96;skyDome.renderOrder=-100;scene.add(skyDome)
+  scene.background=new T.Color(0xc9e0f3);skyDome.name='薄云与天光';skyDome.rotation.y=-2.96;skyDome.renderOrder=100;scene.add(skyDome)
   $('status').textContent='正在搭建楼宇与林荫道…'
   await new Promise(r=>requestAnimationFrame(r))
   const boxes=[]
@@ -120,7 +122,7 @@ async function boot(){
   let first=false,flying=false,onFoot,elapsed=0,buffer=0,then=0,boom=4.25,targetY=1.51
   const drone=new V(),droneVel=new V()
   const input=controls(canvas,action),s=input.state
-  const car=createDrive({scene,game,sky:maps.sky,state:s,clear:input.clear})
+  const car=createDrive({scene,game,sky:maps.sky,state:s,clear:input.clear,onImpact:audio.impact})
   const viewMode=$('viewMode')
   let preference=null
   try{preference=localStorage.getItem('erzhong.view')}catch{}
@@ -134,7 +136,7 @@ async function boot(){
     if(first)boom=0
   }
   viewMode.onchange=()=>view(viewMode.value==='first',true)
-  const arcade=createArcade({scene,camera,game,walker,friends,toast})
+  const arcade=createArcade({scene,camera,game,walker,friends,onShot:audio.shot,onPunch:audio.punch})
   function syncEquipment(){
     $('punch').hidden=flying
     $('fire').hidden=flying||arcade.weapon==='hand'
@@ -173,6 +175,8 @@ async function boot(){
         diffuseColor.rgb*=1.+cloth*weave*closeUp*detail*rib*.095;
         roughnessFactor=mix(.61,.87,cloth);`)
   }
+  const configureShadow=softShadows(scene,sun)
+  cullInstances(scene,sun)
   const q=$('quality')
   const shadows=$('shadows')
   const labels={
@@ -215,6 +219,7 @@ async function boot(){
       scene.traverse(obj=>{if(obj.receiveShadow&&obj.material)affected.add(obj.material)})
       for(const material of affected)material.needsUpdate=true
     }
+    configureShadow(q.value==='high')
     renderer.shadowMap.needsUpdate=true
     resize()
   }
@@ -222,13 +227,17 @@ async function boot(){
   quality();window.addEventListener('resize',resize)
   function panel(name){
     const close=name==='close'||!$(name).hidden
+    audio.pause(!close)
     $('over').hidden=close;$('manual').hidden=close||name!=='manual';$('atlas').hidden=close||name!=='atlas'
     $('inventory').hidden=close||name!=='inventory'
     $('missions').hidden=close||name!=='missions'
     $('story').hidden=close||name!=='story'
     play.stop()
     input.clear();document.exitPointerLock?.()
-    if(name==='manual'&&!close)$('manual').scrollTop=0
+    if(name==='manual'&&!close){
+      $('about').open=false
+      $('manual').scrollTop=0
+    }
     map(flying?drone:game.pos,s.yaw,true)
   }
   function go(i){
@@ -300,11 +309,11 @@ async function boot(){
       canvas.toBlob(blob=>{
         if(!blob)return toast('照片保存失败')
         const a=document.createElement('a')
-        a.href=URL.createObjectURL(blob);a.download='高州二中-'+$('where').textContent+'-'+Date.now()+'.png'
+        a.href=URL.createObjectURL(blob);a.download='竹影二中-'+$('where').textContent+'-'+Date.now()+'.png'
         a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000);toast('已拍摄校园照片')
       })
     }
-    if(name==='sound'){try{audio.toggle()}catch{toast('当前浏览器无法播放环境音')}}
+    if(name==='sound')audio.toggle()
     if(name==='full'){
       if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>toast('当前浏览器不支持全屏'))
       else document.exitFullscreen?.()
@@ -361,7 +370,7 @@ async function boot(){
     night.value=1-T.MathUtils.smoothstep(hemi.intensity,1.07,1.43)
     play.tick(game.pos,car.active?car.yaw:s.yaw,dt,flying,car.active?Math.abs(car.speed):game.speed)
     shade.position.copy(game.pos);shade.position.y+=.022;shade.visible=game.grounded
-    audio.update(dt,!play.riding&&!flying&&game.grounded?game.speed:0)
+    audio.update(dt,!play.riding&&!car.active&&!flying&&game.grounded?game.speed:0,car.active?car.speed:0)
     camera.rotation.set(s.pitch,s.yaw,0,'YXZ')
     camera.fov=car.active?60+Math.abs(car.speed)*.24:flying?s.fov:(first?73:innerWidth<innerHeight?69:60)
     camera.updateProjectionMatrix()
@@ -373,7 +382,8 @@ async function boot(){
       // Axis-separated sweep lets the aircraft slide along a facade.
       for(const k of ['x','z','y'])game.fly(drone,new V().setComponent('xyz'.indexOf(k),goal[k]))
       camera.position.copy(drone);walker.root.visible=true
-      $('telemetry').querySelector('span').textContent=drone.y.toFixed(1)+' m  ·  '+droneVel.length().toFixed(1)+' m/s'
+      const meter=$('telemetry').querySelector('span'),reading=drone.y.toFixed(1)+' m  ·  '+droneVel.length().toFixed(1)+' m/s'
+      if(meter.textContent!==reading)meter.textContent=reading
     }else{
       targetY=T.MathUtils.lerp(targetY,game.pos.y+lift+(first?1.616:1.486),game.grounded?1-Math.exp(-dt*19):1)
       const pivot=new V(game.pos.x,targetY,game.pos.z)
@@ -405,15 +415,24 @@ async function boot(){
     requestAnimationFrame(frame)
   }
   $('status').textContent='正在生成竹影与光照…'
-  const stop=Number(new URLSearchParams(location.search).get('stop'))
+  const launch=new URLSearchParams(location.search)
+  const stop=Number(launch.get('stop'))
   const direct=Number.isInteger(stop)&&stop>=1&&stop<=stops.length
   go(direct?stop-1:0)
   if(!direct)life.restore()
   walker.root.rotation.y=s.yaw
-  if(new URLSearchParams(location.search).get('drive')==='1')action('car')
+  if(launch.get('drive')==='1')action('car')
+  else if(launch.get('equip')==='ak'){
+    arcade.equip('pulse')
+    syncEquipment()
+    view(true) // Preview in first person without overwriting the saved preference.
+  }
   if(game.pos.y>.6)targetY=game.pos.y+(first?1.616:1.486)
   update(timestep*2);if(!testing||!location.search.includes("skip"))renderer.render(scene,camera)
   $('loading').hidden=true
+  const credit=document.querySelector('.place .author')
+  setTimeout(()=>{credit.style.opacity='0'},3700)
+  setTimeout(()=>{credit.hidden=true},4000)
   setTimeout(()=>{$('touchHint').style.opacity=0},6500)
   if(import.meta.env.DEV){
     window.demo={car,school,arcade,input,life,play,scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);renderer.render(scene,camera)}}

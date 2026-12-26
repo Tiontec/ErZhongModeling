@@ -7,7 +7,7 @@ const {sin,cos,atan2,tan,abs,PI}=Math,{clamp,damp}=T.MathUtils
 // Recovery positions along through roads, away from stairs and mission gates.
 const bays=[[-39,70,PI],[-39,138,PI],[-39,246,0],[55,121,PI],[55,188,0],[55,247,0],
   [183,138,PI],[183,226,0],[113,171,-PI/2],[-142,52,-PI/2],[-195,52,-PI/2],[129,99,-PI/2]]
-export function createDrive({game,scene,sky,state,clear}){
+export function createDrive({game,scene,sky,state,clear,onImpact}){
   const {root,body,wheels,brake}=model3(sky)
   scene.add(root)
   const p=root.position,world=game.world,fixed=R.QueryFilterFlags.ONLY_FIXED
@@ -46,10 +46,10 @@ export function createDrive({game,scene,sky,state,clear}){
     $('dash').ariaLabel=driving?'刹车':'奔跑'
   }
   function enter(){
-    driving=true;parking.setEnabled(false)
+    driving=true;parking.setEnabled(false);game.invalidate()
     if(game.pos.distanceTo(p)>9)recover(game.pos)
     else sync()
-    hud();toast('Model 3 · 上推前进，下拉倒车')
+    hud();toast('上推前进 · 下拉倒车')
   }
   function exit(teleport=false){
     if(!driving)return
@@ -65,7 +65,7 @@ export function createDrive({game,scene,sky,state,clear}){
     driving=false;speed=0;body.rotation.set(0,0,0)
     brake.emissive.setHex(0x640306)
     parking.setTranslation({x:p.x,y:p.y+.735,z:p.z})
-    parking.setRotation(rot.setFromAxisAngle(up,yaw));parking.setEnabled(true)
+    parking.setRotation(rot.setFromAxisAngle(up,yaw));parking.setEnabled(true);game.invalidate()
     if(spot)game.teleport(...spot)
     state.pitch=-.115;clear();hud()
   }
@@ -80,7 +80,7 @@ export function createDrive({game,scene,sky,state,clear}){
     const x=p.x-sin(a)*speed*dt,z=p.z-cos(a)*speed*dt
     // Fixed 60 Hz. Maximum displacement is 38 cm, smaller than the
     // hull's short half-axis. Reject any overlapping translation or turn.
-    if(blocked(x,z,p.y,a))speed=0
+    if(blocked(x,z,p.y,a)){onImpact(Math.abs(speed));speed=0}
     else{p.x=x;p.z=z;yaw=a}
     let heights=0,front=0,left=0
     for(const w of wheels){
@@ -109,7 +109,7 @@ export function createDrive({game,scene,sky,state,clear}){
     }
     brake.emissive.setHex(braking||opposite?0xff3824:0x640306)
     game.pos.copy(p)
-    world.step()
+    game.stepParked()
   }
   function follow(camera,dt){
     if(abs(state.yaw-prevYaw)>.0001)orbit=1.3
@@ -125,8 +125,9 @@ export function createDrive({game,scene,sky,state,clear}){
     const dir=camera.getWorldDirection(new T.Vector3()).negate()
     const reach=game.clearance(pivot,dir,state.zoom+2.04+abs(speed)*.043)
     camera.position.copy(pivot).addScaledVector(dir,reach)
-    $('carSpeed').textContent=Math.round(abs(speed)*3.6)
-    $('gear').textContent=speed<-.04?'R':speed>.04?'D':'P'
+    const kmh=String(Math.round(abs(speed)*3.6)),gear=speed<-.04?'R':speed>.04?'D':'P'
+    if($('carSpeed').textContent!==kmh)$('carSpeed').textContent=kmh
+    if($('gear').textContent!==gear)$('gear').textContent=gear
   }
   return {root,enter,exit,step,follow,reset(){recover();toast('车辆已回正 · 已移至最近校道')},
     get active(){return driving},get speed(){return speed},get yaw(){return yaw}}

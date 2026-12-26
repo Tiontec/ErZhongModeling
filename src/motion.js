@@ -3,7 +3,7 @@ import R from '@dimforge/rapier3d-compat'
 const V=T.Vector3
 const clamp=T.MathUtils.clamp
 import {roofHeight} from './school.js'
-import {spawn} from './locations.js'
+import {spawn,courtSteps} from './locations.js'
 export {spawn}
 export const stops=[
   ['竹影小径',spawn.x,spawn.z,spawn.yaw,spawn.pitch],
@@ -23,7 +23,7 @@ export const stops=[
   ['清心路',183,247,-.32,.08],
   ['桃李园',-9,279,Math.PI,-.09],
   ['⑥号楼一层',-159.2,3.4,0,.015],
-  ['球场台阶',56,174,1.18,.04],
+  ['球场台阶',courtSteps.x,99,Math.PI,.059],
   ['⑥号楼天台',-179,-5,Math.PI,-.09,roofHeight],
   ['男生宿舍台阶',52,140,-1.52,.13]
 ]
@@ -32,7 +32,10 @@ export async function physics(scene,boxes) {
   await R.init()
   const world=new R.World({x:0,y:-9.81,z:0})
   world.timestep=timestep
+  let dirty=true
+  function invalidate(){dirty=true}
   const staticBox=(x,z,w,d,h,bottom=0)=>{
+    invalidate()
     return world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,bottom+h/2,z).setFriction(.82))
   }
   world.createCollider(new R.ColliderDesc(new R.HalfSpace({x:0,y:1,z:0})).setFriction(.82))
@@ -62,18 +65,32 @@ export async function physics(scene,boxes) {
   }
   let grounded=true,velocity=new V(),jumpTime=0,travel=0
   const pos=new V()
+  // Door changes and active balls need the full dynamics solver. A controller
+  // against sleeping/static bodies can instead use the existing spatial index.
+  function active(){
+    return dirty||balls.some(([b])=>!b.isSleeping())
+  }
+  function integrate(){
+    world.step();dirty=false
+    for(const [b,m] of balls){m.position.copy(b.translation());m.quaternion.copy(b.rotation())}
+  }
+  function stepParked(){
+    if(active())integrate()
+  }
   function teleport(x,z,y=.91){
     player.setTranslation({x,y,z},true);player.setNextKinematicTranslation({x,y,z})
-    grounded=false;velocity.set(0,0,0);jumpTime=0;world.step();read()
+    grounded=false;velocity.set(0,0,0);jumpTime=0;travel=0;integrate();read()
   }
   function read(){
     pos.copy(player.translation());pos.y-=.866
-    for(const [b,m] of balls){m.position.copy(b.translation());m.quaternion.copy(b.rotation())}
   }
   function step(dx,dz,jump=false){
+    if(!jump&&!dx&&!dz&&jumpTime<=0&&grounded&&velocity.x===0&&velocity.z===0&&!active())return
     if(jump)jumpTime=.15
     const response=grounded?.245:.052
     velocity.x+=(dx-velocity.x)*response;velocity.z+=(dz-velocity.z)*response
+    if(!dx&&Math.abs(velocity.x)<.00001)velocity.x=0
+    if(!dz&&Math.abs(velocity.z)<.00001)velocity.z=0
     if(jumpTime>0&&grounded){velocity.y=4.57;grounded=false;jumpTime=0}
     jumpTime-=timestep
     velocity.y=Math.max(-30,velocity.y-9.81*timestep)
@@ -83,8 +100,15 @@ export async function physics(scene,boxes) {
     const d=motor.computedMovement()
     if(grounded&&velocity.y<0)velocity.y=-.4
     if(d.y<v.y-.001&&velocity.y>0)velocity.y=0
-    player.setNextKinematicTranslation(new V().copy(player.translation()).add(d))
-    world.step();read()
+    const next=new V().copy(player.translation()).add(d)
+    player.setNextKinematicTranslation(next)
+    if(active()||balls.some(([,m])=>m.position.distanceToSquared(next)<2)){
+      integrate()
+    }else{
+      player.setTranslation(next,true)
+      world.propagateModifiedBodyPositionsToColliders()
+    }
+    read()
     travel=Math.min(Math.hypot(d.x,d.z)/timestep,Math.hypot(velocity.x,velocity.z))
     if(pos.y< -2)teleport(spawn.x,spawn.z)
   }
@@ -107,6 +131,6 @@ export async function physics(scene,boxes) {
     }
     origin.x=clamp(origin.x,-312,310);origin.y=clamp(origin.y,1.8,210);origin.z=clamp(origin.z,-116,475)
   }
-  world.step();read()
-  return {world,step,teleport,clearance,fly,pos,velocity,staticBox,get grounded(){return grounded},get speed(){return travel}}
+  integrate();read()
+  return {world,step,stepParked,invalidate,teleport,clearance,fly,pos,velocity,staticBox,get grounded(){return grounded},get speed(){return travel}}
 }
