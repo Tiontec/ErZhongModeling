@@ -20,7 +20,7 @@ export function campus(scene,solid,maps){
   const gray=0xabb0af,cream=0xece4ce,iron=0x37474a,red=0xac1d28,blue=0x1d667b
   // Text panels use the local Chinese font and are generated once.
   function sign(text,x,y,z,w,h,theta=0,bg='#981925',fg='#fff2cc',extra){
-    const map=canvasMap(w>h?1024:256,w>h?256:1024,(c,W,H)=>{
+    const map=canvasMap(w>h?1024:256,w>=h?256:1024,(c,W,H)=>{
       c.fillStyle=bg;c.fillRect(0,0,W,H)
       c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle'
       c.font='bold '+Math.min(W,H)*.65+'px "Noto Serif CJK SC",STKaiti,serif'
@@ -68,6 +68,33 @@ export function campus(scene,solid,maps){
     green.bamboo(x,z,v,k);solid(x,z,1,1,3)
   }
   for(const [x,z,w,d] of gardens){
+    if(x===-179){
+      // Raised court opposite Teaching Block 5 (photos 500, 501).
+      for(const s of [-1,1]){
+        box(x,0,z+s*3,13,.5,.24,0x9c6c59)
+        hedge(x,z+s*2.29,12.5,.98,.89)
+        for(const a of [-4,0,4])ellip(x+a,1.16,z+2.18*s,1.25,.85,.91,0x417341)
+        for(const t of [-1,1]){
+          box(x+s*6.45,0,z+t*2.05,.23,.54,1.97,0xa67965)
+          box(x+s*7.57,0,z+t*1.03,.32,1.02,.32,gray)
+          box(x+s*6.36,0,z+t*1.03,.32,1.58,.32,gray)
+          put('block',x+s*6.96,1.19,z+t*1.03,1.51,.14,.26,0xc6c6bf,0,0,-s*.47)
+          solid(x+s*6.96,z+t*1.03,1.54,.3,1.08)
+        }
+        for(let i=0;i<5;i++){
+          box(x+s*(7.58-i*.32),0,z,.32,(i+1)*.16,1.82,0xc2bcb0)
+          solid(x+s*(7.58-i*.32),z,.32,1.82,(i+1)*.16)
+        }
+      }
+      box(x,0,z,12.3,.8,1.91,0xbeb6a7);solid(x,z,12.3,1.91,.8)
+      for(let i=-5;i<=5;i++){
+        box(x+i,.5,z-3.08,.06,.98,.06,iron)
+        for(let j=1;j<6;j++)box(x+i+j/6,.51,z-3.08,.021,.88,.024,iron)
+      }
+      box(x+.45,1.4,z-3.08,11.08,.07,.07,iron)
+      for(let i=-7;i<=7;i++)box(x+i*1.4,.014,z-4.12,1.37,.02,.22,0x67645e)
+      continue
+    }
     const n=Math.ceil(w/9),m=Math.ceil(d/10)
     for(let a=0;a<n;a++)for(let b=0;b<m;b++){
       tree(x+((a+.5)/n-.5)*w+rng()-.5,z+((b+.5)/m-.5)*d+rng()-.5,7+rng()*4)
@@ -117,6 +144,29 @@ export function campus(scene,solid,maps){
       if(j%2)tree(x,z)
     }
   }
+  // Tree-lined approach, wayfinding stone and traffic separators (472–478).
+  ellip(-44.9,1.09,58.6,1.07,1.32,.61,0xa96940,-.12)
+  solid(-44.9,58.6,1.88,1.18,2.3)
+  sign('立德树人',-44.9,1.23,57.97,.52,1.87,Math.PI,'transparent','#b21612')
+  box(-33,0,58.6,1.78,3.52,.27,red)
+  box(-33,0,58.6,2,.22,.55,gray);solid(-33,58.6,1.97,.51,3.5)
+  sign('',-33,2.91,58.45,.66,.66,Math.PI,'transparent','#fff',(c,w,h)=>{
+    c.fillStyle='#fff9d7';c.beginPath();c.arc(w/2,h/2,111,0,Math.PI*2);c.fill()
+    c.strokeStyle='#126843';c.lineWidth=19;c.beginPath();c.moveTo(72,107);c.lineTo(119,107);c.lineTo(93,163);c.lineTo(194,105);c.stroke()
+    c.fillStyle='#e54535';c.beginPath();c.arc(125,71,13,0,Math.PI*2);c.fill()
+  })
+  sign('树人广场',-33,2.28,58.45,1.72,.54,Math.PI)
+  sign('➤',-33,1.76,58.45,.43,.43,Math.PI)
+  sign('向上 向善',-33.63,.94,58.45,.4,1.43,Math.PI,'#fcf6e7','#a32528')
+  for(let i=0;i<8;i++){
+    const x=-57-3.55*i
+    box(x,0,52.25,1.58,.18,.43,0x303235)
+    box(x,.18,52.25,1.46,.42,.25,0xf8b42b)
+    for(const u of [-.55,.55])box(x+u,.18,52.25,.22,.43,.27,0x24231d)
+    solid(x,52.25,1.58,.43,.6)
+  }
+  for(const z of [154,202])for(let i=0;i<14;i++)
+    box(179.4+i*.55,.025,z,.54,.065,.4,i%2?0xeeb92c:0x34373a)
   // Red information boards and the open-book motif at the bamboo walk.
   for(const x of [-55,-49]){
     box(x,0,41,.69,3.28,.39,red);box(x,3.25,41,.75,.1,.4,0xdaa359)

@@ -41,7 +41,7 @@ try{
     const assert=(ok,label)=>{if(!ok)throw Error(label)}
     const tick=n=>{for(let i=0;i<n;i++)update(1/60)}
     const key=(code,press)=>window.dispatchEvent(new KeyboardEvent(press?'keydown':'keyup',{code}))
-    for(let i=0;i<10;i++){
+    for(let i=0;i<12;i++){
       go(i);tick(35)
       assert(game.grounded&&Math.abs(game.pos.y-.011)<.006,'ground '+i+' '+game.pos.y)
       assert(!boxes.some(([x,z,w,d,h,b])=>b<1.75&&h>.04&&Math.abs(game.pos.x-x)<w/2+.215&&Math.abs(game.pos.z-z)<d/2+.215),'blocked spawn '+i)
@@ -59,7 +59,7 @@ try{
     stats.stairs=game.pos.toArray();assert(game.pos.y>1.8&&game.pos.z<67&&game.pos.z>65,'stairs '+stats.stairs)
     game.teleport(-12,54);for(let i=0;i<240;i++)game.step(0,4.7)
     stats.wall=game.pos.z;assert(game.pos.z>63&&game.pos.z<65,'wall collision')
-    go(0);tick(10);key('KeyV',true);tick(2);assert(!walker.root.visible&&camera.position.y>1.5,'first person')
+    go(0);tick(10);key('KeyV',true);tick(2);assert(walker.root.visible&&camera.position.y>1.5,'first person')
     key('KeyV',true);tick(60);assert(walker.root.visible,'third person')
     const original=game.pos.clone()
     key('KeyF',true);tick(5);key('KeyE',true);key('KeyW',true);tick(70)

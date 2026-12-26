@@ -37,7 +37,7 @@ const cache=new Map()
 function shape({hip,back,head,sides},variation,bag,low){
   const pos=[],colors=[],weights=[],indices=[],skin=[]
   const c=new T.Color()
-  const white=0xf5f5f2, cool=0xd3dce6, blue=0x2354bc, navy=0x132f6b, piping=0xe5f0ff
+  const white=0xf5f5f2, cool=0xd3dce6, blue=0x1647af, navy=0x132f6b, piping=0xe5f0ff
   const flesh=[0xe5a57b,0xcb8b66,0xedb998][variation%3]
   const hair=[0x231d1d,0x181616,0x312823][variation%3]
   const split=(a,b,t)=>[a,b,clamp(t)]
@@ -110,18 +110,23 @@ function shape({hip,back,head,sides},variation,bag,low){
     const fold=(.37*sin(10*t+i*.3)+.4*sin(6*t-i*.18)+.21*sin(16*t-i*.35))*max(0,1-i/14)
     p[0]+=sin(t)*fold;p[2]+=cos(t)*fold;p[1]+=sin(4*t-.4*i)*max(0,1-i/11)
     p[5]*=(1+fold*.16)*(1-.21*pow(abs(sin(t)),5))
-    if(i>=13 && abs(sin(t))>.69) p[3]=blue
+    if(i>=13 && abs(sin(t))>.69) p[3]=0xa5a5a0
   })
   profile(back,0xc47d56,[[143,6.1,6,-1],[148,5.9,5.7,-1],[153,5.3,5.2,-1.5],[158,6.1,6,-2]],16)
-  profile(back,blue,[[145.7,8,7.1,-1],[146.4,8.8,8.2,-1],[149.4,6.9,6.7,-1],[149.7,6.5,6.5,-1]],24,1,
-    (p,t)=>{p[1]-=pow(max(0,-cos(t)),5)*2.8})
-  if(!low){
-    tube(back,white,[[0,143,-10],[0,138,-12],[0,134,-12.6]],.86)
-    for(let i=0;i<3;i++)oval(back,0x9aa6bb,0,141-i*2.6,-11.3-i*.93,.34,.34,.2)
-    oval(back,navy,-8.5,135.7,-11.85,2.65,2.69,.61,18)
-    oval(back,white,-8.5,135.7,-12.15,2.24,2.24,.51,18)
-    oval(back,blue,-8.5,135.7,-12.5,1.54,1.54,.34)
+  profile(back,white,[[145.7,8,7.1,-1],[146.4,8.8,8.2,-1],[149.4,6.9,6.7,-1],[149.7,6.5,6.5,-1]],24,1,
+    (p,t,i)=>{p[1]-=pow(max(0,-cos(t)),5)*2.8;if(i===1)p[3]=blue})
+  // Summer polo: placket, double collar piping, circular school badge.
+  tube(back,blue,[[0,145,-10],[0,141,-11.5],[0,136,-12.37],[0,133,-12.68]],1.23)
+  for(const s of [-1,1]){
+    tube(back,blue,[[s*1.3,142,-11.51],[s*5,144,-10.3],[s*7.5,146,-5.7]],.31)
+    tube(back,0x969594,[[s*8,146,-2.6],[s*15,146,-2.25],[s*21,144.5,-2.22]],.78)
   }
+  for(let i=0;i<2;i++)oval(back,white,0,141-i*3.6,-12.74-i*.68,.47,.47,.23)
+  oval(back,0x007651,-8.5,135.7,-11.85,2.81,2.81,.59,18)
+  oval(back,white,-8.5,135.7,-12.16,2.55,2.55,.51,18)
+  oval(back,0xffde38,-8.5,135.7,-12.51,2.09,2.09,.34)
+  oval(back,0xe91226,-8.5,136.94,-12.9,.32,.32,.13)
+  tube(back,0x007651,[[-7.2,135.85,-12.95],[-8.3,135.96,-12.95],[-7.64,134.83,-12.95],[-10,136.26,-12.95]],.21)
 
   // Track pants with standing seams, gathered hems and a slightly dropped crotch.
   profile(hip,blue,[[84,10,7,1,0,.73],[89,16.2,10,1.1,0,.71],[94,16.9,11.1,1,0,.54],[98,15.4,10,1,0,.74]],24,.9)
@@ -143,13 +148,11 @@ function shape({hip,back,head,sides},variation,bag,low){
       p[5]*=(1+.24*w)*(1-.35*pow(max(0,-sin(t)*s),4))
     }
     profile(lower,blue,trouser,22,.91,wrinkles)
-    for(const off of low?[0]:[-1.35,.7]){
-      const line=trouser.slice(0,20).map(([y,w,d,z,cx],i)=>{
-        const p=[cx+s*(w+.01),y,z+off,0,0,1]
-        wrinkles(p,PI/2*s,i);return p.slice(0,3)
-      })
-      tube(lower,piping,line,off<0?.8:.37,6)
+    for(let i=0;i<7;i++){
+      const y=84-i*.73
+      tube(lower,white,[[x+s*4.75,y,-8.5],[x+s*6.7,y,-6.78],[x+s*8.55,y,-4.52]],.19)
     }
+    tube(lower,white,[[x+s*6.7,78.55,-6.9,1.31],[x+s*7.22,72.35,-6.32,.06]],.8)
 
     // Shoes and tread. A rounded toe box and a separated outsole keep the silhouette readable.
     const shoe=[
@@ -193,7 +196,7 @@ function shape({hip,back,head,sides},variation,bag,low){
       [126.4,6.37,7.45,0,ax],[131,6.4,7.29,-.15,ax],[137,6.92,7.8,-.4,ax-s*.26],[141,6.65,7.7,-.5,ax-s*1.2],
       [143.8,5.5,6.9,-.5,ax-s*2],[145.4,3.6,5,-.6,ax-s*2.5],[145.8,2,3,-.7,ax-s*3]
     ],20,.95,(p,t,i)=>{
-      if(i<=2 || i===4 || s*sin(t)>.86 && i>5) p[3]=blue
+      if(i<=1 || i===4) p[3]=blue
       p[0]+=sin(t)*sin(7*t+i*.4)*.31
       p[5]*=1-.29*max(0,-s*sin(t))
     })

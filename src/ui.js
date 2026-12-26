@@ -38,6 +38,10 @@ export function initMap(go,goal){
   district.forEach(p=>rect(p,'#f3edda'));lanes.forEach(p=>rect(p,'#fffdf7'))
   gardens.forEach(p=>rect(p,'#94c594'))
   ;[[-221,52,4,14],[0,0,40,6],[0,76,54,24],[-102,122,53,23],[-65,122,20,24],[218,186,45,120],[-71,230,28,13]].forEach(p=>rect(p,'#90aeb5'))
+  rect([-179,12,15,2],'#af846d')
+  rect([191,186,10,23],'#c98452')
+  rect([-33,59,2,2],'#aa2831')
+  rect([-45,59,2,2],'#a96940')
   for(const x of [-179,-111,-177]){
     const z=x===-177?77:-8
     for(const j of [0,x===-177?44:40])rect([x,z+j,53,18],'#e1b16b')
@@ -100,7 +104,7 @@ export function initMap(go,goal){
         ctx.beginPath();ctx.arc(px,pz,12,0,2*Math.PI);ctx.fillStyle='#1c5348';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.5;ctx.stroke()
         ctx.fillStyle='white';ctx.fillText(num(i),px,pz+1)
       }
-      for(const [n,u,v] of [['教学区',-137,-30],['综合楼',0,76],['宿舍区',123,264],['饭堂',218,185],['田径场',-98,322],['篮球场',10,184],['德洋楼',-102,122],['桃李园',-9,301],['正门',5,2]]){
+      for(const [n,u,v] of [['教学区',-137,-30],['⑤庭院',-175,13],['树人广场',-39,68],['综合楼',0,76],['宿舍区',123,264],['饭堂',218,185],['田径场',-98,322],['篮球场',10,184],['德洋楼',-102,122],['桃李园',-9,301],['正门',5,2]]){
         ctx.strokeStyle='#f7ffed';ctx.lineWidth=2.4;ctx.strokeText(n,u,v);ctx.fillStyle='#18443b';ctx.fillText(n,u,v)
       }
       if(point)flag(ctx,point[0],point[1],8)

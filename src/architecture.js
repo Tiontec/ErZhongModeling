@@ -67,10 +67,23 @@ function facadeAtlas(random,scene) {
     c.fillStyle='#9e3024';c.beginPath();c.arc(0,0,8,0,Math.PI*2);c.fill();
   });
   const emblem=tile(160,160,c=>{
-    c.fillStyle='#fed252';c.beginPath();c.arc(80,80,78,0,Math.PI*2);c.fill();
-    c.fillStyle='#16786d';c.beginPath();c.arc(80,80,65,0,Math.PI*2);c.fill();
-    c.fillStyle='#ffdf59';c.textAlign='center';c.font='bold 73px serif';c.fillText('二',80,86);
-    c.font='bold 24px sans-serif';c.fillText('高 州',80,118);
+    const disc=(x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+    const ink='#008351'
+    disc(80,80,79,ink);disc(80,80,76,'#fffde9');disc(80,80,61,ink);disc(80,80,59,'#ffe634')
+    disc(80,37,9,'#ed1230')
+    c.fillStyle=ink;c.textAlign='center';c.font='bold 12px serif'
+    for(const [text,side] of [['广东省高州市第二中学',1],['GUANGDONG GAOZHOU ERZHONG',-1]]){
+      Array.from(text).forEach((ch,i)=>{
+        c.save();c.translate(80,80);c.rotate((i/(text.length-1)-.5)*2.59*side)
+        c.fillText(ch,0,-68*side+4);c.restore()
+      })
+    }
+    c.beginPath();c.moveTo(37,55);c.quadraticCurveTo(51,65,78,52);c.lineTo(64,76)
+    c.quadraticCurveTo(105,54,132,51);c.quadraticCurveTo(87,72,49,108)
+    c.lineTo(40,101);c.lineTo(58,71);c.quadraticCurveTo(38,76,37,55);c.fill()
+    c.fillText('–1905–',80,112)
+    c.strokeStyle=ink;c.lineWidth=4
+    for(const h of [115,121]){c.beginPath();c.moveTo(37,h);c.lineTo(80,h+14);c.lineTo(123,h);c.stroke()}
   });
   const limit=tile(120,120,c=>{
     c.beginPath();c.arc(60,60,53,0,Math.PI*2);
@@ -506,8 +519,8 @@ export function buildArchitecture(scene,solid) {
       box(b,0,B+.18,.57,H-.2,.57,band,.73,1);block(b,B+.18,.57,.57,H-.2);
       if(!dorm){
         const x=s*(A-5.61);
-        const side=['笃志力行','学以致用','明辨笃行','知行合一','求实创新','勤学善思'][index%6];
-        label(side,s*(A+.23),H-1.49,-4.24,1.82,3.08,red,s>0?1:3,true);
+        const side=['千学万学 学做真人','学以致用','明辨笃行','知行合一','求实创新','壁立千仞 无欲则刚'][index%6];
+        label(side,s*(A+.23),H-1.49,-4.24,1.68,2.61,red,s>0?1:3,true);
         box(s*(A+.14),0,B-.78,.39,H+3.11,.34,band,.75,1);
         box(s*(A+.14),H+1.63,B-2.39,.39,1.48,3.41,band);
         label(name,s*(A+.55),storey+.69,3.16,.79,1.16,0x91642b,s>0?1:3);
@@ -520,7 +533,7 @@ export function buildArchitecture(scene,solid) {
     if(!dorm){
       banner(banners[index%4],0,storey*4+.29,B+.14,w*.455,1.11);
       banner(banners[(index+1)%4],0,storey*3+.29,B+.14,w*.455,1.11,0,0xb52125,ivory);
-      label(name,0,storey+.29,B+.16,.93,1.44,dark);
+      label(index===4?'教学楼⑤':name,0,storey+.45,B+.16,.9,1.32,0x754f28);
     }else{
       label(name,0,storey+.24,B+.15,.96,1.38,red);
       for(let s of [-1,1]){
@@ -691,12 +704,68 @@ export function buildArchitecture(scene,solid) {
       box(0,h+4.51,22.45,104,1.29,.28,chalk);
       box(0,h+4.55,-22.63,120,.36,.44,0xc29e7c);
     }
+    // Photos 494, 504, 508. The street faces local +Z.
+    const brick=0xb55a39, tile=0xe3e4df, steel=0x505359
     for(let i=-6;i<=6;i++){
-      box(i*8,0,21.95,.89,H,.86,0xb47851,.76,1);block(i*8,21.95,.89,.86,H);
+      if(Math.abs(i)<3)continue
+      box(i*8,0,21.95,.89,H,.86,brick,.76,1);block(i*8,21.95,.89,.86,H);
     }
-    box(0,4.56,23.08,18.61,2.47,1.56,0xc99461);
-    label('饭堂',0,5.72,23.94,1.89,4.64,0x8b291d);
-    for(let s of [-1,1])banner('珍惜粮食  厉行节约',s*29,10.06,22.64,23,1.17);
+    box(0,0,22.95,42,13.98,.62,tile)
+    block(0,22.95,42,.62,13.98)
+    // Curved eave and exposed underside ribs.
+    for(let i=-22;i<22;i++){
+      const y=x=>16.55-.0036*x*x
+      for(const d of [0,.28]){
+        const q=[[i,y(i)+d,27],[i+1,y(i+1)+d,27],[i+1,y(i+1)+d,16],[i,y(i)+d,16]]
+        quad(...(d?q:q.reverse()),d?tile:0x8e8c85)
+      }
+      quad([i,y(i),27],[i+1,y(i+1),27],[i+1,y(i+1)+.28,27],[i,y(i)+.28,27],tile)
+      if(i%2===0)box(i,y(i)-.19,21,.13,.2,11.8,steel)
+    }
+    for(let i=-10;i<=10;i++){
+      const x=i*1.8
+      windowPane(x,5.82,23.32,1.79,6.53,0,1)
+      box(x-.9,5.78,23.37,.064,6.61,.07,steel)
+      if(Math.abs(i)<5){
+        face(x,.9,23.33,1.81,3.9,0x202728)
+        box(x,4.19,23.38,.89,.064,.12,0xe4ffff)
+        windowPane(x,1.02,23.36,1.69,2.78,0,1,.78)
+        box(x,3.87,23.44,1.8,.12,.12,0x999e98)
+        for(const u of [-.14,.14])box(x+u,1.75,23.48,.046,.64,.07,0xdad3c4)
+        box(x,1.95,23.4,1.76,.11,.05,0x96643c)
+        if(i%2===0)box(x,.84,23.57,.45,3.95,.6,brick)
+      }
+    }
+    for(const h of [7.1,10.2])box(0,h,23.39,37.8,.08,.08,steel)
+    box(0,12.3,23.37,38,1.73,.31,tile)
+    label('学生饭堂',0,13.13,23.57,1.19,2.31,0xc18c33)
+    label('吃好饭 读好书',0,5.29,23.39,.79,1.85,0xba1821)
+    banner('光盘行动  拒绝浪费',0,10.74,23.5,12,1.23,0,0xa4232c,white)
+    face(0,8.5,23.51,1.48,1.48,white,0,emblem)
+    // Broad shallow front stairs with matching walkable risers.
+    for(let i=0;i<6;i++){
+      const d=6.4-i*.47,h=.15*(i+1)
+      box(0,.15*i,23.24+d/2,23,.15,d,0xcac7be)
+      block(0,23.24+d/2,23,d,.15,.15*i)
+      box(0,h-.05,23.25+d,23,.04,.026,0x68696a)
+    }
+    for(const side of [-1,1]){
+      const x=side*14.7
+      box(x,0,27.9,4.4,11.4,1.6,brick,.63,1)
+      block(x,27.9,4.4,1.6,11.4)
+      for(let n=0;n<36;n++)box(x,n*.315,28.71,4.4,.018,.02,0x713927)
+      for(let n=-9;n<=9;n++)box(x+n*.22,0,28.71,.016,11.4,.02,0x713927)
+      label(side>0?'得食':'惜食',x,8.5,28.76,2.5,3.3,0xffcf73,0,true)
+      for(let j=0;j<27;j++){
+        const u=side*(6.8+j*.37),h=.91+j*.18
+        box(u,.9,25.2,.38,h-.89,3.5,0xb9b3aa)
+        box(u,0,26.99,.38,h+1,.16,tile)
+        box(u,h+1,26.99,.38,.11,.21,brick)
+      }
+      block(side*11.7,26.99,10.2,.16,6.7)
+    }
+    banner('共享食安',-27,4.04,22.85,7,1.26,0,tile,red)
+    face(-27,2.08,22.87,.84,.84,white,0,emblem)
     end('饭堂');
   }
   dining();

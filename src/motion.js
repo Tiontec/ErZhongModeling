@@ -13,8 +13,10 @@ export const stops=[
   ['篮球场',9,121,-2.9,.025],
   ['田径运动场',-132.5,350,0,-.065],
   ['宿舍区',123,173,.96,.13],
-  ['饭堂',173,176,-1.47,.12],
-  ['西门',-202,52,1.57,.025]
+  ['饭堂',182,183.8,-1.69,.32],
+  ['西门',-202,52,1.57,.025],
+  ['教学楼⑤庭院',-194,7,-2.05,.045],
+  ['树人广场',-39,45,Math.PI,.025]
 ]
 export const timestep=1/60
 export async function physics(scene,boxes) {
@@ -26,7 +28,7 @@ export async function physics(scene,boxes) {
   }
   world.createCollider(new R.ColliderDesc(new R.HalfSpace({x:0,y:1,z:0})).setFriction(.82))
   boxes.forEach(arg=>staticBox(...arg))
-  staticBox(174.32,176,.74,2.14,1)
+  staticBox(186.02,181.2,.74,2.14,1)
   // Playable region, leaving enough room for a view back from the main road.
   ;[[0,-32,650,.2],[-230,120,.2,460],[249,200,.2,520],[0,413,600,.2],
     [54,350,.3,158],[150,273,192,.3],[42,37,.2,104],[-32,363,.22,100]].forEach(p=>staticBox(...p,4))
