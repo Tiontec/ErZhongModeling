@@ -84,3 +84,39 @@ export function classroomLight(material,rows){
         #include <opaque_fragment>`)
   }
 }
+
+// The office and washroom batches share a shader. Bake a small footprint
+// mask from the actual furniture to keep the tiled floor grounded at night.
+export function auxiliaryLight(material,colliders,half){
+  const mask=canvasMap(128,512,c=>{
+    c.fillStyle='white';c.fillRect(0,0,128,512)
+    c.fillStyle='#464342'
+    c.shadowColor='#191712';c.shadowBlur=9
+    for(const [x,z,w,d,,bottom] of colliders){
+      if(bottom>.33)continue
+      c.fillRect(64+(x-w/2)*32,288+(z-d/2)*32,w*32,d*32)
+    }
+  })
+  mask.colorSpace=T.NoColorSpace
+  material.onBeforeCompile=s=>{
+    s.uniforms.contact={value:mask}
+    s.uniforms.roomWidth={value:half}
+    s.vertexShader='varying vec3 localP;\n'+s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nlocalP=position;')
+    s.fragmentShader='varying vec3 localP; uniform sampler2D contact; uniform float roomWidth;\n'+s.fragmentShader.replace(
+      '#include <opaque_fragment>',`
+      vec2 p=localP.xz;
+      float dz=min(min(abs(p.y-2.2),abs(p.y+1.8)),abs(p.y+6.2));
+      float lamp=1./(1.+.3*dot(p.xx,p.xx)+.44*dz*dz);
+      outgoingLight+=diffuseColor.rgb*(vec3(.19,.19,.18)+vec3(.41,.4,.36)*lamp);
+      if(localP.y<.04){
+        float occ=texture2D(contact,vec2(.5+p.x*.25,1.-(p.y+9.)*.0625)).r;
+        outgoingLight*=occ*(.65+.35*smoothstep(0.,.39,roomWidth-abs(p.x)));
+      }
+      if(localP.y>3.34)outgoingLight+=vec3(1.1,1.1,.96);
+      if(localP.y>.74&&localP.y<.82&&diffuseColor.r>diffuseColor.g*1.3){
+        outgoingLight*=1.+.065*sin(p.x*198.+sin(p.y*6.)*2.);
+      }
+      #include <opaque_fragment>`)
+  }
+}

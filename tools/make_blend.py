@@ -27,6 +27,9 @@ sc.view_settings.view_transform='AgX'
 sc.view_settings.look='AgX - Medium High Contrast'
 sc.view_settings.exposure=.35
 bpy.ops.import_scene.gltf(filepath=str(out/'campus.glb'),merge_vertices=False)
+# The real-time shader dome must not occlude the Cycles environment.
+for ob in list(sc.objects):
+    if ob.name=='薄云与天光': bpy.data.objects.remove(ob,do_unlink=True)
 print('Imported',len(sc.objects),sum(len(o.data.polygons) for o in sc.objects if o.type=='MESH'))
 # Give both pools editable, animated ripples in Cycles. Use object coordinates
 # to keep the wavelength consistent between the rectangular and circular pools.
@@ -84,14 +87,19 @@ for ob in sc.objects:
         ob.rotation_euler.z=spawn['yaw']
         for action in bpy.data.actions:action.use_fake_user=True
         if ob.animation_data: ob.animation_data.action=next((a for a in bpy.data.actions if 'Idle' in a.name),None)
-sc.world=bpy.data.worlds.new('晴空')
+sc.world=bpy.data.worlds.new('薄云与天光')
 sc.world.use_nodes=True
 nt=sc.world.node_tree
 bg=nt.nodes.get('Background')
 sky=nt.nodes.new('ShaderNodeTexEnvironment')
 sky.image=bpy.data.images.load(os.path.join(root,'src/assets/sky.jpg'))
 sky.location=(-620,0)
-nt.links.new(sky.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.91
+cloud=nt.nodes.new('ShaderNodeMixRGB')
+cloud.location=(-340,0)
+cloud.inputs[0].default_value=.31
+cloud.inputs[2].default_value=(.62,.75,.87,1)
+nt.links.new(sky.outputs[0],cloud.inputs[1])
+nt.links.new(cloud.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.91
 bpy.ops.object.light_add(type='SUN',location=(-85,56,100))
 sun=bpy.context.object
 sun.data.energy=3.3
@@ -114,8 +122,11 @@ cams=[camera('01｜正门',(.8,4.3,-29),(1,6.64,1),22),
       camera('08｜学生饭堂',(174,3.8,198),(196,6.6,186),20),
       camera('09｜五层看庭院',(-182.7,16.67,.59),(-179,2,12),20),
       camera('10｜楼梯间',(-158.8,1.62,-2.55),(-158.85,2.59,-8.6),18),
-      camera('11｜教室',(-166.3,1.63,-2.95),(-160.54,1.27,-9.42),19),
-      camera('12｜球场台阶',(57.75,1.72,175),(46,2,171),21)]
+      camera('11｜教室',(-165.3,1.63,-2.95),(-160.31,1.27,-9.42),19),
+      camera('12｜球场台阶',(57.75,1.72,175),(46,2,171),21),
+      camera('13｜⑥号楼天台',(-179,24.2,-5),(-179,23,5),20),
+      camera('14｜办公室',(-169.6,1.62,-2.8),(-169.6,1.26,-10),17),
+      camera('15｜男生宿舍台阶',(52,1.62,140),(66,3.8,139),15)]
 sc.camera=cams[1]
 for a in bpy.context.screen.areas:
     if a.type=='VIEW_3D':
@@ -168,7 +179,7 @@ for ob in list(sc.objects):
     elif name in {'远山','校园景观'}:
         group=6
         if name=='校园景观':ob.name='校外住宅'
-    elif name.startswith(('正门','永盛楼','综合楼','教学楼','宿舍楼','实验楼','连廊','德洋楼','仁学园','饭堂')):
+    elif name.startswith(('正门','永盛楼','综合楼','教学楼','学生公寓','宿舍楼','实验楼','连廊','德洋楼','仁学园','饭堂')):
         group=1
     else:group=5
     old=list(ob.users_collection)
@@ -184,7 +195,7 @@ panel.size_y=10.8
 panel.color=(1,.955,.89)
 panel.energy=960
 for ob in list(groups[1].objects):
-    if ob.name.startswith('教学楼') and ob.name.endswith('室'):
+    if ob.name.startswith('教学楼') and (ob.name.endswith(('室','厕所')) or '办公室' in ob.name):
         light=bpy.data.objects.new(ob.name+' · 照明',panel)
         light.location=ob.matrix_world @ Vector((0,0,0))
         # glTF local +Z is floor depth, converted to -Y during import.
@@ -194,7 +205,7 @@ for ob in list(groups[1].objects):
 sc.frame_start=0
 sc.frame_end=72
 sc.frame_set(1)
-sc['模型说明']='高州二中校园 2.3 · 教室数量、内部布局、楼距、标高和球场台阶位置按照片及简图估算'
+sc['模型说明']='高州二中校园 2.4.1 · 六层教学楼，每层四间，七楼天台。内部布局、楼距、标高和球场台阶位置按照片及简图估算'
 sc['坐标约定']='单位为米。正门为原点，Blender 的 +X 朝宿舍区，-Y 朝田径场，+Z 向上。'
 sc['人物动作']='选中校服骨架，在动作编辑器切换 Idle / Walk / Run / Jump。移动轨迹由网页版实时计算。'
 sc['漫游网址']='https://tiontec.github.io/ErZhongModeling/play/'

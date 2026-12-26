@@ -1,0 +1,154 @@
+{
+  "release": "assets",
+  "volumes": [
+    {
+      "sha256": "4a19d6663b61ab37431f4c4838ec265b07161a23d45dcecd905257113a3d8ee6",
+      "filename": "1._aaac"
+    },
+    {
+      "sha256": "4c85d88cdc141752dbd1d4f3d78a5597c8b1636728057bbb110866e06a898d7d",
+      "filename": "default._aaaa1"
+    },
+    {
+      "sha256": "78074631f98883598053e544709aeb1f5877491a3800e3f58302a202b731c6d1",
+      "filename": "default._aaaa111"
+    },
+    {
+      "sha256": "c80d60b8359cb734042b81b36bb97138a2c3099baf544b752ca1953c171bb7b8",
+      "filename": "default._aaab"
+    },
+    {
+      "sha256": "7dece5161a70c1dae930e70628a3ba077dbc0d914d0de3bdc415d11275b4f086",
+      "filename": "default._aaab1"
+    },
+    {
+      "sha256": "3a4027647a66f31b7fcf7a18895dbe713f3558861c22089b9ffd4bf037f5cf03",
+      "filename": "default._aaac"
+    },
+    {
+      "sha256": "2d661d2e97bd861aadaf8a3ed371870f0b9fb3056f462ccace4684fdefb99efe",
+      "filename": "default._aaad"
+    },
+    {
+      "sha256": "c2c7a7de627cfee5d45a1b7f09dc77778c835ae976f0facd06d17c587c57c546",
+      "filename": "default._aaad1"
+    },
+    {
+      "sha256": "15cfde4d062cfb24f66943a7d05e7dbb70d849b0562085e8318029b1be6f9bc9",
+      "filename": "default._aaae"
+    },
+    {
+      "sha256": "021e9adbaf359f2176e48dcc6ab4c6e8773bea9013d9e11f1a427909c2903c6d",
+      "filename": "default._aaae1111"
+    },
+    {
+      "sha256": "434aa1add981c1b90b97cd08368d35e87d609f458d858ec704f71e52764eea80",
+      "filename": "default._aaaf"
+    },
+    {
+      "sha256": "25aac33643e238e09aad7095339ae2392596d056bc1068f18a9d2c68393708a7",
+      "filename": "default._aaaf1"
+    },
+    {
+      "sha256": "5e7ec0e357b7b1b523707c0175637489750536081f03ae5ef2b6d9ca15e5be52",
+      "filename": "default._aaag11"
+    }
+  ],
+  "processedZipCRC32": {
+    "1": {
+      "518.jpeg": "6363736b",
+      "488.jpeg": "0dd4951d",
+      "514.jpeg": "8e113bb2",
+      "502.jpeg": "08667218",
+      "484.jpeg": "9b5dfbb5",
+      "492.jpeg": "4c3cea09",
+      "493.jpeg": "5a07f2de",
+      "485.jpeg": "efb03b9d",
+      "503.jpeg": "0f1d7151",
+      "515.jpeg": "5c65a49a",
+      "489.jpeg": "f24d40df",
+      "519.jpeg": "0856afe2",
+      "512.jpeg": "e9f6e35b",
+      "504.jpeg": "fedb348a",
+      "482.jpeg": "42ae1871",
+      "494.jpeg": "7d848cde",
+      "508.jpeg": "1881949a",
+      "477.jpeg": "71428cc2",
+      "498.jpeg": "765e65c8",
+      "476.jpeg": "135ecd40",
+      "499.jpeg": "a71c10f8",
+      "509.jpeg": "bdf40a05",
+      "495.jpeg": "9bdbbed2",
+      "483.jpeg": "bf4c8b5f",
+      "505.jpeg": "c4b13346",
+      "513.jpeg": "3086418d",
+      "496.jpeg": "4494076d",
+      "479.jpeg": "763e92cd",
+      "480.jpeg": "f2ed86af",
+      "506.jpeg": "e4e3ee07",
+      "510.jpeg": "38bea40e",
+      "475.jpeg": "6e154ab7",
+      "474.jpeg": "b0f4ee02",
+      "511.jpeg": "51a88df1",
+      "481.jpeg": "e11fba9e",
+      "497.jpeg": "cff76ab9",
+      "478.jpeg": "1e273f7a",
+      "473.jpeg": "8232cf17",
+      "490.jpeg": "73ec3a63",
+      "486.jpeg": "c0bfc944",
+      "500.jpeg": "f8ef0d0b",
+      "516.jpeg": "3a26bb52",
+      "517.jpeg": "d710a6fd",
+      "501.jpeg": "0123818a",
+      "487.jpeg": "971fbcc8",
+      "491.jpeg": "c24ad346",
+      "472.jpeg": "bed539cb"
+    },
+    "2": {
+      "559.jpeg": "cae8cc72",
+      "522.jpeg": "944a135d",
+      "525.mov": "7eec7ecd",
+      "534.jpeg": "7870f87f",
+      "543.jpeg": "7415537c",
+      "555.jpeg": "d0b3fa92",
+      "538.jpeg": "3da2e44d",
+      "539.jpeg": "06170a87",
+      "554.jpeg": "e3bfabd0",
+      "542.jpeg": "20a90a49",
+      "535.jpeg": "5bec5f03",
+      "523.jpeg": "03ed1004",
+      "558.jpeg": "8584a28f",
+      "545.jpeg": "161318bb",
+      "553.jpeg": "ad9c5977",
+      "528.jpeg": "251f5bc3",
+      "549.jpeg": "05c2868a",
+      "524.jpeg": "25a9a798",
+      "532.jpeg": "9f526976",
+      "533.jpeg": "6218d256",
+      "548.jpeg": "6d87076f",
+      "IMG_6219.png": "4cb3c32f",
+      "529.jpeg": "e9dba5ef",
+      "IMG_6218.png": "ee08a836",
+      "552.jpeg": "38bd2485",
+      "544.jpeg": "3af40d21",
+      "551.jpeg": "fba84137",
+      "547.jpeg": "cf71fa28",
+      "530.jpeg": "863e508b",
+      "526.jpeg": "cf06bf04",
+      "IMG_6216.png": "0d5e69b7",
+      "IMG_6217.png": "75d844bb",
+      "527.jpeg": "0a5437fe",
+      "531.jpeg": "7c9f7a79",
+      "546.jpeg": "ebb03f4b",
+      "550.jpeg": "7cf4ec6c",
+      "536.jpeg": "1c28a4b8",
+      "520.jpeg": "5e21dae6",
+      "557.jpeg": "64766d1b",
+      "541.jpeg": "3a489ea0",
+      "540.jpeg": "e12ade8e",
+      "556.jpeg": "431547ff",
+      "521.jpeg": "c826eebe",
+      "537.jpeg": "e309a122"
+    }
+  }
+}

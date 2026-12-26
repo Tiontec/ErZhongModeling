@@ -53,14 +53,18 @@ async function boot(){
         vec3 d=normalize(sight);
         vec2 st=vec2(atan(d.z,d.x)*.159155+.5-.4711,asin(clamp(d.y,-1.,1.))*.31831+.5);
         vec3 sky=texture2D(panorama,vec2(fract(st.x),st.y)).rgb*1.25*tint;
+        // Diffuse blue-grey cloud cover over the pitches, photos 527 and 540.
+        float veil=.43+.13*(1.-smoothstep(.04,.72,d.y));
+        float light=dot(sky,vec3(.21,.72,.07));
+        sky=mix(sky,mix(haze,vec3(light)*vec3(.91,.97,1.04),.46),veil);
         float angle=max(0.,1.-dot(d,sunDir));
         vec3 sunlight=sunColor*(1.4*(1.-smoothstep(.000024,.000055,angle))+
           .55*exp(-angle*340.)+.24*exp(-angle*12.));
-        gl_FragColor=vec4(mix(haze,sky,smoothstep(-.025,.215,d.y))+sunlight,1.);
+        gl_FragColor=vec4(mix(haze,sky,smoothstep(-.025,.215,d.y))+sunlight*.67,1.);
         #include <colorspace_fragment>
       }`
   }))
-  scene.background=new T.Color(0xc9e0f3);skyDome.name='晴空';skyDome.rotation.y=-2.96;skyDome.renderOrder=-100;scene.add(skyDome)
+  scene.background=new T.Color(0xc9e0f3);skyDome.name='薄云与天光';skyDome.rotation.y=-2.96;skyDome.renderOrder=-100;scene.add(skyDome)
   $('status').textContent='正在搭建楼宇与林荫道…'
   await new Promise(r=>requestAnimationFrame(r))
   const boxes=[]
@@ -84,7 +88,7 @@ async function boot(){
   }
   const shade=footprint()
   const friends=[]
-  for(const [x,z,dx,dz] of [[-40.5,19,0,67],[-41.3,20,0,67],[-100,51.3,65,0],[-117,53,66,0],[-5,22,0,30],[2,54,0,-30],[-132,87,48,0],[55,129,0,101],[56,128,0,101],[-132,284,0,80],[-130.5,287,0,78],[-40,36,0,42],[-154,18,40,0],[-197,5,37,0],[182,217,0,-62],[182,142,0,64],[53.8,249,0,-76],[23,99,54,0]]){
+  for(const [x,z,dx,dz] of [[-40.5,19,0,67],[-41.3,20,0,67],[-100,51.3,65,0],[-117,53,66,0],[-5,22,0,30],[2,54,0,-30],[-132,87,48,0],[55,129,0,101],[56,128,0,101],[-132,284,0,80],[-130.5,287,0,78],[-40,36,0,42],[-154,9.3,40,0],[-197,5,37,0],[182,217,0,-62],[182,142,0,64],[53.8,249,0,-76],[23,99,54,0]]){
     const i=friends.length
     const f=await createWalker({low:true,backpack:i%3===1,variation:i%3,phase:i*.17})
     scene.add(f.root);f.root.name='同学'+(i+1);f.root.scale.setScalar(.923+.016*(i%5))
@@ -376,8 +380,11 @@ async function boot(){
     requestAnimationFrame(frame)
   }
   $('status').textContent='正在生成竹影与光照…'
-  go(0)
-  life.restore();walker.root.rotation.y=s.yaw
+  const stop=Number(new URLSearchParams(location.search).get('stop'))
+  const direct=Number.isInteger(stop)&&stop>=1&&stop<=stops.length
+  go(direct?stop-1:0)
+  if(!direct)life.restore()
+  walker.root.rotation.y=s.yaw
   if(game.pos.y>.6)targetY=game.pos.y+(first?1.616:1.486)
   update(timestep*2);if(!testing||!location.search.includes("skip"))renderer.render(scene,camera)
   $('loading').hidden=true

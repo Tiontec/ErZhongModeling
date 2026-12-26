@@ -86,9 +86,9 @@ export function campus(scene,solid,maps){
       flows.push(courtyardPond(x,z,{group,maps,green,box,solid,put,ellip,pillar,random}))
       continue
     }
-    if(z===12&&w<4){
+    if((z===5.7||z===18.3)&&w<4){
       // 479–481: a paved courtyard, not one continuous hedge.
-      tree(x,z,10.5)
+      tree(x,z,9.3+(x+119)*.1+(z-5.7)*.13)
       for(const s of [-1,1]){
         box(x,0,z+s*1.7,3.6,.41,.24,0x946855)
         box(x+s*1.7,0,z,.24,.41,3.6,0x946855)
@@ -106,6 +106,16 @@ export function campus(scene,solid,maps){
       for(let i of [-1,1])hedge(x,z+(d/2-.5)*i,w-.2,.8,.46+rng()*.25)
     }else{
       for(let i of [-1,1])hedge(x+(w/2-.5)*i,z,.8,d-.2)
+    }
+  }
+  // Shaded brick walk behind the classroom wing. Leave the road clear.
+  for(let j=0;j<8;j++){
+    const x=-134+j*6.7,z=-20.45+Math.sin(j)*.45
+    tree(x,z,10.8+2*Math.sin(j*2))
+    box(x,.012,z,1.72,.04,1.72,0x644c39)
+    for(const s of [-1,1]){
+      box(x+s*.88,.01,z,.11,.14,1.87,0x957565)
+      box(x,.01,z+s*.88,1.76,.14,.11,0x957565)
     }
   }
   // Red dedication marker in the second courtyard.
@@ -172,7 +182,7 @@ export function campus(scene,solid,maps){
   }
   for(let x=-198;x<-20;x+=28)if(Math.abs(x+144)>6)lamp(x,45.8,true)
   for(let z=23;z<291;z+=26)if(Math.abs(z-52)>7)lamp(-45.1,z,z<110)
-  for(let z=116;z<250;z+=27)lamp(60,z)
+  for(let z=116;z<250;z+=27)if(z!==143)lamp(60,z)
   for(let x=-128;x<-51;x+=28)bench(x,93)
   for(let x=-29;x<32;x+=58)for(let z of [18,43]){lamp(x,z,true);bench(x+1.8,z)}
   lamp(-53,29.8,true);lamp(-53,44,true);bench(-57,42);bench(-60,24.4)
@@ -248,10 +258,10 @@ export function campus(scene,solid,maps){
   sign('孔 子',-102,1.8,100.21,1,.35,Math.PI,'transparent')
 
 
-  sportsTerrace({group,maps,box,put,pillar,ellip,solid,sign})
+  sportsTerrace({group,maps,box,put,pillar,ellip,solid,sign,tree})
   // 538. Opposite the sports ground, vertical lettering on the end wall.
-  sign('仰观宇宙之大',66.19,12.3,127.78,2.16,15.6,-Math.PI/2,'transparent','#9d1923')
-  sign('俯察品类之盛',66.19,12.3,124.46,2.16,15.6,-Math.PI/2,'transparent','#9d1923')
+  sign('仰观宇宙之大',66.19,12.3,214.78,2.16,15.6,-Math.PI/2,'transparent','#9d1923')
+  sign('俯察品类之盛',66.19,12.3,211.46,2.16,15.6,-Math.PI/2,'transparent','#9d1923')
   // Hoops with metal support, board and net.
   for(const [x,z0] of hoops)for(const s of [-1,1]){
     const z=z0+s*15.1

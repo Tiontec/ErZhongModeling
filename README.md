@@ -2,14 +2,23 @@
 
 <img src="src/author/tiontec.jpg" width="32" height="32" alt="" align="absmiddle"> 作者：[雾峥奕](https://github.com/Tiontec)
 
-**[直接玩二中模拟器 2.3](https://tiontec.github.io/ErZhongModeling/play/?v=2.3)**　·　[单文件备用入口](https://tiontec.github.io/ErZhongModeling/world/index.html)　·　[下载离线包](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/world-v2/ErZhong-Play.zip)　·　[Blender 工程](models/ErZhong.blend)
+**[直接玩二中模拟器 2.4.1](https://tiontec.github.io/ErZhongModeling/play/?v=2.4.1)**　·　[单文件备用入口](https://tiontec.github.io/ErZhongModeling/world/index.html)　·　[下载离线包](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/world-v2/ErZhong-Play.zip)　·　[Blender 工程](models/ErZhong.blend)
 
-手机建议用 Safari 或 Chrome 横屏打开。点左上角小地图，选 **17 ⑥号楼一层**，往前走进楼梯间。上半层后在平台折返，走到新楼层的走廊，靠近门时点亮起的门图标。也可直接选 **13 ⑥号楼五层** 俯看水池，或选 **18 球场台阶** 体验新场景。
+手机建议用 Safari 或 Chrome 横屏打开。点左上角小地图，选 **[17 ⑥号楼一层](https://tiontec.github.io/ErZhongModeling/play/?v=2.4.1&stop=17)**，往前走进楼梯间。上半层后在平台折返，走到新楼层的走廊，靠近门时点亮起的门图标。也可直接选 **13 ⑥号楼五层** 俯看水池，或选 **[19 ⑥号楼天台](https://tiontec.github.io/ErZhongModeling/play/?v=2.4.1&stop=19)** 上楼顶。
+
+[18 球场台阶](https://tiontec.github.io/ErZhongModeling/play/?v=2.4.1&stop=18) 已撤掉警戒线，可从平台走到球场。[20 男生宿舍台阶](https://tiontec.github.io/ErZhongModeling/play/?v=2.4.1&stop=20) 上去后，左手边是学生公寓3栋。
+
+| 球场入口 | 男生宿舍入口 |
+| --- | --- |
+| ![球场台阶](preview/09-terrace.jpg) | ![左侧为学生公寓3栋](preview/16-dorm.jpg) |
+
+每层从一端到另一端依次为 **教室／办公室／教室／教室／办公室／教室**。男女厕的入口在两端楼梯平台，位置为游戏暂定。
 
 | 教室 | ⑤、⑥号楼之间的水池 |
 | --- | --- |
 | ![教室和黑板](preview/08-classroom.jpg) | ![五层走廊视野](preview/13-overlook.jpg) |
-| ![球场台阶](preview/09-terrace.jpg) | ![亮灯后的校道](preview/10-night.jpg) |
+| ![办公室](preview/15-office.jpg) | ![天台楼梯](preview/14-roof.jpg) |
+| ![教学楼庭院](preview/17-yard.jpg) | ![亮灯后的校道](preview/10-night.jpg) |
 
 ### 手机操作
 
@@ -44,7 +53,7 @@
 
 ### 建模范围
 
-参考仓库平面简图、实景照片和视频制作的非官方校园游戏。教学区 6 栋楼按每栋 7 层、每层 4 间布置。房间数、门牌、楼距、标高、林荫道及球场台阶位置是游戏中的估算。其余建筑主要供室外漫游。详见 [更新与操作说明](WORLD.md)。
+参考仓库平面简图、实景照片和视频制作的非官方校园游戏。教学区 6 栋楼各有 6 个教学楼层和第 7 层天台，共 144 间教室、72 间办公室。门牌、楼距、标高、林荫道及球场台阶位置是游戏中的估算。其余建筑主要供室外漫游。详见 [更新与操作说明](WORLD.md)。
 
 ### 开发与校准
 

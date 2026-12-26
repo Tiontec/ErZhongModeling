@@ -19,12 +19,12 @@ export const lanes=[
   [-166,-29,111,8],[0,-23,628,16],[-236,95,23,635]
 ]
 export const gardens=[
-  [-179,12,14.9,7.6],[-125,12,3.6,3.6],[-97,12,3.6,3.6],[-177,99,33,10],
+  [-179,12,14.9,7.6],...[-119,-103].flatMap(x=>[5.7,18.3].map(z=>[x,z,3.6,3.6])),[-177,99,33,10],
   [-65,2,15,45],[21,31,18,26],[-20,31,15,26],
   [-68,22,16,10],[-67,40,15,9],[-51,69,7,12],[-50,92,8,11],
   [-90,79,14,4],[-117,79,14,4],[-78,61,15,4],[-130,61,15,4],
   [-92,95,9,3],[-114,95,9,3],[88,184,45,13],[147,184,45,13],
-  [87,139,30,6],[147,139,30,6],[87,226,30,6],[147,226,30,6],
+  [147,139,30,6],[87,226,30,6],[147,226,30,6],
   [-9,298,41,43]
 ]
 export const hoops=[-19,10,34].flatMap(x=>[128,164,200,236].map(z=>[x,z]))
@@ -110,6 +110,11 @@ export function ground(scene,maps,boxes){
   for(const p of district)plane(...p,'stone',0)
   plane(0,30,74,53,'forecourt',1)
   plane(-145,12,120,22,'forecourt',1)
+  // 526, 547, 556: shaded strip of red paving and a granite apron.
+  plane(-111,-19.8,55,5.5,'sidewalk',4,.81)
+  plane(-111,12,53,21.9,'stone',2,.88)
+  plane(-111,2.25,53,2.5,'stone',3,.74)
+  plane(-111,21.75,53,2.5,'stone',3,.74)
   plane(183,186,18,121,'sidewalk',1)
   plane(-100,81,88,51,'forecourt',1)
   plane(-61,32,32,9,'sidewalk',1)
@@ -126,6 +131,7 @@ export function ground(scene,maps,boxes){
   for(const p of gardens)plane(...p,'grass',4)
   // 493, 510 and 511: brick walk with a fork under the trees.
   plane(47.4,171,5.6,68,'grass',4,.66)
+  plane(56.04,139.5,2.05,12.6,'sidewalk',5,.86)
   plane(-9,294,2.46,56,'sidewalk',5,.77)
   for(let i=0;i<90;i++){
     const t=i/89

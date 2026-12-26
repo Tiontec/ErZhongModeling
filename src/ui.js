@@ -63,7 +63,9 @@ export function initMap(go,goal){
     rect([x,z,18,31],'#db9578');rect([x,z,15,28],'#75b9ac');rect([x,z,15,1],'#fffde9')
   }
   rect([46.4,171,6.8,68],'#8bae74')
-  rect([47,171,7,11.4],'#73868b')
+  rect([44.8,171,9.3,11.8],'#73868b')
+  rect([90.18,139.5,48,12.92],'#e2d7bf')
+  rect([58.49,139.5,2.88,6.1],'#8a7972')
   c.beginPath();c.roundRect(-137,244,78,166,39);c.fillStyle='#cf7957';c.fill()
   c.beginPath();c.roundRect(-126,255,56,144,28);c.fillStyle='#82b475';c.fill()
   const arrow=(c,x,y,yaw,r=1)=>{
@@ -74,7 +76,7 @@ export function initMap(go,goal){
   const ctx=$('plan').getContext('2d'),m=$('mini').getContext('2d')
   const num=i=>(i+1+'').padStart(2,'0')
   // Separate markers sharing the same courtyard on the site plan.
-  const pins=stops.map(([,x,z],i)=>({10:[-182,22],12:[-184,-11],16:[-157,-12],17:[54,174],0:[-66,33],11:[-36,48]}[i]||[x,z]))
+  const pins=stops.map(([,x,z],i)=>({10:[-182,22],12:[-184,-11],16:[-157,-12],17:[54,174],18:[-205,-25],0:[-66,33],11:[-36,48]}[i]||[x,z]))
   stops.forEach(([name],i)=>{
     let b=document.createElement('button');b.innerHTML='<b>'+num(i)+'</b>'+name;b.onclick=()=>go(i);$('stops').append(b)
   })
@@ -99,6 +101,7 @@ export function initMap(go,goal){
     else if(Math.abs(x-183)<6&&z>108&&z<261&&Math.abs(z-186)>15)name='清心路'
     else if(Math.abs(z-52)<10&&Math.abs(x+39)<9)name='树人广场'
     else if(z>243&&x< -49)name='田径运动场'
+    else if(x>=57&&x<117&&z>132.9&&z<146.1)name=x<60?'男生宿舍台阶':z<139.5?'学生公寓3栋':'男生宿舍'
     else if(z>135&&z<207&&x>43&&x<50)name='球场台阶'
     else if(z>106&&z<262&&x>-33&&x<51)name='篮球场'
     else if(z>105&&z<260&&x>61&&x<179)name='宿舍区'

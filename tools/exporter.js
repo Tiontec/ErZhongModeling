@@ -48,7 +48,7 @@ export async function exportScene(kind){
     scene.updateMatrixWorld(true)
     scene.traverseVisible(o=>{
       if(o.parent?.name==='校园生活')return
-      if(!o.isMesh||o.isSkinnedMesh||['晴空','树荫','脚下阴影'].includes(o.name)||o.parent===scene&&o.name===''||o.parent.geometry)return
+      if(!o.isMesh||o.isSkinnedMesh||['晴空','薄云与天光','树荫','脚下阴影'].includes(o.name)||o.parent===scene&&o.name===''||o.parent.geometry)return
       let g=o.geometry
       let m=materials(o.material)
       if(o.isInstancedMesh){

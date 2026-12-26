@@ -2,6 +2,7 @@ import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 const V=T.Vector3
 const clamp=T.MathUtils.clamp
+import {roofHeight} from './school.js'
 import {spawn} from './locations.js'
 export {spawn}
 export const stops=[
@@ -22,7 +23,9 @@ export const stops=[
   ['清心路',183,247,-.32,.08],
   ['桃李园',-9,279,Math.PI,-.09],
   ['⑥号楼一层',-159.2,3.4,0,.015],
-  ['球场台阶',56,174,1.18,.04]
+  ['球场台阶',56,174,1.18,.04],
+  ['⑥号楼天台',-179,-5,Math.PI,-.09,roofHeight],
+  ['男生宿舍台阶',52,140,-1.52,.13]
 ]
 export const timestep=1/60
 export async function physics(scene,boxes) {

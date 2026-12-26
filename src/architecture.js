@@ -1,4 +1,4 @@
-import {teachingShell} from './school.js'
+import {teachingShell,teachingFloors,floorHeight} from './school.js'
 import * as THREE from 'three';
 
 // All facades, panes and lettering share a single texture. Each building is
@@ -471,7 +471,7 @@ export function buildArchitecture(scene,solid) {
   function wing(X,Z,rotation,name,index,dorm=false){
     begin(X,Z,rotation);
     const w=dorm?47:53,d=dorm?14:18,A=w/2,B=d/2,
-      storey=dorm?3.44:3.76,n=dorm?6:7,H=storey*n;
+      storey=dorm?3.44:floorHeight,n=dorm?6:teachingFloors,H=storey*n;
     const body=dorm?0xe6b4a2:0xf2bd5d, band=dorm?0xb5816d:gold,
       pillar=dorm?0xaf7b62:amber, plaster=dorm?0xe6edf1:chalk;
     const mottos=['海纳百川 有容乃大','学高为师 德高为范','厚德载物 自强不息','志存高远 脚踏实地','勤学善思 明辨笃行','天道酬勤 厚积薄发'];
@@ -511,6 +511,8 @@ export function buildArchitecture(scene,solid) {
           }
           for(const offset of [-.47,.3])windowPane(s*(A+.157),h+.76,B*offset,2.44,2.27,direction,1);
         }else{
+          // 527: warm orange tile alternates with white horizontal bands.
+          box(s*(A+.067),h+2.04,-4.98,.14,storey-1.6,7.96,0xd88d52,.88,1)
           // Recessed side landing, coping and weather hood.
           face(s*(A+.16),h+1.33,3.22,5.84,2.33,0x967b54,direction,plain,.55,.29);
           windowPane(s*(A+.18),h+1.44,1.02,1.08,1.89,direction,1,.7);
@@ -528,7 +530,7 @@ export function buildArchitecture(scene,solid) {
       }
     }
     for(let k=-2;k<=2;k++){
-      const x=k*(w-4)/6;
+      const x=dorm?k*(w-4)/6:[-17.9,-11.2,0,11.2,17.9][k+2];
       const depth=dorm?1.39:.83,z=B-2.65+depth/2;
       box(x,0,z,.33,H,depth,0xe0d6bd,.59,.77);
       block(x,z,.33,depth,H);
@@ -586,18 +588,24 @@ export function buildArchitecture(scene,solid) {
         label(name,s*19.7,H-3.1,-B-.86,1.45,2.52,red,2,true);
       }
     }
+    if(dorm&&X===90&&(Z===126||Z===153)){
+      const s=rotation===0?-1:1,dir=s===-1?3:1
+      box(s*(A+.23),0,3.52,.29,H,6.84,0xcbd9e0,.8,1)
+      if(index===3)label('学生公寓3栋',s*(A+.419),5.64,3.57,.82,.973,0x926623,dir)
+      banner('文明宿舍  共同创建',s*(A+.413),3.39,3.58,5.71,1.89,dir,0x9f5550,0xf7eae1)
+    }
     if(dorm&&X===148){
       const dir=rotation===0?1:3,side=rotation===0?1:-1;
       label('学生公寓',side*(A+.53),H-1.57,0,1.2,2.05,0x946a35,dir);
       banner('心中有梦 脚下有路',side*(A+.52),2.86,-2.5,6.7,1.69,dir,0xa84a42,white);
     }
-    roof(w,d,H);
+    if(dorm)roof(w,d,H);
     end(name);
   }
 
   function gallery(x,z,d,side,dorm=false){
     begin(x,z,side===1?1:3);
-    const floor=dorm?3.44:3.76,n=dorm?6:7;
+    const floor=dorm?3.44:floorHeight,n=dorm?6:teachingFloors;
     for(let i=1;i<=n;i++){
       const y=i*floor;
       box(0,y-.34,0,d,.34,4.04,stone);
@@ -625,10 +633,10 @@ export function buildArchitecture(scene,solid) {
     wing(x,b,2,j===4?'实验楼':'教学楼'+j,j-1);
     gallery(x+side*24.25,(a+b)/2,b-a-18,side);
   }
-  for(const [x,z,i] of [[90,126,1],[148,126,3],[90,213,5],[148,213,7]]){
-    wing(x,z,0,'宿舍楼'+i,i,true);
-    wing(x,z+27,2,'宿舍楼'+(i+1),i+1,true);
-    for(let s of [-1,1])gallery(x+s*21.25,z+13.5,13,s,true);
+  for(const [x,z,i,j] of [[90,126,3,2],[148,126,1,4],[90,213,5,6],[148,213,7,8]]){
+    wing(x,z,0,i===3?'学生公寓3栋':'宿舍楼'+i,i,true);
+    wing(x,z+27,2,'宿舍楼'+j,j,true);
+    if(i!==3)for(let s of [-1,1])gallery(x+s*21.25,z+13.5,13,s,true);
   }
 
   // Curved east/west wings, high screen and raised loggia in the plaza photo.
@@ -876,6 +884,14 @@ export function buildArchitecture(scene,solid) {
       quad(ring(i,1.604,y),ring(i+.33,1.604,y),ring(i+.33,1.604,y+.064),ring(i,1.604,y+.064),steel);
     }
     for(const [w,d] of [[1.66,3.05],[2.66,2.46],[3.06,1.59]])block(0,poolZ,w,d,.44,.9);
+    // 557: low stone divider and the white inlet on the mosaic rim.
+    box(0,1.08,poolZ-.73,2.57,.41,.35,0xd4c2aa)
+    box(1.08,1.27,poolZ-.43,.077,.076,.47,0xe7e5d9)
+    box(1.08,1.196,poolZ-.22,.076,.124,.077,0xe7e5d9)
+    for(let k=1;k<6;k++)for(let i=0;i<48;i++){
+      const y=.9+k*.073
+      quad(ring(i,1.602,y),ring(i+1,1.602,y),ring(i+1,1.602,y+.005),ring(i,1.602,y+.005),0x9aadae)
+    }
     // Irregular facets lean toward the central limestone peak.
     for(const [x,z,r,h] of [[-.21,-.18,.51,1.58],[.36,.07,.41,.97],[-.61,.16,.34,.8],[.02,.33,.33,.59]]){
       const contour=(scale,t)=>Array.from({length:8},(_,i)=>{

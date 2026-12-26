@@ -56,11 +56,26 @@ export function upperGallery(scene){
   // view through the bars at the designated overlook.
   box(0,1.075,.989,39.35,.034,.065,dark)
   for(let i=-110;i<=110;i++)box(i*.178,1.139,.989,.018,.14,.018,steel)
-  for(const x of [-49/3,0,49/3]){
+  for(const x of [-17.9,0,17.9]){
     box(x,1.71,.405,.47,3.42,.042,amber)
     for(let j=1;j<34;j++)box(x,j*.1,.381,.47,.004,.007,0x83512e)
     box(x,3.23,-.37,.46,.36,2.6,0xe2dbcc)
   }
+  // 549: stackable blue bins and revision books against the tiled parapet.
+  for(const x of [-11.35,-10.65,6.46,7.13]){
+    box(x,.244,.59,.604,.426,.46,0x376c9e)
+    box(x,.47,.59,.633,.055,.49,0x86b0c9)
+    box(x,.369,.351,.14,.036,.018,0x182b46)
+    for(let j=-3;j<=3;j++)box(x+j*.076,.223,.353,.016,.28,.015,0x5084af)
+    for(let j=0;j<(x<0?6:3);j++){
+      const u=x+.022*Math.sin(8*j)
+      box(u,.52+j*.049,.57,.3,.042,.211,0xeee1c3)
+      box(u,.544+j*.049,.57,.308,.008,.217,j%2?0x8d4948:0x35686b)
+    }
+  }
+  box(16.32,1.45,.314,.44,.71,.15,0xa72823)
+  box(16.32,1.46,.23,.36,.54,.02,0x5b3733)
+  box(16.45,1.46,.201,.024,.131,.04,steel)
   // Batch once and reuse this geometry on the other storeys in both
   // the browser and the exported GLB file.
   const geometry=mergeGeometries(parts.map(([x,y,z,w,h,d,col])=>{

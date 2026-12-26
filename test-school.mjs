@@ -27,7 +27,7 @@ try {
       return [(game.pos.x-x)*sign,(game.pos.z-z)*sign,game.pos.y].map(n=>+n.toFixed(3))
     }
     function walk(a,b){
-      for(let i=0;i<350;i++){
+      for(let i=0;i<1300;i++){
         const [u,v]=local(),dx=a-u,dz=b-v,d=Math.hypot(dx,dz)
         if(d<.12){settle();return}
         step(dx*2.4/d,dz*2.4/d)
@@ -45,6 +45,11 @@ try {
       console.log('floor',local().toString())
       if(Math.abs(game.pos.y-3.76*i)>.05)throw Error('stairs '+i)
     }
+    if(school.roomCount!==144||school.doorCount!==288)throw Error('room count '+school.roomCount)
+    walk(0,5.46);walk(0,-4)
+    if(!school.location.includes('七楼天台')||school.prompt||Math.abs(game.pos.y-22.56)>.05)throw Error('roof '+local())
+    walk(0,5.46);walk(-22.54,5.46);walk(22.54,5.46)
+    console.log('roof passed',school.location)
     for(let i=6;i>0;i--){
       walk(22.54,-.72)
       walk(20,-.72)
@@ -62,29 +67,40 @@ try {
       walk(19.63,5.46);walk(19.63,7.88)
       // Exercise the connected second floor first. Check every other
       // door from the same corridor, including the top floor.
-      for(const floor of [2,1,3,4,5,6,7]){
+      for(const floor of [2,1,3,4,5,6]){
         if(floor!==2){
           game.teleport(x+18*s,z+7.88*s,(floor-1)*3.76+.91)
           settle()
         }
-        for(const [j,u] of [14.1,4.7,-4.7,-14.1].entries()){
-          walk(u,7.88)
-          if(school.prompt!=='开门 · '+floor+'0'+(j+1))throw Error(school.prompt+' @'+local())
-          for(let i=0;i<70;i++)step(0,-2)
-          if(local()[1]<6.5)throw Error('closed door did not stop player')
+        function checkDoor(u,front,name,expected){
+          const street=front>5?7.88:5.46
+          walk(u,street)
+          if(school.prompt!=='开门 · '+name)throw Error(school.prompt+' vs '+name+' @'+local())
+          for(let i=0;i<54;i++)step(0,-2)
+          if(local()[1]<front+.25)throw Error('closed door did not stop player')
           if(!school.use())throw Error('open failed')
-          settle();walk(u,5.2)
-          if(schoolLocation(game.pos).indexOf(floor+'0'+(j+1)+' 室')<0)throw Error('room name')
+          settle();walk(u,front-1)
+          if(!schoolLocation(game.pos).includes(expected))throw Error('room name '+schoolLocation(game.pos))
           if(!school.use())throw Error('close failed')
           settle()
-          for(let i=0;i<50;i++)step(0,2)
-          if(local()[1]>6.1)throw Error('closed door did not block exit')
+          for(let i=0;i<36;i++)step(0,2)
+          if(local()[1]>front-.2)throw Error('closed door did not block exit')
           if(!school.use())throw Error('reopen failed')
-          settle();walk(u,7.88)
+          settle();walk(u,street)
           school.use();settle()
         }
+        walk(19.63,7.88);walk(19.63,5.46)
+        checkDoor(25.125,4.5,'男厕所','男厕所')
+        walk(19.63,5.46);walk(19.63,7.88)
+        for(const [u,n] of [[15,1],[9.4,0],[3.8,2],[-3.8,3],[-9.4,0],[-15,4]]){
+          const name=n?floor+'0'+n:'办公室 '+floor+'0'+(u>0?1:2)
+          checkDoor(u,6.22,name,n?name+' 室':name)
+        }
+        walk(-19.63,7.88);walk(-19.63,5.46)
+        checkDoor(-25.125,4.5,'女厕所','女厕所')
+        console.log('8 doors passed',x,z,s,floor)
       }
-      console.log('28 rooms passed',x,z,s)
+      console.log('24 classes, 12 offices and 12 washrooms passed',x,z,s)
     }
     return true
   })

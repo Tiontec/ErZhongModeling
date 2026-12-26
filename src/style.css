@@ -194,7 +194,7 @@ aside{bottom:calc(var(--bottom) + 122px);flex-direction:column}#stick{display:gr
  #plan{width:47%;max-height:68dvh}
  #stops b{padding:2px 5px}
  #stops{gap:1px;max-height:68dvh;overflow-y:auto;touch-action:pan-y;align-content:start}
- #stops button{font-size:12px;padding:3px}
+ #stops button{font-size:12px;padding:2px 3px}
  #atlas .foot{margin-top:6px}
 }
 /* Equipment, camera and contextual classroom interactions */

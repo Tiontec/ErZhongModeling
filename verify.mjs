@@ -43,7 +43,7 @@ try{
     const key=(code,press)=>window.dispatchEvent(new KeyboardEvent(press?'keydown':'keyup',{code}))
     for(let i=0;i<document.querySelectorAll('#stops button').length;i++){
       go(i);tick(35)
-      const floor=i===12?15.04:0
+      const floor=i===18?22.56:i===12?15.04:0
       assert(game.grounded&&Math.abs(game.pos.y-floor-.011)<.006,'ground '+i+' '+game.pos.y)
       assert(!boxes.some(([x,z,w,d,h,b])=>b<floor+1.75&&b+h>floor+.03&&h>.04&&Math.abs(game.pos.x-x)<w/2+.215&&Math.abs(game.pos.z-z)<d/2+.215),'blocked spawn '+i)
     }
@@ -76,6 +76,8 @@ try{
   })
   console.log('Desktop actions passed',result)
   await page.setViewportSize({width:390,height:844})
+  const nextFrame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+  await nextFrame()
   const cdp=await page.context().newCDPSession(page)
   const touches=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
   const r=await page.locator('#stick').boundingBox()
@@ -83,6 +85,7 @@ try{
   const from=await page.evaluate(()=>[demo.s.yaw,...demo.game.pos.toArray()])
   await touches('touchStart',[a]);await touches('touchStart',[a,b])
   await touches('touchMove',[{...a,y:a.y-41},{...b,x:330}])
+  await nextFrame()
   const to=await page.evaluate(()=>{
     for(let j=0;j<60;j++)demo.update(1/60)
     return [demo.s.yaw,...demo.game.pos.toArray()]
