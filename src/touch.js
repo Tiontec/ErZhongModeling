@@ -47,7 +47,7 @@ export function createStick(state,action){
     const magnitude=clamp((len-3)/37,0,1)
     const slope=magnitude/Math.max(len,.01)
     point(x*slope,y*slope)
-    const forward=!action('isFlying')&&y<-36&&-y/len>.77
+    const forward=!action('isDriving')&&!action('isFlying')&&y<-36&&-y/len>.77
     // Test a swept target to accommodate flicks that skip over the badge.
     if(forward&&y<-66&&Math.abs(x)<34)return lock()
     show(forward)

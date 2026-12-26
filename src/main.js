@@ -1,3 +1,4 @@
+import {createDrive} from './drive.js'
 import {createSchool} from './school.js'
 import {createArcade} from './arcade.js'
 import {inventory} from './inventory.js'
@@ -100,6 +101,14 @@ async function boot(){
       let p=((elapsed*1.34+offset)/(len*2))%1
       const u=p>.5?2-2*p:p*2
       f.root.position.set(x+dx*u,.018,z+dz*u)
+      // Pedestrians yield laterally instead of intersecting the chassis.
+      const carPos=car.root.position,rx=f.root.position.x-carPos.x,rz=f.root.position.z-carPos.z
+      if(rx*rx+rz*rz<196){
+        const ux=Math.cos(car.yaw),uz=-Math.sin(car.yaw),side=rx*ux+rz*uz
+        const along=rx*uz-rz*ux
+        const amount=Math.max(0,1.64-Math.abs(side))*(1-T.MathUtils.smoothstep(Math.abs(along),2.65,5+Math.abs(car.speed)*.34))
+        f.root.position.x+=ux*amount*Math.sign(side||1);f.root.position.z+=uz*amount*Math.sign(side||1)
+      }
       f.root.rotation.y=Math.atan2(-dx,-dz)+(p>.5?Math.PI:0)
       f.root.visible=shadow.visible=camera.position.distanceToSquared(f.root.position)<158*158
       if(f.root.visible){
@@ -111,6 +120,7 @@ async function boot(){
   let first=false,flying=false,onFoot,elapsed=0,buffer=0,then=0,boom=4.25,targetY=1.51
   const drone=new V(),droneVel=new V()
   const input=controls(canvas,action),s=input.state
+  const car=createDrive({scene,game,sky:maps.sky,state:s,clear:input.clear})
   const viewMode=$('viewMode')
   let preference=null
   try{preference=localStorage.getItem('erzhong.view')}catch{}
@@ -134,7 +144,7 @@ async function boot(){
   const openBag=inventory(arcade,panel,syncEquipment)
   let doorText=null
   function syncDoor(){
-    const prompt=flying?'':school.prompt
+    const prompt=flying||car.active?'':school.prompt
     if(doorText===prompt)return
     doorText=prompt
     $('use').hidden=$('doorHint').hidden=!prompt
@@ -222,6 +232,8 @@ async function boot(){
     map(flying?drone:game.pos,s.yaw,true)
   }
   function go(i){
+    car.exit(true)
+    $('garage').hidden=false
     play.cancel()
     const [name,x,z,yaw,pitch,floor=0]=stops[i]
     flying=false;droneVel.setScalar(0);input.mode(false);syncEquipment()
@@ -233,7 +245,15 @@ async function boot(){
     if(elapsed>0)toast(name)
   }
   function action(name){
-    if(name==='canPlay')return !flying&&$('over').hidden
+    if(name==='isDriving')return car.active
+    if(car.active&&['bag','punch','pov','board','talk','jobs','use','life'].includes(name))return false
+    if(name==='car'&&$('over').hidden&&!flying){
+      if(car.active){car.exit();targetY=game.pos.y+1.53;boom=s.zoom}
+      else{if(play.riding)play.toggle();play.stop();car.enter()}
+      syncDoor();return
+    }
+    if(car.active&&(name==='reset'||name==='resetCar'))return car.reset()
+    if(name==='canPlay')return !car.active&&!flying&&$('over').hidden
     if(name==='bag')return openBag()
     if(name==='use'){
       if(flying||!$('over').hidden||!school.prompt)return false
@@ -260,6 +280,7 @@ async function boot(){
     if(!$('over').hidden)return
     if(name==='board'&&!flying)play.toggle()
     if(name==='walk'||name==='air'){
+      if(car.active){car.exit();if(car.active)return}
       if(name==='walk'&&!flying)return
       play.stop();flying=!flying
       if(flying){
@@ -270,6 +291,7 @@ async function boot(){
       }else {
         Object.assign(s,onFoot);toast('已返回步行位置')
       }
+      $('garage').hidden=flying
       input.mode(flying);syncEquipment();syncDoor()
     }
     if(name==='pov'&&!flying){view(!first,true);toast(first?'第一人称':'第三人称')}
@@ -316,10 +338,11 @@ async function boot(){
     elapsed+=dt
     let [mx,my,mz]=input.poll(dt)
     if(!flying&&!play.riding&&life.boost){mx*=1.25;mz*=1.25}
-    if(!flying)[mx,mz]=play.drive(mx,mz,dt)
+    if(!flying&&!car.active)[mx,mz]=play.drive(mx,mz,dt)
     buffer+=dt
     while(buffer>=timestep){
-      game.step(flying?0:mx,flying?0:mz,!flying&&s.jump)
+      if(car.active)car.step(timestep)
+      else game.step(flying?0:mx,flying?0:mz,!flying&&s.jump)
       s.jump=false;buffer-=timestep
     }
     school.update(dt,game.pos)
@@ -334,16 +357,18 @@ async function boot(){
     walker.root.position.copy(game.pos);walker.root.position.y+=lift
     walker.update(dt,play.riding?0:game.speed,game.grounded,game.velocity.y)
     walker.firstPerson(first&&!flying)
-    life.tick(dt,flying)
+    life.tick(dt,flying||car.active)
     night.value=1-T.MathUtils.smoothstep(hemi.intensity,1.07,1.43)
-    play.tick(game.pos,s.yaw,dt,flying,game.speed)
+    play.tick(game.pos,car.active?car.yaw:s.yaw,dt,flying,car.active?Math.abs(car.speed):game.speed)
     shade.position.copy(game.pos);shade.position.y+=.022;shade.visible=game.grounded
     audio.update(dt,!play.riding&&!flying&&game.grounded?game.speed:0)
     camera.rotation.set(s.pitch,s.yaw,0,'YXZ')
-    camera.fov=flying?s.fov:(first?73:innerWidth<innerHeight?69:60)
+    camera.fov=car.active?60+Math.abs(car.speed)*.24:flying?s.fov:(first?73:innerWidth<innerHeight?69:60)
     camera.updateProjectionMatrix()
-    if(flying){
-      droneVel.lerp(new V(mx,my,mz),1-Math.exp(-dt*5.8))
+    if(car.active){
+      car.follow(camera,dt);walker.root.visible=shade.visible=false
+    }else if(flying){
+      droneVel.lerp(new V(mx,my,mz),1-Math.exp(-dt*13))
       const goal=droneVel.clone().multiplyScalar(dt)
       // Axis-separated sweep lets the aircraft slide along a facade.
       for(const k of ['x','z','y'])game.fly(drone,new V().setComponent('xyz'.indexOf(k),goal[k]))
@@ -367,7 +392,7 @@ async function boot(){
       }
       walker.root.visible=first||boom>.73
     }
-    skyDome.position.copy(camera.position);animateFriends(elapsed,dt);arcade.update(dt,s,first,flying);illuminate();green.update(elapsed,camera,q.value,flying)
+    skyDome.position.copy(camera.position);animateFriends(elapsed,dt);arcade.update(dt,s,first,flying||car.active);illuminate();green.update(elapsed,camera,q.value,flying)
     map(flying?drone:game.pos,s.yaw)
   }
   const frame=now=>{
@@ -385,12 +410,13 @@ async function boot(){
   go(direct?stop-1:0)
   if(!direct)life.restore()
   walker.root.rotation.y=s.yaw
+  if(new URLSearchParams(location.search).get('drive')==='1')action('car')
   if(game.pos.y>.6)targetY=game.pos.y+(first?1.616:1.486)
   update(timestep*2);if(!testing||!location.search.includes("skip"))renderer.render(scene,camera)
   $('loading').hidden=true
   setTimeout(()=>{$('touchHint').style.opacity=0},6500)
   if(import.meta.env.DEV){
-    window.demo={school,arcade,input,life,play,scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);renderer.render(scene,camera)}}
+    window.demo={car,school,arcade,input,life,play,scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);renderer.render(scene,camera)}}
     if(testing)return
   }
   requestAnimationFrame(frame)

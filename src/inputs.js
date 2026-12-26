@@ -4,7 +4,7 @@ import {spawn} from './motion.js'
 import {MathUtils as M} from 'three'
 export function controls(canvas,action){
   const held=new Set(),state={...spawn,zoom:4.25,fov:58,jump:false,joyX:0,joyY:0,fire:false}
-  const keyMap={KeyI:'bag',KeyC:'life',KeyB:'board',KeyJ:'jobs',KeyF:'air',KeyM:'map',KeyH:'help',KeyV:'pov',KeyP:'photo',KeyR:'reset'}
+  const keyMap={KeyT:'car',KeyI:'bag',KeyC:'life',KeyB:'board',KeyJ:'jobs',KeyF:'air',KeyM:'map',KeyH:'help',KeyV:'pov',KeyP:'photo',KeyR:'reset'}
   const sensitivity=$('sensitivity')
   let gain=1
   sensitivity.oninput=()=>{
@@ -104,8 +104,12 @@ export function controls(canvas,action){
     let mx=down('KeyD')-down('KeyA')+state.joyX,mz=down('KeyW')-down('KeyS')-state.joyY
     const n=Math.max(1,Math.hypot(mx,mz)),a=state.yaw
     const flying=action('isFlying'),fast=down('ShiftLeft','ShiftRight')||(!flying&&(down('dash')||state.sprinting))
-    const speed=(flying?(fast?33:13):(fast?4.7:1.85))/n
-    return [(mx*Math.cos(a)-mz*Math.sin(a))*speed,(down('KeyE','Space','jump')-down('KeyQ','dash'))*(fast?20:9),(-mx*Math.sin(a)-mz*Math.cos(a))*speed]
+    state.steer=M.clamp(mx,-1,1)
+    state.throttle=down('jump')?1:M.clamp(mz,-1,1)
+    state.braking=down('Space','dash')
+    const slow=down('AltLeft','AltRight')
+    const speed=(flying?(slow?13:96):(fast?4.7:1.85))/n
+    return [(mx*Math.cos(a)-mz*Math.sin(a))*speed,(down('KeyE','Space','jump')-down('KeyQ','dash'))*(slow?9:58),(-mx*Math.sin(a)-mz*Math.cos(a))*speed]
   }
   function mode(flying){
     $('air').classList.toggle('active',flying);$('walk').classList.toggle('active',!flying)
@@ -113,7 +117,7 @@ export function controls(canvas,action){
     $('jump').innerHTML=icon(flying?'up':'jump');$('dash').innerHTML=icon(flying?'down':'run')
     $('jump').ariaLabel=flying?'上升':'跳跃';$('dash').ariaLabel=flying?'下降':'奔跑'
     $('guide').children[3].innerHTML=flying?'<kbd>Q / E</kbd> 升降':'<kbd>空格</kbd> 跳跃'
-    $('guide').children[2].innerHTML='<kbd>Shift</kbd> '+(flying?'加速':'奔跑')
+    $('guide').children[2].innerHTML=flying?'<kbd>Alt</kbd> 慢飞':'<kbd>Shift</kbd> 奔跑'
     clear()
   }
   for(const b of document.querySelectorAll('button:not(#jump,#dash,#fire,#sprintLock,#stops button)')){

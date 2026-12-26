@@ -126,7 +126,8 @@ cams=[camera('01｜正门',(.8,4.3,-29),(1,6.64,1),22),
       camera('12｜球场台阶',(57.75,1.72,175),(46,2,171),21),
       camera('13｜⑥号楼天台',(-179,24.2,-5),(-179,23,5),20),
       camera('14｜办公室',(-169.6,1.62,-2.8),(-169.6,1.26,-10),17),
-      camera('15｜男生宿舍台阶',(52,1.62,140),(66,3.8,139),15)]
+      camera('15｜男生宿舍台阶',(52,1.62,140),(66,3.8,139),15),
+      camera('16｜Model 3',(-46.12,2.2,74.64),(-42.12,.78,70),34)]
 sc.camera=cams[1]
 for a in bpy.context.screen.areas:
     if a.type=='VIEW_3D':
@@ -142,7 +143,7 @@ for label,color in [
     ('01 建筑与连廊','COLOR_04'),('02 道路与铺装','COLOR_05'),
     ('03 球场与跑道','COLOR_02'),('04 竹林与绿化','COLOR_03'),
     ('05 校园设施与标识','COLOR_01'),('06 周边楼宇与远山','COLOR_08'),
-    ('07 人物与骨骼','COLOR_07'),('08 相机与阳光','COLOR_06')]:
+    ('07 人物与骨骼','COLOR_07'),('08 相机与阳光','COLOR_06'),('09 Model 3 焕新版','COLOR_01')]:
     coll=bpy.data.collections.new(label)
     coll.color_tag=color
     sc.collection.children.link(coll)
@@ -163,6 +164,7 @@ for ob in list(sc.objects):
         if ob.type=='ARMATURE':
             ob.show_in_front=True
             ob.data.display_type='STICK'
+    elif name.startswith('Model 3'):group=9
     elif name.startswith(('竹竿','竹叶','树冠','树干','绿篱')):group=4
     elif name in ground_names:
         group=3 if name in {'court','run','teal'} else 2
@@ -205,7 +207,7 @@ for ob in list(groups[1].objects):
 sc.frame_start=0
 sc.frame_end=72
 sc.frame_set(1)
-sc['模型说明']='高州二中校园 2.4.1 · 六层教学楼，每层四间，七楼天台。内部布局、楼距、标高和球场台阶位置按照片及简图估算'
+sc['模型说明']='高州二中校园 2.5 · 六层教学楼，每层四间，七楼天台。宿舍六层围网，Model 3 停在清华路。内部布局、楼距、标高和球场台阶位置按照片及简图估算'
 sc['坐标约定']='单位为米。正门为原点，Blender 的 +X 朝宿舍区，-Y 朝田径场，+Z 向上。'
 sc['人物动作']='选中校服骨架，在动作编辑器切换 Idle / Walk / Run / Jump。移动轨迹由网页版实时计算。'
 sc['漫游网址']='https://tiontec.github.io/ErZhongModeling/play/'

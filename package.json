@@ -1,6 +1,6 @@
 {
   "name": "erzhong-walk",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "description": "",
   "scripts": {
     "test": "node verify.mjs",

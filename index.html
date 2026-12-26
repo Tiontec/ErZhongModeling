@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <meta name="author" content="雾峥奕">
-<meta name="theme-color" content="#15322d"><title>竹影二中 · 二中模拟器 2.4.1 · 放学以后</title>
+<meta name="theme-color" content="#15322d"><title>竹影二中 · 二中模拟器 2.5 · 放学以后</title>
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -18,6 +18,13 @@
     <p class="author"><img src="/src/author/tiontec.jpg" alt="" width="26" height="26" draggable="false"><span>作者：<strong>雾峥奕</strong></span></p>
   </div>
 </header>
+<div id="garage">
+  <button id="car" class="glass" title="驾驶或下车 (T)" aria-pressed="false">
+    <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="M3 11L6 5h12l3 6v8h-3v-2H6v2H3zM3 11h18M5 14h3m8 0h3"/></svg><span id="carLabel">开车</span>
+  </button>
+  <button id="resetCar" class="glass" title="重置车辆 (R)">↺ 重置</button>
+</div>
+<div id="speedo" class="glass"><b id="gear">P</b><strong id="carSpeed">0</strong> km/h</div>
 <button class="glass" id="life" title="校园生活 (C)">校园生活</button>
 <button id="talk" hidden title="互动 (E)"></button>
 <div id="activity">
@@ -74,7 +81,7 @@
   <p class="foot">选择地点即可前往 · 根据校园简图绘制，尺寸为估算值</p>
 </div>
 <div class="panel" id="manual" role="dialog" aria-labelledby="settingsTitle" hidden>
- <div class="heading"><div><small>二中模拟器 · 2.4.1</small><h2 id="settingsTitle">设置</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
+ <div class="heading"><div><small>二中模拟器 · 2.5</small><h2 id="settingsTitle">设置</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
  <div class="graphics">
   <div class="row">
     <label for="quality">画面质量</label>
@@ -91,7 +98,8 @@
   <dt>教学楼</dt><dd>一至六层均为教室／办公室／教室／教室／办公室／教室。两端楼梯平台通往卫生间，六楼再上一层就是天台。</dd>
   <dt>自由转向</dt><dd>拖动画面或用方向键转头。单击场景可锁定鼠标，Esc 释放。滚轮调节跟随距离。</dd>
   <dt>视角与地图</dt><dd>V 切换人称，M 打开地图，R 回到竹林。按 P 保存照片。</dd>
-  <dt>无人机</dt><dd>F 起飞或返回人物，E 上升，Q 下降。按住 Shift 加速，滚轮变焦。</dd>
+  <dt>驾驶</dt><dd>点「开车」或按 T 上下车。摇杆控制前进、转向和倒车，也可按右侧油门和刹车。键盘用 WASD 驾驶，空格刹车，R 在附近校道重置。</dd>
+  <dt>无人机</dt><dd>F 起飞或返回人物，E 上升，Q 下降。按住 全速 96 米／秒，按住 Alt 慢飞，滚轮变焦。</dd>
   <dt>触屏操作</dt><dd>左手摇杆移动，右手滑动转向。右下方按键可加速、跳跃或控制升降。</dd>
   <dt>光能对战</dt><dd>I 打开背包，G 或锁定鼠标后按左键发射，Q 挥拳。走近金币拾取。</dd>
  </dl></details>
@@ -100,7 +108,7 @@
 <div id="loading">
   <div>
     <svg width="54" height="54" viewBox="0 0 64 64" fill="currentColor"><path d="M7 55 Q9 13 57 7 Q53 51 16 54 Q21 39 43 21 Q19 33 7 55Z"/></svg>
-    <h2>二中模拟器 2.4.1</h2>
+    <h2>二中模拟器 2.5</h2>
     <p class="author"><img src="/src/author/tiontec.jpg" alt="" width="44" height="44" draggable="false" fetchpriority="high"><span>作者：<strong>雾峥奕</strong></span></p>
     <p id="status">正在加载校园场景…</p>
     <div class="line"></div>

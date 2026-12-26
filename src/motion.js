@@ -108,5 +108,5 @@ export async function physics(scene,boxes) {
     origin.x=clamp(origin.x,-312,310);origin.y=clamp(origin.y,1.8,210);origin.z=clamp(origin.z,-116,475)
   }
   world.step();read()
-  return {step,teleport,clearance,fly,pos,velocity,staticBox,get grounded(){return grounded},get speed(){return travel}}
+  return {world,step,teleport,clearance,fly,pos,velocity,staticBox,get grounded(){return grounded},get speed(){return travel}}
 }

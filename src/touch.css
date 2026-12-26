@@ -109,3 +109,24 @@
 @media (max-width:385px){
   #hud #doorHint{font-size:11px;padding:7px 10px}
 }
+#garage{position:absolute;display:flex;left:var(--pad);top:calc(var(--top) + 130px);gap:7px}
+#hud #garage button{font-size:14px;font-weight:680;height:39px;width:auto;padding:0 14px}
+#speedo,#resetCar{display:none}
+#hud.driving #resetCar{display:flex}
+#hud.driving #speedo{display:flex;align-items:center;gap:9px;position:absolute;left:50%;bottom:var(--bottom);transform:translateX(-50%);padding:6px 14px;font:600 12px system-ui;color:#e2edec}
+#speedo b{background:#dafa92;padding:4px 7px;border-radius:8px;color:#16352c}
+#speedo strong{font:700 24px system-ui;font-variant-numeric:tabular-nums;color:white}
+#hud.driving :is(#board,#punch,#fire,#bag,#guide,#pov,#talk,#life,#jobs,#touchHint,#walk,#use){display:none!important}
+#hud.driving #car,#hud.driving #jump{color:#183327;background:#dbff93;font-weight:800}
+#hud.driving #dash{background:#873931d6;color:#fff;font-weight:800}
+#hud.driving #toast{bottom:calc(var(--bottom) + 54px)}
+@media(pointer:coarse),(max-width:840px){
+  #garage{top:calc(var(--top) + 96px)}
+  #hud #garage button{height:34px;font-size:12px;padding:0 10px}
+  #garage svg{height:17px;width:17px}
+}
+@media(max-height:360px){#garage{top:calc(var(--top) + 81px);left:calc(var(--pad) + 85px)}}
+@media(max-width:510px){#hud.driving #speedo{bottom:calc(var(--bottom) + 179px)}#hud.driving #toast{bottom:calc(var(--bottom) + 235px)}}
+@media(max-width:620px) and (min-height:501px),(max-width:459px){
+  #hud #garage{left:var(--pad);top:calc(var(--top) + 186px)}
+}

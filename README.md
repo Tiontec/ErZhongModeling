@@ -2,11 +2,19 @@
 
 <img src="src/author/tiontec.jpg" width="32" height="32" alt="" align="absmiddle"> 作者：[雾峥奕](https://github.com/Tiontec)
 
-**[直接玩二中模拟器 2.4.1](https://tiontec.github.io/ErZhongModeling/play/?v=2.4.1)**　·　[单文件备用入口](https://tiontec.github.io/ErZhongModeling/world/index.html)　·　[下载离线包](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/world-v2/ErZhong-Play.zip)　·　[Blender 工程](models/ErZhong.blend)
+**[直接玩二中模拟器 2.5](https://tiontec.github.io/ErZhongModeling/play/?v=2.5)**　·　[单文件备用入口](https://tiontec.github.io/ErZhongModeling/world/index.html)　·　[下载离线包](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/world-v2/ErZhong-Play.zip)　·　[Blender 工程](models/ErZhong.blend)
 
-手机建议用 Safari 或 Chrome 横屏打开。点左上角小地图，选 **[17 ⑥号楼一层](https://tiontec.github.io/ErZhongModeling/play/?v=2.4.1&stop=17)**，往前走进楼梯间。上半层后在平台折返，走到新楼层的走廊，靠近门时点亮起的门图标。也可直接选 **13 ⑥号楼五层** 俯看水池，或选 **[19 ⑥号楼天台](https://tiontec.github.io/ErZhongModeling/play/?v=2.4.1&stop=19)** 上楼顶。
+**[直接驾驶红色 Model 3](https://tiontec.github.io/ErZhongModeling/play/?v=2.5&drive=1)**
 
-[18 球场台阶](https://tiontec.github.io/ErZhongModeling/play/?v=2.4.1&stop=18) 已撤掉警戒线，可从平台走到球场。[20 男生宿舍台阶](https://tiontec.github.io/ErZhongModeling/play/?v=2.4.1&stop=20) 上去后，左手边是学生公寓3栋。
+点左上「开车」或按 T，车辆会在附近校道就位。左摇杆控制方向和前后，右手油门、刹车。向下拉摇杆可倒车，拖动画面可环看车身。卡住时点「重置」，车会回到最近的可用校道并停车。下车后仍可步行、滑板或起飞。
+
+| 校道驾驶 | Model 3 焕新版 |
+| --- | --- |
+| ![驾驶画面](preview/18-drive.jpg) | ![车辆模型](preview/19-model3.jpg) |
+
+手机建议用 Safari 或 Chrome 横屏打开。点左上角小地图，选 **[17 ⑥号楼一层](https://tiontec.github.io/ErZhongModeling/play/?v=2.5&stop=17)**，往前走进楼梯间。上半层后在平台折返，走到新楼层的走廊，靠近门时点亮起的门图标。也可直接选 **13 ⑥号楼五层** 俯看水池，或选 **[19 ⑥号楼天台](https://tiontec.github.io/ErZhongModeling/play/?v=2.5&stop=19)** 上楼顶。
+
+[18 球场台阶](https://tiontec.github.io/ErZhongModeling/play/?v=2.5&stop=18) 已撤掉警戒线，可从平台走到球场。[20 男生宿舍台阶](https://tiontec.github.io/ErZhongModeling/play/?v=2.5&stop=20) 上去后，左手边是学生公寓3栋。
 
 | 球场入口 | 男生宿舍入口 |
 | --- | --- |
@@ -40,7 +48,8 @@
 | 移动、跑步、跳跃 | W A S D 移动，按住 Shift 奔跑，空格跳跃 |
 | 环顾四周 | 拖动画面或按方向键，单击锁定鼠标，Esc 释放 |
 | 切换视角 | V 切换第一、第三人称，滚轮调整距离 |
-| 航拍 | F 起飞或返回，E 上升，Q 下降，Shift 加速，滚轮变焦 |
+| 航拍 | F 起飞或返回，E 上升，Q 下降，默认高速，按住 Alt 慢飞，滚轮变焦 |
+| 驾驶 | T 上下车，W 加速，S 倒车，A D 转向，空格刹车，R 重置车辆 |
 | 找路 | M 打开地图，R 回到竹林 |
 | 保存照片 | P 保存不带界面的 PNG |
 | 调画质 | H 打开设置，可选最高、均衡、流畅 |

@@ -46,6 +46,18 @@ function facadeAtlas(random,scene) {
     c.strokeStyle='#253936';c.lineWidth=9;c.strokeRect(0,0,w,h);
     c.strokeStyle='#8e9a99';c.lineWidth=4;c.strokeRect(3,3,w-6,h-6);
   },-1));
+  // Thin mesh is baked into the atlas to avoid thousands of sliver triangles.
+  const grille=tile(320,192,(c,w,h)=>{
+    c.fillStyle='rgba(9,19,24,.17)';c.fillRect(0,0,w,h)
+    for(let x=0;x<w;x+=10){
+      c.fillStyle='#41494b';c.fillRect(x,0,2.7,h)
+      c.fillStyle='#d4dcda';c.fillRect(x,0,1.3,h)
+    }
+    for(let y=0;y<h;y+=16){
+      c.fillStyle='#6c777b';c.fillRect(0,y,w,2)
+      c.fillStyle='#cbd2d1';c.fillRect(0,y,w,1)
+    }
+  })
   const ac=tile(160,112,(c,w,h)=>{
     c.fillStyle='#dfded5';c.fillRect(0,0,w,h);
     c.fillStyle='#515f63';c.beginPath();c.arc(53,56,46,0,Math.PI*2);c.fill();
@@ -173,7 +185,7 @@ function facadeAtlas(random,scene) {
         }
         #include <opaque_fragment>`);
   };
-  return {mat,plain,panes,ac,clock,emblem,glyph,limit};
+  return {mat,plain,panes,ac,clock,emblem,glyph,limit,grille};
 }
 
 const chalk=0xf4f1e7, stone=0xc9c2b3, ivory=0xfffcf2, gold=0xefa832,
@@ -185,7 +197,7 @@ const sin=[0,1,0,-1], cos=[1,0,-1,0];
 export function buildArchitecture(scene,solid) {
   let seed=814;
   const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
-  const {mat,plain,panes,ac,clock,emblem,glyph,limit}=facadeAtlas(random,scene);
+  const {mat,plain,panes,ac,clock,emblem,glyph,limit,grille}=facadeAtlas(random,scene);
   const colorTable=new Map();
   const group=new THREE.Group();group.name='校园建筑';scene.add(group);
   let pos,uvs,colors,indices,finish,ox,oz,turn;
@@ -466,31 +478,18 @@ export function buildArchitecture(scene,solid) {
   }
   admin();
 
-  // Teaching wings and dormitories: hollow open galleries, enclosed rooms,
-  // staggered parapets, glazed ventilation shafts and exterior condensers.
-  function wing(X,Z,rotation,name,index,dorm=false){
+  function wing(X,Z,rotation,name,index){
     begin(X,Z,rotation);
-    const w=dorm?47:53,d=dorm?14:18,A=w/2,B=d/2,
-      storey=dorm?3.44:floorHeight,n=dorm?6:teachingFloors,H=storey*n;
-    const body=dorm?0xe6b4a2:0xf2bd5d, band=dorm?0xb5816d:gold,
-      pillar=dorm?0xaf7b62:amber, plaster=dorm?0xe6edf1:chalk;
+    const w=53,d=18,A=w/2,B=d/2,storey=floorHeight,n=teachingFloors,H=storey*n;
+    const band=gold,pillar=amber,plaster=chalk;
     const mottos=['海纳百川 有容乃大','学高为师 德高为范','厚德载物 自强不息','志存高远 脚踏实地','勤学善思 明辨笃行','天道酬勤 厚积薄发'];
     const banners=['弘扬优良传统 建设文明校园','读书须有水滴石穿之功','勤奋学习 立志成才','博学之 审问之 慎思之 明辨之 笃行之'];
-    if(dorm){
-      box(0,0,-1.34,w,H,d-2.68,body,.74,1);
-      block(0,-1.43,w,d-2.5,H);
-    }else teachingShell({box,block,windowPane,banner});
+    teachingShell({box,block,windowPane,banner});
     for(let j=0;j<n;j++){
       const h=j*storey;
       // Open, colonnaded walkways on the courtyard face.
-      if(dorm)face(0,h+.05,B-2.66,w,storey-.05,cream,0,plain,.59,.32);
       for(let k=0;k<12;k++){
         const x=(k-5.5)*(w-4)/12;
-        if(dorm&&k%3===1) {
-          windowPane(x,h+.12,B-2.63,2.27,2.97,0,1,.73);
-          box(x,h+.14,B-2.59,.075,2.78,.094,iron);
-          if(!j)box(x+.25,h+1.08,B-2.45,.052,.51,.15,0xaf9960);
-        } else if(dorm)windowPane(x,h+.95,B-2.63,(w-4)/12-.32,2.19,0,1,.67);
         windowPane(x,h+.87,-B-.024,(w-4)/12-.66,storey-1.24,2,j%3?0:1);
         if(!(k%3))unit(x-1.27,h+.23,-B-.25,.86,2);
       }
@@ -500,17 +499,7 @@ export function buildArchitecture(scene,solid) {
       for(const s of [-1,1]){
         box(s*(A-.045),h+.44,-1.36,.2,1.6,d-2.69,plaster,.96,.93);
         const direction=s===1?1:3;
-        if(dorm){
-          // Grilled drying balconies and tiled end walls opposite the canteen.
-          if(X===148&&s===(rotation===0?1:-1)){
-            const u=s*(A+.22)
-            box(u,h,B*.23,.32,1.01,4.44,0xb8a397)
-            box(u,h+3.19,B*.23,.33,.22,4.44,chalk)
-            for(let k=-6;k<=6;k++)box(u+s*.14,h+1,B*.23+k*.34,.043,2.21,.041,iron)
-            box(u+s*.14,h+2.12,B*.23,.05,.06,4.44,iron)
-          }
-          for(const offset of [-.47,.3])windowPane(s*(A+.157),h+.76,B*offset,2.44,2.27,direction,1);
-        }else{
+        {
           // 527: warm orange tile alternates with white horizontal bands.
           box(s*(A+.067),h+2.04,-4.98,.14,storey-1.6,7.96,0xd88d52,.88,1)
           // Recessed side landing, coping and weather hood.
@@ -530,8 +519,8 @@ export function buildArchitecture(scene,solid) {
       }
     }
     for(let k=-2;k<=2;k++){
-      const x=dorm?k*(w-4)/6:[-17.9,-11.2,0,11.2,17.9][k+2];
-      const depth=dorm?1.39:.83,z=B-2.65+depth/2;
+      const x=[-17.9,-11.2,0,11.2,17.9][k+2];
+      const depth=.83,z=B-2.65+depth/2;
       box(x,0,z,.33,H,depth,0xe0d6bd,.59,.77);
       block(x,z,.33,depth,H);
       box(x,0,-B-.27,.49,H,.8,band);
@@ -552,7 +541,7 @@ export function buildArchitecture(scene,solid) {
       }
       const b=s*w*.239;
       box(b,0,B+.18,.57,H-.2,.57,band,.73,1);block(b,B+.18,.57,.57,H-.2);
-      if(!dorm){
+      {
         const x=s*(A-5.61);
         const side=['千学万学 学做真人','学以致用','明辨笃行','知行合一','求实创新','壁立千仞 无欲则刚'][index%6];
         label(side,s*(A+.23),H-1.49,-4.24,1.68,2.61,red,s>0?1:3,true);
@@ -567,7 +556,7 @@ export function buildArchitecture(scene,solid) {
         else if(index<4)label(name,x,H-2.3,B+.46,1.53,2.44,red,0,true);
       }
     }
-    if(!dorm){
+    {
       if(index===4||index===5){
         // 497/499: the two wings carry different roof inscriptions.
         box(0,H-.16,B+.12,36,1.34,.21,chalk);
@@ -581,31 +570,13 @@ export function buildArchitecture(scene,solid) {
       }else banner(banners[index%4],0,storey*4+.29,B+.14,w*.455,1.11);
       if(index<4)banner(banners[(index+1)%4],0,storey*3+.29,B+.14,w*.455,1.11,0,0xb52125,ivory);
       label(index===3?name:'教学楼'+'①②③④⑤⑥'[index],0,storey+.45,B+.16,.9,1.32,0x754f28);
-    }else{
-      label(name,0,storey+.24,B+.15,.96,1.38,red);
-      for(let s of [-1,1]){
-        box(s*19.7,0,-B-.49,3.4,H+1.12,.64,plaster,.74,1);
-        label(name,s*19.7,H-3.1,-B-.86,1.45,2.52,red,2,true);
-      }
     }
-    if(dorm&&X===90&&(Z===126||Z===153)){
-      const s=rotation===0?-1:1,dir=s===-1?3:1
-      box(s*(A+.23),0,3.52,.29,H,6.84,0xcbd9e0,.8,1)
-      if(index===3)label('学生公寓3栋',s*(A+.419),5.64,3.57,.82,.973,0x926623,dir)
-      banner('文明宿舍  共同创建',s*(A+.413),3.39,3.58,5.71,1.89,dir,0x9f5550,0xf7eae1)
-    }
-    if(dorm&&X===148){
-      const dir=rotation===0?1:3,side=rotation===0?1:-1;
-      label('学生公寓',side*(A+.53),H-1.57,0,1.2,2.05,0x946a35,dir);
-      banner('心中有梦 脚下有路',side*(A+.52),2.86,-2.5,6.7,1.69,dir,0xa84a42,white);
-    }
-    if(dorm)roof(w,d,H);
     end(name);
   }
 
-  function gallery(x,z,d,side,dorm=false){
+  function gallery(x,z,d,side){
     begin(x,z,side===1?1:3);
-    const floor=dorm?3.44:floorHeight,n=dorm?6:teachingFloors;
+    const floor=floorHeight,n=teachingFloors;
     for(let i=1;i<=n;i++){
       const y=i*floor;
       box(0,y-.34,0,d,.34,4.04,stone);
@@ -622,7 +593,7 @@ export function buildArchitecture(scene,solid) {
       box(a,0,s*1.9,.46,floor*n+.88,.47,chalk,.64,1);
       block(a,s*1.9,.46,.47,floor*n+.88);
     }
-    if(!dorm){
+    {
       banner('走稳高中教育高质量发展道路',0,n*floor+.23,-2.18,d-.93,1.06,2,chalk,red);
       banner('读书须有水滴石穿之功',0,n*floor+.23,2.18,d-.93,1.06,0,0xc42945,white);
     }
@@ -633,10 +604,63 @@ export function buildArchitecture(scene,solid) {
     wing(x,b,2,j===4?'实验楼':'教学楼'+j,j-1);
     gallery(x+side*24.25,(a+b)/2,b-a-18,side);
   }
+  // Residential blocks have recessed, fully grilled loggias. The central
+  // stair shaft and the end walls are independent of the teaching section.
+  function residence(X,Z,rotation,index){
+    begin(X,Z,rotation)
+    const base=X===90&&Z<170?1.49:0,story=3.34,H=story*6+base
+    const tile=0xc59680,band=0xe3e8e7,metal=0x727576,shaft=0xb08271
+    const name='学生公寓'+index+'栋'
+    block(0,0,47,14,H)
+    box(0,0,0,47,base+.13,14,0x928880)
+    box(0,base,0,46.9,H-base,11.66,tile)
+    for(const s of [-1,1]){
+      const dir=s>0?0:2,side=s>0?1:3
+      box(s*23.44,base,0,.18,H-base+.52,13.96,band)
+      box(s*23.56,base,-1.92,.23,H-base+.76,2.64,shaft)
+      box(s*23.71,base+.27,-1.92,.08,H-base+.13,1.78,0x6d8e99)
+      for(let l=0;l<6;l++){
+        const y=base+l*story
+        box(0,y,s*6.46,47,.2,1.5,band)
+        box(0,y+.2,s*6.94,47,.42,.37,band)
+        box(0,y+.62,s*6.97,47,.45,.24,tile,.79,.96)
+        box(0,y+1.07,s*6.98,47,.067,.265,band)
+        windowPane(s*23.77,y+.66,-1.92,1.66,2.4,side,2)
+        box(s*23.78,y+.32,-1.92,.075,.34,1.8,shaft)
+        // Wrapped steel enclosure at the exposed end.
+        windowPane(s*23.57,y+1.13,-5.13,3.13,2.04,side,1)
+        face(s*23.65,y+1.07,-5.13,3.29,2.14,white,side,grille)
+        box(s*23.56,y,-5.12,.25,.95,3.65,tile)
+        box(s*23.62,y+.75,-5.12,.27,.28,3.71,band)
+        for(let j=0;j<12;j++){
+          const w=47/12,x=(j-5.5)*w
+          box(x-w/2+.085,y,s*6.43,.17,story,1.17,band)
+          windowPane(x+.49,y+.93,s*5.86,2.11,1.84,dir,1,.7)
+          face(x-1.16,y+.17,s*5.86,.92,2.59,0x4f6264,dir)
+          if(j%3===0)unit(x+.91,y+1.19,s*6.28,.78,dir)
+          if((j+l+index)%3===0)box(x-.25,y+1.75,s*6.54,.58,1.04,.055,[0x596c81,0xb2cad1,0xddd7c1][l%3])
+          face(x,y+1.08,s*7.03,w,2.24,white,dir,grille)
+          box(x,y+2.251,s*7.081,w,.047,.075,metal)
+          box(x,y+1.08,s*7.081,.044,2.26,.075,metal)
+          if(j%3===1){
+            box(x,y+.61,s*7.101,1.14,2.66,.19,tile)
+            for(let k=1;k<=3;k++)box(x,y+.61+k*.64,s*7.21,1.15,.052,.02,band)
+          }
+        }
+      }
+      for(const x of [-22.8,-8.1,8.1,22.8])box(x,base,s*7.22,.097,H-base,.104,0x909796)
+      box(0,base,s*7.26,3.21,H-base+.84,.63,shaft)
+      for(let l=0;l<6;l++)windowPane(0,base+l*story+.33,s*7.59,2.4,2.81,dir,2)
+      box(0,H-.14,s*6.85,47,.39,1.02,band)
+      label(name,s*23.61,base+4.14,3.47,.783,.988,0x94622c,side)
+      banner('文明宿舍  共同创建',s*23.62,base+1.91,3.51,5.86,1.94,side,0xa0504a,0xf7eae1)
+    }
+    roof(47,14,H,false)
+    end(name+' · 六层围网宿舍')
+  }
   for(const [x,z,i,j] of [[90,126,3,2],[148,126,1,4],[90,213,5,6],[148,213,7,8]]){
-    wing(x,z,0,i===3?'学生公寓3栋':'宿舍楼'+i,i,true);
-    wing(x,z+27,2,'宿舍楼'+j,j,true);
-    if(i!==3)for(let s of [-1,1])gallery(x+s*21.25,z+13.5,13,s,true);
+    residence(x,z,0,i)
+    residence(x,z+27,2,j)
   }
 
   // Curved east/west wings, high screen and raised loggia in the plaza photo.
