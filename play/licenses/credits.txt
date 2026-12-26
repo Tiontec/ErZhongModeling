@@ -1,0 +1,24 @@
+二中模拟器 · 放学以后 2.2
+作者：雾峥奕
+头像来自作者的 GitHub 账号 https://github.com/Tiontec
+
+建模依据
+Tiontec/ErZhongModeling 仓库提供的二中 3D 地面建模任务包，使用其中的平面简图、实景照片和航拍视频对照建模。教学示例用于理解交互方式。交付物未嵌入原始照片或视频。
+
+运行库
+Three.js r180, MIT. https://threejs.org/
+Rapier 3D JS 0.19.3, Apache-2.0. https://rapier.rs/
+随附对应许可文本。
+
+天空、地面采样素材来自 Poly Haven，CC0。
+https://polyhaven.com/license
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+https://polyhaven.com/a/concrete_pavement
+https://polyhaven.com/a/concrete_tiles_02
+https://polyhaven.com/a/brick_pavement_02
+https://polyhaven.com/a/leafy_grass
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/brushed_concrete_2
+天空和纹理已缩小并压缩。游戏内通过着色器调整明暗和颜色。
+
+建筑网格、人物骨骼与动作、设施和植被使用代码生成。环境音由浏览器合成。
