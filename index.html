@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <meta name="author" content="雾峥奕">
-<meta name="theme-color" content="#15322d"><title>竹影二中 · 高州市第二中学 3D 漫游</title>
+<meta name="theme-color" content="#15322d"><title>竹影二中 · 二中模拟器 2.0 · 放学以后</title>
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -13,11 +13,18 @@
 <header>
   <button id="map" title="校园地图 (M)" aria-label="校园地图"><canvas width="264" height="264" id="mini"></canvas><span>N</span><i data-i="expand"></i></button>
   <div class="place">
-    <h1>高州二中</h1>
+    <h1>二中模拟器</h1>
     <div><i data-i="pin"></i><span id="where">竹影小径</span></div>
     <p class="author"><img src="/src/author/tiontec.jpg" alt="" width="26" height="26" draggable="false"><span>作者：<strong>雾峥奕</strong></span></p>
   </div>
 </header>
+<button class="glass" id="life" title="校园生活 (C)">校园生活</button>
+<button id="talk" hidden title="互动 (E)"></button>
+<div id="activity">
+  <button id="jobs" class="glass" title="校园任务 (J)">⚑ 任务</button>
+  <button id="board" class="glass" aria-pressed="false" title="切换滑板 (B)">滑板</button>
+</div>
+<div id="job" hidden><b id="bearing">↑</b><div><small id="progress"></small><strong id="goal"></strong></div></div>
 <nav>
   <section class="glass" id="modes"><button id="walk" class="active" title="步行模式"><i data-i="walk"></i><span>步行</span></button><button id="air" title="无人机模式 (F)"><i data-i="drone"></i><span>无人机</span></button></section>
   <button class="glass" id="sound" title="开启环境音" aria-label="环境音"><i data-i="mute"></i></button>
@@ -36,6 +43,17 @@
 <div id="mobile"><button class="glass" id="dash" aria-label="奔跑"><i data-i="run"></i></button><button class="glass" id="jump" aria-label="跳跃"><i data-i="jump"></i></button></div>
 </div>
 <div id="over" hidden>
+<div class="panel" id="story" hidden>
+ <div class="heading"><div><small id="balance"></small><h2 id="who"></h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
+ <p id="line"></p><div id="choices"></div><p class="foot" id="note"></p>
+</div>
+<div class="panel" id="missions" hidden>
+  <div class="heading"><div><small>高州二中 · 放学以后</small><h2>校园任务</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
+  <button id="delivery"><b>01　放学速递 ＋¥5</b><span id="best0"></span><small>从竹林旁的清华路取件，经篮球场送到饭堂。</small></button>
+  <button id="race"><b>02　环校计时 ＋¥10</b><span id="best1"></span><small>从清华路与兴学路交叉口出发，绕宿舍区一圈。</small></button>
+  <p class="foot">选任务后跟随箭头进入光圈开始计时。可用滑板，传送会结束任务。选择新任务会重新开始。</p>
+  <button id="cancelJob" hidden>结束任务，继续自由探索</button>
+</div>
 <div class="panel" id="atlas" hidden>
   <div class="heading"><div><small>高州市第二中学</small><h2>校园地图</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
   <div class="atlasbody"><canvas id="plan" width="1060" height="960"></canvas><div id="stops"></div></div>
@@ -44,7 +62,7 @@
 <div class="panel" id="manual" hidden>
  <div class="heading"><div><small>竹影二中</small><h2>漫游指南</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
  <dl>
-  <dt>行走与奔跑</dt><dd>WASD 移动，按住 Shift 奔跑，空格跳跃。</dd>
+  <dt>行走与奔跑</dt><dd>WASD 移动，按住 Shift 奔跑，空格跳跃。B 上下滑板，J 选任务。C 查看校园生活，E 与身边同学互动。</dd>
   <dt>自由转向</dt><dd>拖动画面或用方向键转头。单击场景可锁定鼠标，Esc 释放。滚轮调节跟随距离。</dd>
   <dt>视角与地图</dt><dd>V 切换人称，M 打开地图，R 回到竹林。按 P 保存照片。</dd>
   <dt>无人机</dt><dd>F 起飞或返回人物，E 上升，Q 下降。按住 Shift 加速，滚轮变焦。</dd>
@@ -56,7 +74,7 @@
 <div id="loading">
   <div>
     <svg width="54" height="54" viewBox="0 0 64 64" fill="currentColor"><path d="M7 55 Q9 13 57 7 Q53 51 16 54 Q21 39 43 21 Q19 33 7 55Z"/></svg>
-    <h2>竹影二中</h2>
+    <h2>二中模拟器 2.0</h2>
     <p class="author"><img src="/src/author/tiontec.jpg" alt="" width="44" height="44" draggable="false" fetchpriority="high"><span>作者：<strong>雾峥奕</strong></span></p>
     <p id="status">正在加载校园场景…</p>
     <div class="line"></div>

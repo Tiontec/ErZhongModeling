@@ -1,3 +1,5 @@
+import {campusLife} from './life.js'
+import {afterSchool} from './afterSchool.js'
 import * as T from 'three'
 import {buildArchitecture} from './architecture.js'
 import {environment,ground,canvasMap} from './terrain.js'
@@ -28,7 +30,7 @@ async function boot(){
   scene.add(sun,sun.target,hemi)
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=limited?T.PCFShadowMap:T.PCFSoftShadowMap
   const maps=await environment(scene)
-  const skyDome=new T.Mesh(new T.SphereGeometry(1380,64,32),new T.ShaderMaterial({uniforms:{panorama:{value:maps.sky}},side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 sight;void main(){sight=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 sight;uniform sampler2D panorama; void main(){vec3 d=normalize(sight);vec2 st=vec2(atan(d.z,d.x)*0.159155+.5,asin(clamp(d.y,-1.,1.))*.31831+.5);vec3 sky=texture2D(panorama,st).rgb*1.25;gl_FragColor=vec4(mix(vec3(.59,.738,.88),sky,smoothstep(-.025,.215,d.y)),1.);
+  const skyDome=new T.Mesh(new T.SphereGeometry(1380,64,32),new T.ShaderMaterial({uniforms:{tint:{value:new T.Color(0xffffff)},panorama:{value:maps.sky}},side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 sight;void main(){sight=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 sight;uniform vec3 tint;uniform sampler2D panorama; void main(){vec3 d=normalize(sight);vec2 st=vec2(atan(d.z,d.x)*0.159155+.5,asin(clamp(d.y,-1.,1.))*.31831+.5);vec3 sky=texture2D(panorama,st).rgb*1.25;gl_FragColor=vec4(mix(vec3(.59,.738,.88),sky,smoothstep(-.025,.215,d.y))*tint,1.);
  #include <colorspace_fragment>
 }`}))
   scene.background=new T.Color(0xc9e0f3);skyDome.name='晴空';skyDome.rotation.y=-2.96;skyDome.renderOrder=-100;scene.add(skyDome)
@@ -75,7 +77,9 @@ async function boot(){
   let first=false,flying=false,onFoot,elapsed=0,buffer=0,then=0,boom=4.25,targetY=1.51
   const drone=new V(),droneVel=new V()
   const input=controls(canvas,action),s=input.state
-  const map=initMap(go)
+  const play=afterSchool(scene,walker,n=>life.reward(n))
+  const life=await campusLife({scene,sun,hemi,sky:skyDome,game,play,state:s,go,panel,testing})
+  const map=initMap(go,()=>play.point||life.goal)
   const q=$('quality')
   q.value=soft&&!testing?'low':limited?'mid':'high'
   function resize(){
@@ -96,10 +100,14 @@ async function boot(){
   function panel(name){
     const close=name==='close'||!$(name).hidden
     $('over').hidden=close;$('manual').hidden=close||name!=='manual';$('atlas').hidden=close||name!=='atlas'
+    $('missions').hidden=close||name!=='missions'
+    $('story').hidden=close||name!=='story'
+    play.stop()
     input.clear();document.exitPointerLock?.()
     map(flying?drone:game.pos,s.yaw,true)
   }
   function go(i){
+    play.cancel()
     const [name,x,z,yaw,pitch]=stops[i]
     flying=false;droneVel.setScalar(0);input.mode(false)
     s.yaw=yaw;s.pitch=pitch;s.zoom=4.25
@@ -110,13 +118,23 @@ async function boot(){
     if(elapsed>0)toast(name)
   }
   function action(name){
+    if(name==='life')return $('story').hidden?life.open():panel('close')
+    if(name==='talk'&&$('over').hidden&&!flying)return life.talk()
+    if(name==='jobs'){play.menu();return panel('missions')}
+    if(!$('missions').hidden && ['delivery','race','cancelJob'].includes(name)){
+      panel('close')
+      if(name==='cancelJob')play.cancel()
+      else play.start(name==='delivery'?0:1)
+      return
+    }
     if(name==='isFlying')return flying
     if(name==='map'||name==='help'||name==='close')return panel(name==='map'?'atlas':name==='help'?'manual':'close')
     if(name==='reset')return go(0)
     if(!$('over').hidden)return
+    if(name==='board'&&!flying)play.toggle()
     if(name==='walk'||name==='air'){
       if(name==='walk'&&!flying)return
-      flying=!flying
+      play.stop();flying=!flying
       if(flying){
         onFoot={yaw:s.yaw,pitch:s.pitch}
         drone.copy(game.pos);drone.y=Math.max(42,game.pos.y+33)
@@ -169,19 +187,27 @@ async function boot(){
   }
   function update(dt){
     elapsed+=dt
-    const [mx,my,mz]=input.poll(dt)
+    let [mx,my,mz]=input.poll(dt)
+    if(!flying&&!play.riding&&life.boost){mx*=1.25;mz*=1.25}
+    if(!flying)[mx,mz]=play.drive(mx,mz,dt)
     buffer+=dt
     while(buffer>=timestep){
       game.step(flying?0:mx,flying?0:mz,!flying&&s.jump)
       s.jump=false;buffer-=timestep
     }
-    if(!flying&&Math.hypot(mx,mz)>.2){
+    if(first&&!flying)walker.root.rotation.y=s.yaw
+    else if(!flying&&Math.hypot(mx,mz)>.2){
       const a=Math.atan2(-mx,-mz)-walker.root.rotation.y
       walker.root.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-dt*14))
     }
-    walker.root.position.copy(game.pos);walker.update(dt,game.speed,game.grounded,game.velocity.y)
+    const lift=play.riding ? .12 : 0
+    walker.root.position.copy(game.pos);walker.root.position.y+=lift
+    walker.update(dt,play.riding?0:game.speed,game.grounded,game.velocity.y)
+    walker.firstPerson(first&&!flying)
+    life.tick(dt,flying)
+    play.tick(game.pos,s.yaw,dt,flying,game.speed)
     shade.position.copy(game.pos);shade.position.y+=.022;shade.visible=game.grounded
-    audio.update(dt,!flying&&game.grounded?game.speed:0)
+    audio.update(dt,!play.riding&&!flying&&game.grounded?game.speed:0)
     camera.rotation.set(s.pitch,s.yaw,0,'YXZ')
     camera.fov=flying?s.fov:(first?73:innerWidth<innerHeight?69:60)
     camera.updateProjectionMatrix()
@@ -193,14 +219,18 @@ async function boot(){
       camera.position.copy(drone);walker.root.visible=true
       $('telemetry').querySelector('span').textContent=drone.y.toFixed(1)+' m  ·  '+droneVel.length().toFixed(1)+' m/s'
     }else{
-      targetY=T.MathUtils.lerp(targetY,game.pos.y+(first?1.616:1.486),game.grounded?1-Math.exp(-dt*19):1)
+      targetY=T.MathUtils.lerp(targetY,game.pos.y+lift+(first?1.616:1.486),game.grounded?1-Math.exp(-dt*19):1)
       const pivot=new V(game.pos.x,targetY,game.pos.z)
       const dir=camera.getWorldDirection(new V()).negate()
       let desired=first?0:game.clearance(pivot,dir,s.zoom)
       if(dir.y<0)desired=Math.min(desired,Math.max(0,(targetY-.22)/-dir.y))
       boom=Math.min(desired,boom+dt*6)
       camera.position.copy(pivot).addScaledVector(dir,boom)
-      walker.root.visible=boom>.73
+      if(first){
+        camera.position.x-=Math.sin(s.yaw)*.24
+        camera.position.z-=Math.cos(s.yaw)*.24
+      }
+      walker.root.visible=first||boom>.73
     }
     skyDome.position.copy(camera.position);animateFriends(elapsed,dt);illuminate();green.update(elapsed,camera,q.value,flying)
     map(flying?drone:game.pos,s.yaw)
@@ -216,11 +246,12 @@ async function boot(){
   }
   $('status').textContent='正在生成竹影与光照…'
   go(0)
+  life.restore();walker.root.rotation.y=s.yaw
   update(timestep*2);if(!testing||!location.search.includes("skip"))renderer.render(scene,camera)
   $('loading').hidden=true
   setTimeout(()=>{$('touchHint').style.opacity=0},6500)
   if(import.meta.env.DEV){
-    window.demo={scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);renderer.render(scene,camera)}}
+    window.demo={life,play,scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);renderer.render(scene,camera)}}
     if(testing)return
   }
   requestAnimationFrame(frame)

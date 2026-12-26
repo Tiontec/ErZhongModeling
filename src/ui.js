@@ -26,7 +26,7 @@ export function toast(text){
   clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=text
   timer=setTimeout(()=>$('toast').hidden=true,2100)
 }
-export function initMap(go){
+export function initMap(go,goal){
   const map=document.createElement('canvas')
   map.width=1060;map.height=960
   const c=map.getContext('2d')
@@ -83,6 +83,15 @@ export function initMap(go){
     else if(best>81)name='高州二中'
     $('where').textContent=name
     m.fillStyle='#cee1bc';m.fillRect(0,0,264,264);m.drawImage(map,2*(260+x)-132,2*(z+52)-132,264,264,0,0,264,264)
+    const point=goal()
+    function flag(ctx,x,y,r){
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)
+      ctx.fillStyle='#e2ff55';ctx.fill();ctx.strokeStyle='#163634';ctx.lineWidth=3;ctx.stroke()
+    }
+    if(point){
+      const dx=point[0]-x,dz=point[1]-z,k=Math.min(2,110/Math.hypot(dx,dz))
+      flag(m,132+dx*k,132+dz*k,12)
+    }
     arrow(m,132,132,yaw,1.44)
     if(!$('atlas').hidden){
       ctx.drawImage(map,0,0);ctx.save();ctx.scale(2,2);ctx.translate(260,52)
@@ -94,6 +103,7 @@ export function initMap(go){
       for(const [n,u,v] of [['教学区',-137,-30],['综合楼',0,76],['宿舍区',123,264],['饭堂',218,185],['田径场',-98,322],['篮球场',10,184],['德洋楼',-102,122],['桃李园',-9,301],['正门',5,2]]){
         ctx.strokeStyle='#f7ffed';ctx.lineWidth=2.4;ctx.strokeText(n,u,v);ctx.fillStyle='#18443b';ctx.fillText(n,u,v)
       }
+      if(point)flag(ctx,point[0],point[1],8)
       arrow(ctx,x,z,yaw);ctx.restore()
     }
   }

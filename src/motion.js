@@ -26,6 +26,7 @@ export async function physics(scene,boxes) {
   }
   world.createCollider(new R.ColliderDesc(new R.HalfSpace({x:0,y:1,z:0})).setFriction(.82))
   boxes.forEach(arg=>staticBox(...arg))
+  staticBox(174.32,176,.74,2.14,1)
   // Playable region, leaving enough room for a view back from the main road.
   ;[[0,-32,650,.2],[-230,120,.2,460],[249,200,.2,520],[0,413,600,.2],
     [54,350,.3,158],[150,273,192,.3],[42,37,.2,104],[-32,363,.22,100]].forEach(p=>staticBox(...p,4))

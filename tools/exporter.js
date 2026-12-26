@@ -43,6 +43,7 @@ export async function exportScene(kind){
     const matrix=new T.Matrix4(),col=new T.Color()
     scene.updateMatrixWorld(true)
     scene.traverseVisible(o=>{
+      if(o.parent?.name==='校园生活')return
       if(!o.isMesh||o.isSkinnedMesh||['晴空','树荫','脚下阴影'].includes(o.name)||o.parent===scene&&o.name===''||o.parent.geometry)return
       let g=o.geometry
       let m=materials(o.material)

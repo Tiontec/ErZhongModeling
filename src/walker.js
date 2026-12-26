@@ -406,5 +406,20 @@ export async function createWalker({variation=0,backpack=true,low=false,phase=0}
     }
   }
   update(0)
-  return {root,update}
+  // Use the same animated skeleton but omit the head and collar near the lens.
+  const full=model.geometry
+  let lower
+  function firstPerson(enabled){
+    if(enabled&&!lower){
+      lower=new T.BufferGeometry()
+      for(const [name,attr] of Object.entries(full.attributes))lower.setAttribute(name,attr)
+      const triangles=[],idx=full.index.array,y=i=>full.attributes.position.getY(idx[i])
+      for(let i=0;i<idx.length;i+=3){
+        if(Math.max(y(i),y(i+1),y(i+2))<1.32)triangles.push(idx[i],idx[i+1],idx[i+2])
+      }
+      lower.setIndex(triangles)
+    }
+    model.geometry=enabled?lower:full
+  }
+  return {root,update,firstPerson}
 }
