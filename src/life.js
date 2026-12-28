@@ -82,6 +82,7 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
     atmosphere.haze.value.copy(scene.fog.color)
     atmosphere.tint.value.setRGB(.06+.94*day,.115+.885*day,.25+.75*day).lerp(lamp,.52*sunset)
   }
+  let lastMinute=-1,lastMoney,lastBoost
   function tick(dt,flying){
     air=flying
     data.time+=dt*2
@@ -102,6 +103,9 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
       if(d<9)actor.root.rotation.y=Math.atan2(dx,dz)
       if(!air&&d<5.6&&game.pos.y<2.2)near=i
     }
+    const minute=Math.floor(data.time),boost=Math.ceil(data.boost)
+    if(minute===lastMinute&&data.money===lastMoney&&boost===lastBoost)return
+    lastMinute=minute;lastMoney=data.money;lastBoost=boost
     const time=pad(data.time/60)+':'+pad(data.time%60)
     const schedule=schedules.filter(([start])=>start<=data.time).at(-1)[1]
     const txt=time+' '+schedule+'　¥'+data.money+(data.boost>0?' ⚡'+Math.ceil(data.boost):'')

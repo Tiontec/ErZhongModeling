@@ -1,6 +1,7 @@
+import {schoolEmblem} from './emblem.js'
 import {ramp} from './garage.js'
 import {west,westPaving,westLevel} from './grades.js'
-import {courtSteps} from './locations.js'
+import {courtSteps,shuren} from './locations.js'
 import * as T from 'three'
 const urls=import.meta.glob('./assets/*.jpg',{eager:true,query:'?url',import:'default'})
 export function canvasMap(width,height,paint) {
@@ -179,6 +180,8 @@ export function ground(scene,maps,boxes){
   plane(-111,21.75,53,2.5,'stone',3,.74)
   plane(183,186,18,121,'sidewalk',1)
   plane(-100,81,88,51,'forecourt',1)
+  plane(...shuren.paving,'forecourt',1,1.06)
+  plane(-106.5,62.85,10,5.7,'inset',6)
   plane(-61,32,32,9,'sidewalk',1)
   plane(-55,36,18,6,'sidewalk',1)
   plane(8,182,83,151,'court',1)
@@ -266,6 +269,16 @@ export function ground(scene,maps,boxes){
       m.bumpScale=b.key==='sidewalk'||b.key==='inset'?.024:.016
     }
     m.onBeforeCompile=s=>{
+      // Paving uses the exact same texture and transform for diffuse and
+      // height. Reuse the centre sample, retaining both derivative samples.
+      if(m.bumpMap===m.map){
+        const bump=T.ShaderChunk.bumpmap_pars_fragment
+          .replace('dHdxy_fwd()', 'dHdxy_fwd(float heightSample)')
+          .replace('texture2D( bumpMap, vBumpMapUv ).x','heightSample')
+        const normals=T.ShaderChunk.normal_fragment_maps.replace('dHdxy_fwd()', 'dHdxy_fwd(sampledDiffuseColor.r)')
+        s.fragmentShader=s.fragmentShader.replace('#include <bumpmap_pars_fragment>',bump)
+          .replace('#include <normal_fragment_maps>',normals)
+      }
       s.uniforms.contactMap={value:shade}
       s.vertexShader='varying vec2 contact;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncontact=vec2(.5)+vec2(position.x,175.-position.z)*(3.5/2048.);')
       s.fragmentShader='varying vec2 contact; uniform sampler2D contactMap;\n'+s.fragmentShader.replace('#include <color_fragment>',`
@@ -291,16 +304,19 @@ function paintCourts(decal,plane){
     c.scale(W/18,H/30);c.lineWidth=.072;c.strokeStyle='#fffce8'
     c.strokeRect(1.5,1,15,28)
     function arc(x,y,r,a=0,b=Math.PI*2){c.beginPath();c.arc(x,y,r,a,b);c.stroke()}
-    arc(9,15,1.8);c.fillStyle='#214fa2cc'
+    // 360.2, 04:30–04:51. Orange keys and a crest on the blue floor.
+    c.fillStyle='#f66c47'
     for(let i=0;i<2;i++){
-      c.strokeRect(6.55,1,4.9,5.8);c.fillRect(6.55,1,4.9,5.8)
+      c.fillRect(6.55,1,4.9,5.8);c.strokeRect(6.55,1,4.9,5.8)
       arc(9,6.8,1.8);arc(9,2.575,6.75,-.233,Math.PI+.233)
       c.beginPath();c.moveTo(1.5,15);c.lineTo(16.5,15);c.stroke()
       c.translate(18,30);c.rotate(Math.PI)
     }
+    arc(9,15,1.8)
+    c.translate(9-1.77,15-1.77);c.scale(3.54/160,3.54/160)
+    schoolEmblem(c)
   })
   for(const [x,z] of hoops){
-    plane(x,z,15.2,28.2,x<0&&z>=200?'green':'run',3,.92)
     decal(x,z,18,30,courtLines)
   }
   // One decal draws all eighteen courts. Their blue surround is shared.
@@ -324,6 +340,14 @@ function paintCourts(decal,plane){
     c.translate(W/2,H/2);c.scale(W/88,H/176)
     c.strokeStyle='#fff9e8';c.lineWidth=.085
     function loop(R){c.beginPath();c.arc(0,-half,R,Math.PI,2*Math.PI);c.arc(0,half,R,0,Math.PI);c.closePath()}
+    // 360.2, 02:29. Grating alongside the track, in the same decal.
+    for(const s of [-1,1]){
+      const edge=s*(r+.75)-.2
+      c.fillStyle='#43494a';c.fillRect(edge,-half,.40,half*2)
+      c.fillStyle='#d0c6b9'
+      for(let i=0;i<half*16;i++)c.fillRect(edge,-half+i/8,.40,i%8?.057:.09)
+      for(const dx of [0,.18,.36])c.fillRect(edge+dx,-half,.04,half*2)
+    }
     loop(r+.5);c.fillStyle='#c44b2b';c.fill()
     loop(r-8*1.19-.2);c.fillStyle='#549044';c.fill()
     for(let n=0;n<8;n++){c.fillStyle=n%2?'#41853f':'#478c44';c.fillRect(-28,-46+n*11.5,56,11.5)}

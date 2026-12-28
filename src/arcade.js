@@ -1,6 +1,7 @@
 import {equipment} from './equipment.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import './arcade.css'
 
 export const weapons=[
@@ -75,11 +76,6 @@ export function createArcade({scene,camera,game,walker,friends,onShot,onPunch}){
     m.scale.set(r,h,d)
     return m
   }
-  function disc(parent,c,x,y,z,r,h){
-    const m=mesh(parent,c,geometry('tube',()=>new T.CylinderGeometry(1,1,1,24)),x,y,z)
-    m.scale.set(r,h,r)
-    return m
-  }
   function ring(parent,c,x,y,z,r,w){
     return mesh(parent,c,geometry('ring/'+r+'/'+w,()=>new T.TorusGeometry(r,w,7,44)),x,y,z)
   }
@@ -111,17 +107,54 @@ export function createArcade({scene,camera,game,walker,friends,onShot,onPunch}){
     if(i)starShape.lineTo(Math.sin(a)*r,Math.cos(a)*r)
     else starShape.moveTo(0,r)
   }
-  const star=new T.ShapeGeometry(starShape)
   const sparkGeo=new T.OctahedronGeometry(1)
-  const coin=group(root)
-  const coinBody=disc(coin,0xffb021,0,0,0,.148,.05)
-  coinBody.rotation.x=PI*.5
-  for(const s of [-1,1]){
-    ring(coin,'#fff28a',0,0,.025*s,.127,.012)
-    const face=mesh(coin,'#fff5ae',star,0,0,.027*s)
-    if(s<0)face.rotation.y=PI
+  // Two draws for all drops. Bake the original two rings and stars into
+  // one unlit, vertex-coloured trim; only the gold cylinder casts a shadow.
+  const capacity=72,trim=[]
+  function detail(g,color){
+    const colors=new Float32Array(g.attributes.position.count*3)
+    const tint=new T.Color(color)
+    for(let i=0;i<colors.length;i+=3)tint.toArray(colors,i)
+    g.setAttribute('color',new T.BufferAttribute(colors,3))
+    trim.push(g)
   }
-  coin.visible=false;gauntlet.visible=false
+  for(const s of [-1,1]){
+    detail(new T.TorusGeometry(.127,.012,7,44).translate(0,0,.025*s),'#fff28a')
+    detail(new T.ShapeGeometry(starShape).rotateY(s<0?PI:0).translate(0,0,.027*s),'#fff5ae')
+  }
+  const body=new T.InstancedMesh(new T.CylinderGeometry(.148,.148,.05,24).rotateX(PI*.5),solid(0xffb021),capacity)
+  const faces=new T.InstancedMesh(mergeGeometries(trim),new T.MeshBasicMaterial({vertexColors:true}),capacity)
+  faces.instanceMatrix=body.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  body.castShadow=body.receiveShadow=true
+  body.boundingSphere=new T.Sphere()
+  faces.boundingSphere=body.boundingSphere
+  body.visible=faces.visible=gauntlet.visible=false
+  root.add(body,faces)
+  // Visible coins form a prefix. Keep the others for the shadow pass so
+  // a coin just behind the camera can still cast a shadow into the view.
+  const view=new T.Frustum(),matrix=new T.Matrix4(),sphere=new T.Sphere(new V(),.152)
+  body.onBeforeShadow=()=>{body.count=drops.length}
+  body.onAfterShadow=()=>{body.count=faces.count}
+  function drawCoins(){
+    body.visible=drops.length>0
+    faces.visible=false
+    if(!body.visible)return
+    camera.updateMatrixWorld()
+    view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    body.boundingSphere.makeEmpty()
+    let front=0,back=drops.length
+    for(const o of drops){
+      sphere.center.copy(o.position)
+      body.boundingSphere.union(sphere)
+      const index=view.intersectsSphere(sphere)?front++:--back
+      body.setMatrixAt(index,matrix.makeRotationY(o.t*3.7+o.bias).setPosition(o.position))
+    }
+    body.count=faces.count=front
+    faces.visible=front>0
+    body.instanceMatrix.clearUpdateRanges()
+    body.instanceMatrix.addUpdateRange(0,drops.length*16)
+    body.instanceMatrix.needsUpdate=true
+  }
   function flash(message){
     notice=1.45
     ui.message.textContent=message
@@ -141,32 +174,30 @@ export function createArcade({scene,camera,game,walker,friends,onShot,onPunch}){
     const count=1+Math.floor(Math.random()*5)
     for(let i=0;i<count;i++){
       // Recycle overflow after many rounds; only a physical pickup awards coins.
-      if(drops.length>=72)root.remove(drops.shift().m)
-      const m=coin.clone()
+      if(drops.length>=capacity)drops.shift()
       const a=i*TAU/count+clock,r=.29+Math.random()*.49
       const end=pos.clone().add(new V(Math.sin(a)*r,.003,Math.cos(a)*r))
       const start=pos.clone().addScaledVector(up,.64)
-      m.position.copy(start);m.visible=true
-      root.add(m)
-      drops.push({m,start,end,t:0,bias:i*.78,armed:game.pos.distanceTo(end)>1.05})
+      drops.push({position:start.clone(),start,end,t:0,bias:i*.78,armed:game.pos.distanceTo(end)>1.05})
     }
     flash('落下 '+count+' 枚金币，走近拾取')
   }
   function collect(dt){
+    if(!drops.length)return
     let collected=0
     for(let i=drops.length-1;i>=0;i--){
       const o=drops[i];o.t+=dt
       const p=Math.min(1,o.t/.53)
-      o.m.rotation.y=o.t*3.7+o.bias
-      o.m.position.lerpVectors(o.start,o.end,p)
-      o.m.position.y+=4*p*(1-p)*.74+.228+.046*Math.sin(clock*3+o.bias)
+      o.position.lerpVectors(o.start,o.end,p)
+      o.position.y+=4*p*(1-p)*.74+.228+.046*Math.sin(clock*3+o.bias)
       const dist=game.pos.distanceTo(o.end)
       if(dist>1.05||game.speed>.3)o.armed=true
       if(!active||!o.armed||p<1||dist>.95)continue
       collected++
-      burst(o.m.position,'#fff66c',4,1.27)
-      root.remove(o.m);drops.splice(i,1)
+      burst(o.position,'#fff66c',4,1.27)
+      drops.splice(i,1)
     }
+    drawCoins()
     if(collected){
       coins+=collected
       ui.count.textContent=coins

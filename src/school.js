@@ -313,7 +313,7 @@ export function teachingShell({box,block,windowPane,banner,bridge,floorBadge}){
 export function parts(){
   const pos=[],uv=[],colors=[],ids=[],unit=new T.BoxGeometry()
   const v=new T.Vector3(),tint=new T.Color()
-  function box(x,y,z,w,h,d,color,rot=0){
+  function box(x,y,z,w,h,d,color,rot=0,buried=-1){
     const start=pos.length/3
     tint.setHex(color)
     const ca=Math.cos(rot),sa=Math.sin(rot)
@@ -324,7 +324,7 @@ export function parts(){
       colors.push(tint.r*light,tint.g*light,tint.b*light)
       uv.push(.01,.01)
     }
-    for(const index of unit.index.array)ids.push(index+start)
+    for(let i=0;i<36;i++)if((i/6|0)!==buried)ids.push(unit.index.array[i]+start)
   }
   function art(vertices,texture){
     const i=pos.length/3
@@ -386,9 +386,10 @@ function panel(){
   const {box,finish}=parts()
   box(0,1.22,0,.808,2.39,.057,0x91462f)
   for(const side of [-1,1]){
-    const z=side*.035
-    for(let i=0;i<5;i++)box((i-2)*.146,1.216,z,.137,2.24,.017,i%2?0x993f2c:0x933a28)
-    for(const h of [.16,.896,2.3])box(0,h,z,.793,.104,.031,0x85412c)
+    // The inner face of each raised panel is inside the solid door core.
+    const z=side*.035,back=side>0?5:4
+    for(let i=0;i<5;i++)box((i-2)*.146,1.216,z,.137,2.24,.017,i%2?0x993f2c:0x933a28,0,back)
+    for(const h of [.16,.896,2.3])box(0,h,z,.793,.104,.031,0x85412c,0,back)
     box(.317,1.101,z*1.5,.091,.242,.064,0xbbc1b9)
     box(.248,1.117,z*3,.199,.035,.044,0xd1d3c3)
   }

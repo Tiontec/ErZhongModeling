@@ -99,7 +99,7 @@ async function boot(){
   }
   const shade=footprint()
   const friends=[]
-  for(const [x,z,dx,dz] of [[-40.5,19,0,67],[-41.3,20,0,67],[-100,51.3,65,0],[-117,53,66,0],[-5,22,0,30],[2,54,0,-30],[-132,87,48,0],[55,129,0,101],[56,128,0,101],[-132,284,0,80],[-130.5,287,0,78],[-40,36,0,42],[-154,9.3,40,0],[-197,5,37,0],[182,217,0,-62],[182,142,0,64],[53.8,249,0,-76],[23,99,54,0]]){
+  for(const [x,z,dx,dz] of [[-40.5,19,0,67],[-41.3,20,0,67],[-100,51.3,65,0],[-117,53,66,0],[-5,22,0,30],[2,54,0,-30],[-132,87,48,0],[55,129,0,101],[56,128,0,101],[-132,284,0,80],[-130.5,287,0,78],[-73,116,21,0],[-154,9.3,40,0],[-197,5,37,0],[182,217,0,-62],[182,142,0,64],[53.8,249,0,-76],[23,99,54,0]]){
     const i=friends.length
     const f=await createWalker({low:true,backpack:i%3===1,variation:classmates[i].variation,style:i,phase:i*.17})
     scene.add(f.root);f.root.name=classmates[i].name;f.root.scale.setScalar(.923+.016*(i%5))
@@ -374,18 +374,23 @@ async function boot(){
     }
   }
   let lastShadowTime=-1
-  const lastLight=new V()
+  const lastLight=new V(),focus=new V(),heading=new V()
+  const pivot=new V(),dir=new V(),right=new V(),goal=new V(),sweep=new V()
   function illuminate(){
     const size=flying?clamp(camera.position.y*1.67,72,285):47
-    const focus=flying?camera.position.clone().addScaledVector(new V(-Math.sin(s.yaw),0,-Math.cos(s.yaw)),Math.min(190,Math.max(0,Math.tan(1.57+s.pitch))*camera.position.y*.68)):game.pos.clone()
-    if(flying&&s.pitch>-.07)focus.copy(camera.position)
+    focus.copy(flying?camera.position:game.pos)
+    if(flying&&s.pitch<=-.07)focus.addScaledVector(heading.set(-Math.sin(s.yaw),0,-Math.cos(s.yaw)),
+      Math.min(190,Math.max(0,Math.tan(1.57+s.pitch))*camera.position.y*.68))
     focus.y=flying?9:game.pos.y+4
     const snap=2*size/sun.shadow.mapSize.x
     for(const k of ['x','z'])focus[k]=Math.round(focus[k]/snap)*snap
     sun.target.position.copy(focus)
     sun.position.copy(skyDome.material.uniforms.sunDir.value).multiplyScalar(255).add(focus)
     const sh=sun.shadow.camera
-    Object.assign(sh,{left:-size,right:size,top:size,bottom:-size});sh.updateProjectionMatrix()
+    if(sh.right!==size){
+      sh.left=sh.bottom=-size;sh.right=sh.top=size
+      sh.updateProjectionMatrix()
+    }
     sun.shadow.normalBias=flying ? .105 : q.value==='high' ? .026 : .045
     scene.fog.density=flying?.00142:.00212
     range.update(flying)
@@ -441,24 +446,24 @@ async function boot(){
     shade.position.copy(game.pos);shade.position.y+=.022;shade.visible=game.grounded
     audio.update(dt,!play.riding&&!car.active&&!flying&&game.grounded?game.speed:0,car.active?car.speed:0)
     camera.rotation.set(s.pitch,s.yaw,0,'YXZ')
-    camera.fov=car.active?60+Math.abs(car.speed)*.24:flying?s.fov:(first?73:viewport.width<viewport.height?69:60)
-    camera.updateProjectionMatrix()
+    const fov=car.active?60+Math.abs(car.speed)*.24:flying?s.fov:(first?73:viewport.width<viewport.height?69:60)
+    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
     if(car.active){
       car.follow(camera,dt);walker.root.visible=shade.visible=false
     }else if(flying){
-      droneVel.lerp(new V(mx,my,mz),1-Math.exp(-dt*13))
-      const goal=droneVel.clone().multiplyScalar(dt)
+      droneVel.lerp(goal.set(mx,my,mz),1-Math.exp(-dt*13))
+      goal.copy(droneVel).multiplyScalar(dt)
       // Axis-separated sweep lets the aircraft slide along a facade.
-      for(const k of ['x','z','y'])game.fly(drone,new V().setComponent('xyz'.indexOf(k),goal[k]))
+      for(const k of ['x','z','y'])game.fly(drone,sweep.setScalar(0).setComponent('xyz'.indexOf(k),goal[k]))
       camera.position.copy(drone);walker.root.visible=true
       const meter=$('telemetry').querySelector('span'),reading=drone.y.toFixed(1)+' m  ·  '+droneVel.length().toFixed(1)+' m/s'
       if(meter.textContent!==reading)meter.textContent=reading
     }else{
       targetY=T.MathUtils.lerp(targetY,game.pos.y+lift+(first?1.616:1.486),game.grounded?1-Math.exp(-dt*19):1)
-      const pivot=new V(game.pos.x,targetY,game.pos.z)
-      const dir=camera.getWorldDirection(new V()).negate()
+      pivot.set(game.pos.x,targetY,game.pos.z)
+      camera.getWorldDirection(dir).negate()
       if(equipped&&!first){
-        const right=new V(Math.cos(s.yaw),0,-Math.sin(s.yaw))
+        right.set(Math.cos(s.yaw),0,-Math.sin(s.yaw))
         pivot.addScaledVector(right,game.clearance(pivot,right,.56))
       }
       let desired=first?0:game.clearance(pivot,dir,s.zoom)

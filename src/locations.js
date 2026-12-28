@@ -7,3 +7,13 @@ export const bambooPatches=[[-63.2,34.75,.4,-.9165],[-66.7,35.1,0,-1],[-62,25.5,
 // The other three numbers are provisional pending photos of their signs.
 export const residences=[[90,139.5,3],[148,139.5,1],[90,226.5,2],[148,226.5,4]]
 export const courtSteps={x:-12,z:104.4,width:11.8,run:3.4,landing:1.45,height:1.7}
+
+// 3.mov 04:19–04:53, photos 472–473. Looking at 孔子像 from the
+// teaching area, this is to the left (+X) of the hall. Extents inferred.
+export const shuren={
+  stop:[-43.32,108.85,1.46,.083],
+  paving:[-62.7,115,26.6,38],
+  steps:{x:-100,front:65.7,width:13.6,rise:.13,run:.42,count:5},
+  beds:[[-67.8,124.3,2.56,10.6],[-56.4,125.4,2.12,8.3],[-68.7,97.3,2.54,9.6],[-82.8,82.9,2.33,10.8]],
+  ramp:{head:-75.5,foot:-48,front:105.98,back:110.52,rise:1.76}
+}

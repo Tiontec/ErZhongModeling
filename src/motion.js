@@ -4,21 +4,21 @@ const V=T.Vector3
 const clamp=T.MathUtils.clamp
 import {roofHeight,galleryEdge} from './school.js'
 import {west} from './grades.js'
-import {spawn,courtSteps} from './locations.js'
+import {spawn,courtSteps,shuren} from './locations.js'
 export {spawn}
 export const stops=[
   ['竹影小径',spawn.x,spawn.z,spawn.yaw,spawn.pitch],
   ['学校正门',1,-25,Math.PI,.13],
   ['永盛楼',0,30,Math.PI,.235],
   ['教学区中庭',-145,12,1.57,.155],
-  ['常青文化广场',-101,68,3.11,.155],
+  ['常青文化广场',-102.35,62,3.11,.155],
   ['篮球场',9,121,-2.9,.025],
   ['田径运动场',-132.5,350,0,-.065],
   ['宿舍区',123,173,.96,.13],
   ['饭堂',182,183.8,-1.69,.32],
   ['西门',-200,50.1,1.68,.045],
   ['教学楼⑤水池',-188.8,12,-Math.PI/2,-.035],
-  ['树人广场',-39,45,Math.PI,.025],
+  ['树人广场',...shuren.stop],
   ['⑥号楼五层',-182.7,galleryEdge-8.41,Math.PI+.30,-.78,15.04],
   ['教学楼②庭院',-122,7,-2.12,.22],
   ['清心路',183,247,-.32,.08],
@@ -51,15 +51,15 @@ export async function physics(scene,boxes) {
   await R.init()
   const world=new R.World({x:0,y:-9.81,z:0})
   world.timestep=timestep
-  let dirty=true
-  function invalidate(){dirty=true}
+  let dirty=true,fixedVersion=0
+  function invalidate(){dirty=true;fixedVersion++}
   const staticBox=(x,z,w,d,h,bottom=0)=>{
     invalidate()
     return world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,bottom+h/2,z).setFriction(.82))
   }
   if(!scene.userData.apron)world.createCollider(new R.ColliderDesc(new R.HalfSpace({x:0,y:1,z:0})).setFriction(.82))
   boxes.forEach(arg=>staticBox(...arg))
-  for(const road of [scene.userData.westRoad,scene.userData.bank,scene.userData.ramp,scene.userData.apron,scene.userData.eastStairs]){
+  for(const road of [scene.userData.plazaApron,scene.userData.hallRamp,scene.userData.westRoad,scene.userData.bank,scene.userData.ramp,scene.userData.apron,scene.userData.eastStairs]){
     if(!road)continue
     const desc=R.ColliderDesc.trimesh(new Float32Array(road.vertices),new Uint32Array(road.indices),R.TriMeshFlags.FIX_INTERNAL_EDGES)
     world.createCollider(desc.setFriction(.82))
@@ -108,6 +108,7 @@ export async function physics(scene,boxes) {
   function read(){
     pos.copy(player.translation());pos.y-=.866
   }
+  const movement=new V(),next=new V()
   function step(dx,dz,jump=false){
     if(!jump&&!dx&&!dz&&jumpTime<=0&&grounded&&velocity.x===0&&velocity.z===0&&!active())return
     if(jump)jumpTime=.15
@@ -118,13 +119,13 @@ export async function physics(scene,boxes) {
     if(jumpTime>0&&grounded){velocity.y=4.57;grounded=false;jumpTime=0}
     jumpTime-=timestep
     velocity.y=Math.max(-30,velocity.y-9.81*timestep)
-    const v=velocity.clone().multiplyScalar(timestep)
+    const v=movement.copy(velocity).multiplyScalar(timestep)
     motor.computeColliderMovement(capsule,v)
     grounded=motor.computedGrounded()
     const d=motor.computedMovement()
     if(grounded&&velocity.y<0)velocity.y=-.4
     if(d.y<v.y-.001&&velocity.y>0)velocity.y=0
-    const next=new V().copy(player.translation()).add(d)
+    next.copy(player.translation()).add(d)
     player.setNextKinematicTranslation(next)
     if(active()||balls.some(([,m])=>m.position.distanceToSquared(next)<2)){
       integrate()
@@ -137,20 +138,33 @@ export async function physics(scene,boxes) {
     if(pos.y< -4)teleport(spawn.x,spawn.z)
   }
   // Center and four near-plane rays pull the boom clear of walls and stair rails.
+  const probes=[[0,0],[-.12,.09],[.12,.09],[.12,-.09],[-.12,-.09]]
+  const right=new V(),probe=new R.Ray(new V(),new V())
+  const previous={origin:new V(),dir:new V(),version:-1}
   function clearance(start,dir,length){
-    const right=new V(dir.z,0,-dir.x).normalize()
-    for(const [side,up] of [[0,0],[-.12,.09],[.12,.09],[.12,-.09],[-.12,-.09]]){
-      const o=start.clone().addScaledVector(right,side);o.y+=up
-      const hit=world.castRay(new R.Ray(o,dir),length,true,R.QueryFilterFlags.ONLY_FIXED,undefined,capsule)
+    // These five queries see only fixed colliders. Cache an exact repeat
+    // until a door, parking space, camera position or direction changes.
+    if(previous.version===fixedVersion&&previous.max===length&&
+      previous.origin.equals(start)&&previous.dir.equals(dir))return previous.result
+    previous.origin.copy(start);previous.dir.copy(dir)
+    previous.version=fixedVersion;previous.max=length
+    right.set(dir.z,0,-dir.x).normalize()
+    probe.dir.copy(dir)
+    for(const [side,up] of probes){
+      probe.origin.copy(start).addScaledVector(right,side);probe.origin.y+=up
+      const hit=world.castRay(probe,length,true,R.QueryFilterFlags.ONLY_FIXED,undefined,capsule)
       if(hit)length=Math.max(.06,hit.timeOfImpact-.14)
     }
+    previous.result=length
     return length
   }
+  const flightRay=new R.Ray(new V(),new V())
   function fly(origin,delta){
     const distance=delta.length()
     if(distance>.0001){
-      const dir=delta.clone().normalize()
-      const hit=world.castRay(new R.Ray(origin,dir),distance+.42,true,R.QueryFilterFlags.ONLY_FIXED)
+      flightRay.origin.copy(origin)
+      const dir=flightRay.dir.copy(delta).normalize()
+      const hit=world.castRay(flightRay,distance+.42,true,R.QueryFilterFlags.ONLY_FIXED)
       origin.addScaledVector(dir,hit?clamp(hit.timeOfImpact-.42,0,distance):distance)
     }
     origin.x=clamp(origin.x,-312,310);origin.y=clamp(origin.y,1.8,210);origin.z=clamp(origin.z,-116,475)

@@ -47,6 +47,17 @@ try{
       assert(game.grounded&&Math.abs(game.pos.y-floor-.011)<.006,'ground '+i+' '+game.pos.y)
       assert(!boxes.some(([x,z,w,d,h,b])=>b<floor+1.75&&b+h>floor+.03&&h>.04&&Math.abs(game.pos.x-x)<w/2+.215&&Math.abs(game.pos.z-z)<d/2+.215),'blocked spawn '+i)
     }
+    // The previous building footprint is now completely traversable.
+    game.teleport(-46.7,116);tick(8)
+    for(let i=0;i<343;i++)game.step(-4.7,0)
+    assert(game.pos.x< -73&&game.pos.y<.05,'open plaza '+game.pos.toArray())
+    game.teleport(-46.7,108.25);tick(8)
+    for(let i=0;i<425;i++)game.step(-4.7,0)
+    assert(game.pos.x< -78&&Math.abs(game.pos.y-1.77)<.03,'hall ramp '+game.pos.toArray())
+    go(4);tick(8)
+    let landing=0
+    for(let i=0;i<246;i++){game.step(0,4.7);landing=Math.max(landing,game.pos.y)}
+    assert(Math.abs(landing-.66)<.035&&game.pos.y<.04&&game.pos.z>79,'forecourt stairs '+game.pos.toArray())
     // Follow the routes in the December walking footage, including the
     // two flights and the transition off the raised playing-field stage.
     go(20);tick(8)

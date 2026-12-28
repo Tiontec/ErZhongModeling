@@ -99,7 +99,7 @@ export function facadeStreams(scene,mask){
     active.boundingSphere=source.boundingSphere.clone()
     active.boundingBox=source.boundingBox.clone()
     const extent=source.boundingBox.clone().applyMatrix4(mesh.matrixWorld)
-    let visibleCount=0,shadowCount=0
+    let visibleCount=0,shadowCount=0,lastView=-1
     mesh.onBeforeShadow=()=>active.setDrawRange(n,shadowCount)
     mesh.onAfterShadow=()=>active.setDrawRange(0,visibleCount)
     function select(which,start){
@@ -114,17 +114,21 @@ export function facadeStreams(scene,mask){
       return length
     }
     batches.push({
-      draw(view,eye,light,drift){
+      draw(view,eye,light,drift,revision){
         if(!mesh.visible)return
         const receive=view.intersectsBox(extent)&&!mask.hides(extent)
         const cast=!!light&&mesh.castShadow&&light.intersectsBox(extent)
         if(!receive&&!cast){mesh.visible=false;this.skipped=true;return}
+        const recheck=revision!==lastView
+        lastView=revision
         let cameraChanged=false,sunChanged=false
         for(const cell of clusters){
           const {bounds,key,sign}=cell
-          const main=receive&&(!sign||(sign>0?eye[key]>=bounds.min[key]-.001:eye[key]<=bounds.max[key]+.001))&&
-            view.intersectsBox(bounds)&&!mask.hides(bounds)
-          if(main!==cell.main){cell.main=main;cameraChanged=true}
+          if(recheck){
+            const main=receive&&(!sign||(sign>0?eye[key]>=bounds.min[key]-.001:eye[key]<=bounds.max[key]+.001))&&
+              view.intersectsBox(bounds)&&!mask.hides(bounds)
+            if(main!==cell.main){cell.main=main;cameraChanged=true}
+          }
           if(!cast)continue
           const shadow=(!sign||sign*drift[key]>=-.0001)&&light.intersectsBox(bounds)
           if(shadow!==cell.shadow){cell.shadow=shadow;sunChanged=true}
@@ -146,9 +150,9 @@ export function facadeStreams(scene,mask){
   }
   const drift=new T.Vector3()
   return {
-    draw(view,eye,light,sun){
+    draw(view,eye,light,sun,revision){
       drift.subVectors(sun.target.position,sun.position).normalize()
-      for(const batch of batches)batch.draw(view,eye,light,drift)
+      for(const batch of batches)batch.draw(view,eye,light,drift,revision)
     },
     restore(){for(const batch of batches)batch.restore()}
   }

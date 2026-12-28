@@ -33,6 +33,7 @@ export function createRenderRange(camera,renderer,anchor){
   select()
   return {
     update,
+    get full(){return !Number.isFinite(limit)},
     begin(){
       if(!Number.isFinite(limit)){fade.value.w=0;return}
       center.copy(anchor())

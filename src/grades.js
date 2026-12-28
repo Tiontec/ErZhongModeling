@@ -32,7 +32,7 @@ export function westPaving(group,maps,inset){
   for(let j=1;j<zs.length;j++)for(let i=1;i<xs.length;i++){
     const a=xs[i-1],b=xs[i],c=zs[j-1],d=zs[j]
     if(j===1&&(i===1||i===5))continue
-    const {p,uv,scale,tri}=sections[c===46.5?1:c>=59.8||c<44.1&&(i===1||i===5)?2:0]
+    const {p,uv,scale,tri}=sections[c===46.5?1:c>=59.8&&i>1||c<44.1&&(i===1||i===5)?2:0]
     const k=p.length/3,n=collision.vertices.length/3
     const pts=[[a,c],[a,d],[b,c],[b,d]]
     for(const [x,z] of pts){

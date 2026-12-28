@@ -145,7 +145,8 @@ cams=[camera('01｜正门',(.8,4.3,-29),(1,6.64,1),22),
       camera('31｜德洋楼锦鲤池',(-98.8,3.39,106.76),(-100.6,.92,103.3),18),
       camera('32｜林荫石阶',(34,1.63,70),(34,2.76,81),19),
       camera('33｜高三楼旁台阶',(-77.5,1.63,30.5),(-77.5,2.16,40),19),
-      camera('34｜综合楼门厅',(0,3.55,65.5),(0,3.87,75),19)]
+      camera('34｜综合楼门厅',(0,3.55,65.5),(0,3.87,75),19),
+      camera('35｜树人广场',(-43.32,2.2,108.85),(-80,4.3,104.7),19)]
 sc.camera=cams[1]
 for a in bpy.context.screen.areas:
     if a.type=='VIEW_3D':
@@ -187,7 +188,7 @@ for ob in list(sc.objects):
     elif name in {'赤木 AK','银钢左轮'}:group=10
     elif name.startswith('Model 3'):group=9
     elif name.startswith(('竹竿','竹叶','树冠','树干','绿篱')):group=4
-    elif name.startswith(('兴学西路 · ','清华路 · ')):group=2
+    elif name.startswith(('兴学西路 · ','清华路 · ','树人广场 · ')):group=2
     elif name.startswith('林间小道 · '):group=4 if '苏铁' in name else 5
     elif name in ground_names:
         group=3 if name in {'court','run','green','sky'} else 2
@@ -205,7 +206,7 @@ for ob in list(sc.objects):
     elif name in {'远山','校园景观'}:
         group=6
         if name=='校园景观':ob.name='校外住宅'
-    elif name.startswith(('正门','永盛楼','综合楼','教学楼','学生公寓','宿舍楼','实验楼','连廊','德洋楼','仁学园','饭堂')):
+    elif name.startswith(('正门','永盛楼','综合楼','教学楼','学生公寓','宿舍楼','实验楼','连廊','德洋楼','饭堂')):
         group=1
     else:group=5
     old=list(ob.users_collection)
@@ -233,8 +234,8 @@ groups[10].hide_viewport=True
 sc.frame_start=0
 sc.frame_end=72
 sc.frame_set(1)
-sc['模型说明']='竹影二中 2.7 · 教学楼六层，每层四间教室、两间办公室和两间卫生间，七楼为天台。四栋宿舍各六层，带围网和连廊。楼距、标高和室内尺寸根据实拍及简图估算。'
-sc['新增视角']='相机 19 至 23 对应⑥号楼外廊、课桌和卫生间。相机 24 至 27 对应林间小道、兴学东二路、羽毛球场和田径场榕树。相机 28 至 32 对应成功门、西门、地库、德洋楼锦鲤池和林荫石阶。相机 33、34 为高三楼旁台阶和综合楼门厅。'
+sc['模型说明']='竹影二中 2.7.1 · 教学楼六层，每层四间教室、两间办公室和两间卫生间，七楼为天台。四栋宿舍各六层，带围网和连廊。楼距、标高和室内尺寸根据实拍及简图估算。'
+sc['新增视角']='相机 19 至 23 对应⑥号楼外廊、课桌和卫生间。相机 24 至 27 对应林间小道、兴学东二路、羽毛球场和田径场榕树。相机 28 至 32 对应成功门、西门、地库、德洋楼锦鲤池和林荫石阶。相机 33、34 为高三楼旁台阶和综合楼门厅。相机 35 从清华路一侧看树人广场。'
 sc['坐标约定']='单位为米。正门为原点，Blender 的 +X 朝宿舍区，-Y 朝田径场，+Z 向上。'
 sc['人物动作']='选中校服骨架，在动作编辑器切换 Idle / Walk / Run / Jump。移动轨迹由网页版实时计算。'
 sc['漫游网址']='https://tiontec.github.io/ErZhongModeling/play/'

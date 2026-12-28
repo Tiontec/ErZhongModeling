@@ -4,6 +4,37 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {canvasMap} from './terrain.js'
 import {createWalker} from './walker.js'
 
+// Rounded panels and wheel tubes are expanded before material batching.
+// Re-index identical vertex attributes, preserving every triangle, seam,
+// normal and colour in both the sun and camera passes.
+function indexedParts(parts){
+  const g=mergeGeometries(parts)
+  const attrs=Object.entries(g.attributes)
+  const n=g.attributes.position.count,index=[],seen=new Map()
+  const slots=[]
+  for(let i=0;i<n;i++){
+    let key=''
+    for(const [,a] of attrs){
+      const start=i*a.itemSize
+      for(let j=0;j<a.itemSize;j++)key+=a.array[start+j]+','
+    }
+    let id=seen.get(key)
+    if(id===undefined){
+      id=slots.length
+      seen.set(key,id)
+      slots.push(i)
+    }
+    index.push(id)
+  }
+  for(const [name,a] of attrs){
+    const size=a.itemSize,data=new a.array.constructor(size*slots.length)
+    for(let i=0;i<slots.length;i++)for(let j=0;j<size;j++)data[i*size+j]=a.array[slots[i]*size+j]
+    g.setAttribute(name,new T.BufferAttribute(data,size,a.normalized))
+  }
+  g.setIndex(index)
+  return g
+}
+
 // Original procedural Model 3 Highland. Metres, front toward local -Z.
 export function model3(sky){
   const root=new T.Group(),body=new T.Group()
@@ -34,7 +65,7 @@ export function model3(sky){
   }
   function batch(parent){
     for(const [m,parts] of groups){
-      const g=mergeGeometries(parts)
+      const g=indexedParts(parts)
       if(parent===door)g.translate(-door.position.x,0,-door.position.z)
       const o=new T.Mesh(g,m)
       o.name='Model 3 · '+(m===red?'车漆':m===glass?'玻璃':m===tire?'轮胎':'配件')
@@ -256,7 +287,7 @@ export function model3(sky){
       parts.push(g)
     }
     groups.clear()
-    const mesh=new T.Mesh(mergeGeometries(parts),finish)
+    const mesh=new T.Mesh(indexedParts(parts),finish)
     mesh.name='Model 3 · 路边停车'
     mesh.castShadow=mesh.receiveShadow=true
     return mesh

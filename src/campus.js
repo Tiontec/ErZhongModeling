@@ -1,3 +1,4 @@
+import {shurenPlaza} from './plaza.js'
 import {woodedSteps} from './woodsteps.js'
 import {westWalk} from './west.js'
 import {eastWalk} from './east.js'
@@ -206,20 +207,6 @@ export function campus(scene,solid,maps){
       if(j%2)tree(x,z)
     }
   }
-  // Tree-lined approach, wayfinding stone and traffic separators (472–478).
-  ellip(-44.9,1.09,58.6,1.07,1.32,.61,0xa96940,-.12)
-  solid(-44.9,58.6,1.88,1.18,2.3)
-  sign('立德树人',-44.9,1.23,57.97,.52,1.87,Math.PI,'transparent','#b21612')
-  box(-33,0,58.6,1.78,3.52,.27,red)
-  box(-33,0,58.6,2,.22,.55,gray);solid(-33,58.6,1.97,.51,3.5)
-  sign('',-33,2.91,58.45,.66,.66,Math.PI,'transparent','#fff',(c,w,h)=>{
-    c.fillStyle='#fff9d7';c.beginPath();c.arc(w/2,h/2,111,0,Math.PI*2);c.fill()
-    c.strokeStyle='#126843';c.lineWidth=19;c.beginPath();c.moveTo(72,107);c.lineTo(119,107);c.lineTo(93,163);c.lineTo(194,105);c.stroke()
-    c.fillStyle='#e54535';c.beginPath();c.arc(125,71,13,0,Math.PI*2);c.fill()
-  })
-  sign('树人广场',-33,2.28,58.45,1.72,.54,Math.PI)
-  sign('➤',-33,1.76,58.45,.43,.43,Math.PI)
-  sign('向上 向善',-33.63,.94,58.45,.4,1.43,Math.PI,'#fcf6e7','#a32528')
   for(let i=0;i<4;i++){
     const x=-57-3.55*i,y=westLevel(x,52.25)
     box(x,y,52.25,1.58,.18,.43,0x303235)
@@ -393,6 +380,7 @@ export function campus(scene,solid,maps){
       box(x,4.7,z+s*4,25.6,h-4.7,1.5,0xa38778)
     }
   }
+  shurenPlaza(survey)
   const material=new T.MeshLambertMaterial()
   for(const {type,arr} of batches.values()){
     const m=new T.InstancedMesh(geometries[type],material,arr.length)

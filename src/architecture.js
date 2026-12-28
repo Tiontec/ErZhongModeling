@@ -1,3 +1,4 @@
+import {schoolEmblem} from './emblem.js'
 import {residences} from './locations.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {teachingShell,teachingFloors,floorHeight,wingPairs,bridgeX,galleryEdge,roofEdge} from './school.js'
@@ -107,25 +108,7 @@ function facadeAtlas(random,scene) {
     c.rotate(-2.17);c.fillRect(-3,-94,6,107);
     c.fillStyle='#9e3024';c.beginPath();c.arc(0,0,8,0,Math.PI*2);c.fill();
   });
-  const emblem=tile(160,160,c=>{
-    const disc=(x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
-    const ink='#008351'
-    disc(80,80,79,ink);disc(80,80,76,'#fffde9');disc(80,80,61,ink);disc(80,80,59,'#ffe634')
-    disc(80,37,9,'#ed1230')
-    c.fillStyle=ink;c.textAlign='center';c.font='bold 12px serif'
-    for(const [text,side] of [['广东省高州市第二中学',1],['GUANGDONG GAOZHOU ERZHONG',-1]]){
-      Array.from(text).forEach((ch,i)=>{
-        c.save();c.translate(80,80);c.rotate((i/(text.length-1)-.5)*2.59*side)
-        c.fillText(ch,0,-68*side+4);c.restore()
-      })
-    }
-    c.beginPath();c.moveTo(37,55);c.quadraticCurveTo(51,65,78,52);c.lineTo(64,76)
-    c.quadraticCurveTo(105,54,132,51);c.quadraticCurveTo(87,72,49,108)
-    c.lineTo(40,101);c.lineTo(58,71);c.quadraticCurveTo(38,76,37,55);c.fill()
-    c.fillText('–1905–',80,112)
-    c.strokeStyle=ink;c.lineWidth=4
-    for(const h of [115,121]){c.beginPath();c.moveTo(37,h);c.lineTo(80,h+14);c.lineTo(123,h);c.stroke()}
-  });
+  const emblem=tile(160,160,schoolEmblem);
   const limit=tile(120,120,c=>{
     c.beginPath();c.arc(60,60,53,0,Math.PI*2);
     c.fillStyle='white';c.fill();c.lineWidth=10;c.strokeStyle='#c5141d';c.stroke();
@@ -891,7 +874,8 @@ export function buildArchitecture(scene,solid) {
         box(a,.114+n*.068,-12.277,19.31,.054,.061,n===0?chalk:mint)
       }
       // 11:24–12:27. Lower side stair and upper edge of the balustrade.
-      for(let i=0;i<11;i++){
+      // The east approach continues as a ramp to 清华路 (see plaza.js).
+      if(s===1)for(let i=0;i<11;i++){
         const u=s*(26.5+(i+.5)*.364),h=deck-i*.16
         slab(u,13.75,.364,4.54,h,i%2?stone:0xaea799)
         box(u+s*.152,h,13.75,.044,.008,4.54,cream)
@@ -945,7 +929,15 @@ export function buildArchitecture(scene,solid) {
       }
       unit(x-.81,.34,-11.86,1.08,2)
       block(x-.81,-11.86,1.11,.45,1.04)
-      label(s===1?'德洋楼':'高州二中',x+s*1.83,18.08,11.59,1.38,2.65,0x9e581b,0,true)
+      if(s===1)label('德洋楼',x+1.83,18.08,11.59,1.38,2.65,0x9e581b,0,true)
+      else{
+        // 04:45–04:46, end tower above the red noticeboard.
+        label('高州二中',x+.6,18.18,11.59,1.38,2.65,0xb88b46,0,true)
+        for(let j=0;j<3;j++){
+          face(x-2.46,16.9+j*.78,11.518,3.18,.145,dark)
+          face(x-4.067,16.9+j*.78,9.92,3.16,.145,dark,3)
+        }
+      }
       for(let j=0;j<4;j++)unit(x-s*1.4,20.26,-.03+j*1.96,1.12,dir)
       // Framed public notices at both ends of the walkway.
       box(x,2.54,11.56,6.91,1.79,.18,iron)
@@ -1006,33 +998,6 @@ export function buildArchitecture(scene,solid) {
     end('德洋楼');
   }
   hall();
-
-  function garden(){
-    begin(-65,122,2);
-    const wall=0xf3eedf;
-    box(0,0,-1.56,20,7.78,20.88,wall,.66,1);block(0,-1.56,20,20.88,7.78);
-    for(let s of [-1,1]){
-      const d=s===1?1:3;
-      box(s*9.66,0,10.38,.67,7.78,3.24,wall);block(s*9.66,10.38,.67,3.24,7.78);
-      box(s*4.97,0,11.53,.57,7.78,.57,wall);block(s*4.97,11.53,.57,.57,7.78);
-      for(let k=-2;k<=2;k++){
-        for(let j=0;j<2;j++)windowPane(s*10.017,.81+3.93*j,-1.49+k*4.03,3.5,2.5,d);
-      }
-    }
-    for(let j=0;j<2;j++){
-      const y=j*3.91;
-      for(let i=-2;i<=2;i++){
-        windowPane(i*3.68,y+.14,8.94,3.2,3.29,0,1);
-        windowPane(i*3.68,y+.77,-12.04,3.1,2.62,2);
-      }
-      box(0,y+3.59,10.49,20.12,.29,3.2,chalk);
-      box(0,y+3.63,11.96,20.1,1.13,.28,blue);
-    }
-    label('仁学园',0,4.21,12.14,.92,1.71,0x6a2f1f);
-    roof(20,24,7.78,false);
-    end('仁学园');
-  }
-  garden();
 
   function dining(){
     begin(218,186,3);

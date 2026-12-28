@@ -101,6 +101,9 @@ export function ambience(){
       enabled=!enabled
       if(enabled)unlock()
       reflect();level()
+      // Let the short fade finish, then stop processing the continuous
+      // wind and motor graph. Re-check the switch after rapid double taps.
+      if(!enabled&&ctx)setTimeout(()=>{if(!enabled)ctx.suspend().catch(()=>{})},90)
       try{localStorage.setItem(key,enabled?'on':'off')}catch{}
     },
     pause(value){paused=value;level()},

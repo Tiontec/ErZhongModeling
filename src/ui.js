@@ -1,6 +1,6 @@
 import {west} from './grades.js'
 import {viewport} from './landscape.js'
-import {residences,courtSteps} from './locations.js'
+import {residences,courtSteps,shuren} from './locations.js'
 import {district,lanes,gardens,hoops,badminton} from './terrain.js'
 import {schoolLocation,wingPairs,galleryEdge,bridgeX} from './school.js'
 import {stops} from './motion.js'
@@ -52,10 +52,17 @@ export function initMap(go,goal){
   rect([-165,99,26,2.4],'#e0ba9c')
   rect([118,184.5,119.68,8.2],'#fffdf7')
   rect([119,184.5,8.1,52],'#fffdf7')
-  ;[[-221,52,4,14],[0,0,40,6],[0,76,54,24],[-102,122,53,23],[-65,122,20,24],[218,186,45,120],[-71,230,28,13]].forEach(p=>rect(p,'#90aeb5'))
+  ;[[-221,52,4,14],[0,0,40,6],[0,76,54,24],[-102,122,53,23],[218,186,45,120],[-71,230,28,13]].forEach(p=>rect(p,'#90aeb5'))
   rect([-216,9,9,52],'#9ea7ae')
   rect([-187,-20.72,36,6.55],'#686e73')
   rect([-149.58,99,1.5,21],'#a54b37')
+  rect(shuren.paving,'#f4ead2')
+  rect([-61.75,108.25,27.5,4.54],'#d9c8ad')
+  rect([-51.6,131.3,5.73,6.58],'#90aeb5')
+  rect([-84.6,134.47,8,1.94],'#90aeb5')
+  for(const [x,z,r] of shuren.beds){
+    c.beginPath();c.arc(x,z,r,0,2*Math.PI);c.fillStyle='#6da267';c.fill()
+  }
   rect([-102,105,11,3],'#499dad')
   rect([-98,145,33,5],'#789a48')
   rect([34,81,5,14],'#b8aa99')
@@ -65,7 +72,9 @@ export function initMap(go,goal){
   rect([-111,12,2.9,2.1],'#b41927')
   rect([-9,298,2.5,43],'#dec0a1')
   rect([191,186,10,23],'#c98452')
-  rect([-33,59,2,2],'#aa2831')
+  rect([-50.2,111.62,1.4,2],'#aa2831')
+  const {x,front,width,run,count}=shuren.steps
+  rect([x,front+run*count/2,width,run*count],'#9e9889')
   rect([-45,59,2,2],'#a96940')
   for(const [x,a,b,,,side] of wingPairs){
     const shift=(galleryEdge-9)/2
@@ -79,7 +88,8 @@ export function initMap(go,goal){
   rect([8,182,83,151],'#5187c1')
   for(const [x,z] of badminton)rect([x,z,6.1,13.4],'#95dcff')
   for(const [x,z] of hoops){
-    rect([x,z,15,28],x<0&&z>=200?'#53bda2':'#e18471');rect([x,z,15,1],'#fffde9')
+    rect([x,z,15,28],'#347ac1');rect([x,z,15,.46],'#fffde9')
+    for(const s of [-1,1])rect([x,z+s*11.1,4.9,5.8],'#ef7753')
   }
   rect([-53.04,187,7.4,66],'#749d65')
   rect([-46.87,184,3.9,144],'#e6b19b')
@@ -101,7 +111,7 @@ export function initMap(go,goal){
   const ctx=$('plan').getContext('2d'),m=$('mini').getContext('2d')
   const num=i=>(i+1+'').padStart(2,'0')
   // Separate markers sharing the same courtyard on the site plan.
-  const pins=stops.map(([,x,z],i)=>({3:[-131,29],10:[-183,28],12:[-229,-11],16:[-156,-15],17:[courtSteps.x,105],18:[-205,-25],0:[-66,33],11:[-36,48],20:[-132,-32],22:[8,219],23:[-181,1],25:[west.x,60],27:[-181,-31],28:[-214,12],29:[-242,26],30:[-242,-37],31:[-144,98],32:[-76,101],33:[-102,144],34:[177,100],35:[34,78],36:[-105,108],37:[-156,13]}[i]||[x,z]))
+  const pins=stops.map(([,x,z],i)=>({3:[-131,29],10:[-183,28],12:[-229,-11],16:[-156,-15],17:[courtSteps.x,105],18:[-205,-25],0:[-66,33],20:[-132,-32],22:[8,219],23:[-181,1],25:[west.x,60],27:[-181,-31],28:[-214,12],29:[-242,26],30:[-242,-37],31:[-144,98],32:[-76,101],33:[-102,144],34:[177,100],35:[34,78],36:[-105,108],37:[-156,13]}[i]||[x,z]))
   stops.forEach(([name],i)=>{
     let b=document.createElement('button');b.innerHTML='<b>'+num(i)+'</b>'+name;b.onclick=()=>go(i);$('stops').append(b)
   })
@@ -139,7 +149,7 @@ export function initMap(go,goal){
     else if(x>-5&&x<20&&z>145&&z<258)name='羽毛球场'
     else if(Math.abs(x+179)<15&&Math.abs(z-12)<10)name='教学楼⑤水池'
     else if(Math.abs(x-183)<6&&z>108&&z<261&&Math.abs(z-186)>15)name='清心路'
-    else if(Math.abs(z-52)<10&&Math.abs(x+39)<9)name='树人广场'
+    else if(z>=96&&z<134&&x>=-76&&(x< -46||Math.abs(z-108.25)<2.5&&x< -43))name='树人广场'
     else if(z>243&&x< -49)name='田径运动场'
     else if(x>=57&&x<117&&z>132.9&&z<146.1)name=x<60?'男生宿舍台阶':z<139.5?'学生公寓3栋':'男生宿舍'
     else if(z>=98&&z<=113&&Math.abs(x-courtSteps.x)<7)name='球场台阶'
@@ -173,7 +183,7 @@ export function initMap(go,goal){
         ctx.beginPath();ctx.arc(px,pz,12,0,2*Math.PI);ctx.fillStyle='#1c5348';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.5;ctx.stroke()
         ctx.fillStyle='white';ctx.fillText(num(i),px,pz+1)
       }
-      for(const [n,u,v] of [['教学区',-91,-23],['树人广场',-39,68],['永盛楼',0,76],['宿舍区',123,264],['清心路',184,215],['饭堂',218,185],['田径场',-98,322],['羽毛球场',11,186],['篮球场',9,149],['德洋楼',-102,122],['桃李园',-9,301],['正门',5,2]]){
+      for(const [n,u,v] of [['教学区',-91,-23],['树人广场',-62,101],['永盛楼',0,76],['宿舍区',123,264],['清心路',184,215],['饭堂',218,185],['田径场',-98,322],['羽毛球场',11,186],['篮球场',9,149],['德洋楼',-102,122],['桃李园',-9,301],['正门',5,2]]){
         ctx.strokeStyle='#f7ffed';ctx.lineWidth=2.4;ctx.strokeText(n,u,v);ctx.fillStyle='#18443b';ctx.fillText(n,u,v)
       }
       if(point)flag(ctx,point[0]+11,point[1]-9,5)

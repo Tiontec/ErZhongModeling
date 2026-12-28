@@ -12,19 +12,46 @@ export function pathLights(scene,sites,night){
     for(const [r,a] of [[0,1],[.1,.89],[.23,.4],[.55,.12],[1,0]])g.addColorStop(r,'rgba(255,255,255,'+a+')')
     c.fillStyle=g;c.fillRect(0,0,128,128)
   })
+  const pixel={value:0}
   function layer(high){
     const mat=new T.MeshBasicMaterial({map:mask,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:high?0xffecbb:0xffd18d})
-    if(high)mat.onBeforeCompile=s=>{
-      s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`
+    // Circumscribe the gradient, retaining its UVs and the original extents.
+    // Pad by two source texels or four screen pixels for mip filtering. For
+    // grazing views bound a pixel on the ground using the furthest corner
+    // and the angle of incidence. Small/distant lights regain the full quad.
+    const plane=new T.CircleGeometry(1/Math.cos(Math.PI/8),8,Math.PI/8)
+    if(high)plane.scale(1.7,1.7,1)
+    else plane.scale(6,7,1).rotateX(-Math.PI/2)
+    plane.computeBoundingBox()
+    plane.boundingSphere=plane.boundingBox.getBoundingSphere(new T.Sphere())
+    mat.customProgramCacheKey=()=>high?'lamp-halo':'lamp-pool'
+    mat.onBeforeRender=renderer=>{pixel.value=2/renderer.domElement.height}
+    mat.onBeforeCompile=s=>{
+      s.uniforms.lampPixel=pixel
+      s.vertexShader='uniform float lampPixel;\n'+s.vertexShader.replace('#include <project_vertex>',`
         vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
-        mvPosition.xy+=position.xy;
-        mvPosition.z+=.27;
+        float footprint=lampPixel/projectionMatrix[1][1];
+        ${high?`footprint*=abs(mvPosition.z)/1.7;`:`
+          float reach=length(mvPosition.xyz)+9.22;
+          float height=max(.001,abs(cameraPosition.y-instanceMatrix[3].y));
+          footprint*=reach*reach/(6.*height);
+        `}
+        vec2 p=uv*2.-1.;
+        float pad=max(2./64.,4.*footprint);
+        p=mix(p,sign(p),min(1.,pad/(sqrt(2.)-1.)));
+        vMapUv=p*.5+.5;
+        ${high?`
+          mvPosition.xy+=p*1.7;
+          mvPosition.z+=.27;
+        `:`
+          mvPosition+=modelViewMatrix*vec4(p.x*6.,0.,-p.y*7.,0.);
+        `}
         gl_Position=projectionMatrix*mvPosition;
       `)
     }
-    const plane=high?new T.PlaneGeometry(3.4,3.4):new T.PlaneGeometry(12,14).rotateX(-Math.PI/2)
     const count=high?sites.reduce((total,p)=>total+(p.length===3?1:2),0):sites.length
     const mesh=new T.InstancedMesh(plane,mat,count)
+    mesh.name=high?'灯晕':'光池'
     let j=0
     for(const [x,z,y,base] of sites)for(const offset of high&&(!y||base)?[-.69,.69]:[0])
       mesh.setMatrixAt(j++,new T.Matrix4().makeTranslation(x,high?y||5.74:.046+(base||0),z+offset))

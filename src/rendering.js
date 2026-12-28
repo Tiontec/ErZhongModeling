@@ -25,13 +25,16 @@ uniform highp sampler2DShadow campusDepth;
   ) / 9.0;
 `+chunk.slice(end)
 
-// The scene uses one directional shadow. Keep the usual packed colour
-// attachment for unmodified shaders, and a depth texture for the fast path.
+// The scene uses one directional shadow. On high every receiver, including
+// the lazily added basketball, samples the depth attachment directly. Keep
+// only an R8 placeholder for Three's colour slot (27 MiB saved at 3072²).
 export function softShadows(scene,sun,range){
   const fast=start>=0&&end>start
-  const depth={value:null},materials=new Set()
-  scene.traverse(o=>{if(o.material?.isMaterial)materials.add(o.material)})
-  for(const m of materials){
+  const depth={value:null},materials=new WeakSet(),depthPass=new Map()
+  function prepare(o){
+    const m=o.material
+    if(!m?.isMaterial||materials.has(m))return
+    materials.add(m)
     const compile=m.onBeforeCompile,key=m.customProgramCacheKey()
     const additive=m.blending===T.AdditiveBlending
     m.customProgramCacheKey=()=>key+'-campus-depth-'+additive
@@ -43,18 +46,37 @@ export function softShadows(scene,sun,range){
       shader.uniforms.campusDepth=depth
     }
   }
+  // Three assigns the caster map and alpha cutoff before every draw.
+  // Keep a separate depth material for each cutout texture as Three does
+  // for its standard shadow pass. Opaque objects share one material.
+  function configureCaster(o){
+    if(!o.castShadow||!o.isMesh)return
+    if(!depth.value){o.customDepthMaterial=undefined;return}
+    const key=o.material.alphaTest>0?o.material:null
+    if(!depthPass.has(key))depthPass.set(key,new T.MeshDepthMaterial({colorWrite:false}))
+    o.customDepthMaterial=depthPass.get(key)
+  }
+  scene.traverse(prepare)
+  scene.addEventListener('childadded',({child})=>child.traverse(o=>{
+    prepare(o)
+    configureCaster(o)
+  }))
   return high=>{
     const shadow=sun.shadow
-    if(!high||!fast){depth.value=null;return}
-    if(!shadow.map?.depthTexture){
+    if(!high&&shadow.map?.depthTexture){
+      shadow.map.dispose()
+      shadow.map=null
+    }
+    if(high&&fast&&!shadow.map?.depthTexture){
       shadow.map?.dispose()
       const {x,y}=shadow.mapSize
       const texture=new T.DepthTexture(x,y,T.UnsignedIntType)
       texture.compareFunction=T.LessEqualCompare
       texture.minFilter=texture.magFilter=T.LinearFilter
-      shadow.map=new T.WebGLRenderTarget(x,y,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthTexture:texture})
+      shadow.map=new T.WebGLRenderTarget(x,y,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthTexture:texture})
     }
-    depth.value=shadow.map.depthTexture
+    depth.value=high&&fast?shadow.map.depthTexture:null
+    scene.traverse(configureCaster)
   }
 }
 
@@ -103,6 +125,8 @@ export function cullInstances(scene,sun,range){
   const mountains=mountainView(scene.getObjectByName('远山'))
   const mask=wallMask(),receivers=receiverTest(view,sun,mask),casters=[],skipped=[],box=new T.Box3()
   const groups=new Map(),proxies=new T.Group(),fixed=[],hidden=[]
+  const lastView=new T.Matrix4()
+  let revision=0
   // Freeze only the stationary parts of the map. Doors and water animate
   // through instance buffers and uniforms without changing these transforms.
   scene.updateMatrixWorld(true)
@@ -141,7 +165,8 @@ export function cullInstances(scene,sun,range){
     }
     const tree=mesh.name==='树干'||mesh.name==='树冠'
     const door=mesh.name.endsWith(' · 木门')||mesh.name.endsWith(' · 推拉窗')
-    if(!tree&&!door&&!(mesh.parent.name==='校园景观'&&['block','ball','ring','pole'].includes(mesh.name)))return
+    const ground=mesh.name==='树荫'||mesh.name==='德洋楼后巷 · 菜地'
+    if(!tree&&!door&&!ground&&mesh.parent.name!=='夜间灯晕'&&!(mesh.parent.name==='校园景观'&&['block','ball','ring','pole'].includes(mesh.name)))return
     if(!groups.has(mesh.geometry))groups.set(mesh.geometry,[])
     groups.get(mesh.geometry).push(mesh)
   })
@@ -195,11 +220,21 @@ export function cullInstances(scene,sun,range){
       if(src.instanceColor)dst.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3*capacity),3).setUsage(T.DynamicDrawUsage)
       dst.name=src.name
       dst.frustumCulled=false
-      dst.castShadow=shadow;dst.receiveShadow=!shadow
+      dst.castShadow=shadow;dst.receiveShadow=!shadow&&src.receiveShadow
       dst.renderOrder=src.renderOrder
       proxies.add(dst)
       let count=0,first=capacity,last=0
-      const previous=new Array(capacity)
+      const previous=new Array(capacity),uploaded=new Float64Array(capacity)
+      function dirty(attr,stride){
+        // A culled pass can leave a pending span. Merge it before drawing
+        // again, without losing a changed slot or accumulating stale ranges.
+        const pending=attr.updateRanges[0]
+        const lo=pending?Math.min(first*stride,pending.start):first*stride
+        const end=pending?Math.max(last*stride,pending.start+pending.count):last*stride
+        attr.clearUpdateRanges()
+        attr.addUpdateRange(lo,end-lo)
+        attr.needsUpdate=true
+      }
       if(shadow){
         // No colour draw for the shadow-only stream.
         dst.onBeforeShadow=()=>{dst.count=count}
@@ -209,7 +244,8 @@ export function cullInstances(scene,sun,range){
         begin(){count=0;first=capacity;last=0},
         add(item){
           const i=count++
-          if(previous[i]===item)return
+          if(previous[i]===item&&uploaded[i]===item.version)return
+          uploaded[i]=item.version
           previous[i]=item;first=Math.min(first,i);last=i+1
           const {mesh,index}=item
           const data=mesh.instanceMatrix.array
@@ -222,41 +258,70 @@ export function cullInstances(scene,sun,range){
           // Only upload the span that changed. A small camera movement
           // should not upload the entire campus-side instance capacity.
           if(first<last){
-            dst.instanceMatrix.addUpdateRange(first*16,(last-first)*16)
-            dst.instanceMatrix.needsUpdate=true
-            if(dst.instanceColor){
-              dst.instanceColor.addUpdateRange(first*3,(last-first)*3)
-              dst.instanceColor.needsUpdate=true
-            }
+            dirty(dst.instanceMatrix,16)
+            if(dst.instanceColor)dirty(dst.instanceColor,3)
           }
         }
       }
     }
     const main=stream(false),shadow=src.castShadow?stream(true):null
-    const sources=meshes.map(mesh=>({mesh,version:-1,items:[],bounds:new T.Box3()}))
+    // Neighbouring instances (fence sections, lamp parts, door leaves) are
+    // emitted together. Keep original order for equal-depth and transparent
+    // surfaces, rejecting entire runs before the more costly per-item tests.
+    const sources=meshes.map(mesh=>({mesh,version:-1,runs:[],active:0,bounds:new T.Box3()}))
     batches.push((light)=>{
       main.begin();shadow?.begin()
       for(const source of sources){
-        const {mesh,items,bounds}=source
+        const {mesh,runs,bounds}=source
         source.visible=mesh.visible
-        if(!mesh.visible)continue
+        if(!mesh.visible||!mesh.parent.visible)continue
         mesh.visible=false
         if(source.version!==mesh.instanceMatrix.version){
           source.version=mesh.instanceMatrix.version
-          items.length=0;bounds.makeEmpty()
-          for(let index=0;index<mesh.count;index++){
-            mesh.getMatrixAt(index,matrix)
-            const box=geometry.boundingBox.clone().applyMatrix4(matrix)
-            if(mesh.name==='树冠')box.expandByScalar(.2) // wind displacement
-            bounds.union(box)
-            items.push({box,index,mesh})
+          bounds.makeEmpty()
+          // Reuse boxes across LOD changes. A slot can refer to a completely
+          // different tree after a move, even when its item object is reused.
+          source.active=Math.ceil(mesh.count/24)
+          for(let i=0;i<source.active;i++){
+            const run=runs[i]??={items:[],bounds:new T.Box3()}
+            run.bounds.makeEmpty()
+            run.revision=-1
+            run.count=Math.min(24,mesh.count-24*i)
+            for(let j=0;j<run.count;j++){
+              const index=24*i+j
+              const item=run.items[j]??={box:new T.Box3(),index,mesh}
+              mesh.getMatrixAt(index,matrix)
+              item.version=source.version
+              const box=item.box.copy(geometry.boundingBox).applyMatrix4(matrix)
+              if(mesh.name==='树冠')box.expandByScalar(.2)
+              if(mesh.name==='灯晕'){
+                // The glow faces the camera and moves 27 cm toward it.
+                box.min.setFromMatrixPosition(matrix).addScalar(-2.5)
+                box.max.setFromMatrixPosition(matrix).addScalar(2.5)
+              }
+              run.bounds.union(box)
+            }
+            bounds.union(run.bounds)
           }
         }
-        const see=view.intersectsBox(bounds)
+        const see=view.intersectsBox(bounds)&&!mask.hides(bounds)
         const cast=shadow&&light&&light.intersectsBox(bounds)
-        if(see||cast)for(const item of items){
-          if(see&&view.intersectsBox(item.box)&&!mask.hides(item.box))main.add(item)
-          if(cast&&light.intersectsBox(item.box))shadow.add(item)
+        if(see||cast)for(let i=0;i<source.active;i++){
+          const run=runs[i]
+          if(see&&run.revision!==revision){
+            run.revision=revision
+            run.visible=view.intersectsBox(run.bounds)&&!mask.hides(run.bounds)
+            if(run.visible)for(let j=0;j<run.count;j++){
+              const item=run.items[j]
+              item.visible=view.intersectsBox(item.box)&&!mask.hides(item.box)
+            }
+          }
+          const draw=see&&run.visible,project=cast&&light.intersectsBox(run.bounds)
+          if(draw||project)for(let j=0;j<run.count;j++){
+            const item=run.items[j]
+            if(draw&&item.visible)main.add(item)
+            if(project&&light.intersectsBox(item.box))shadow.add(item)
+          }
         }
       }
       main.finish();shadow?.finish()
@@ -268,9 +333,16 @@ export function cullInstances(scene,sun,range){
   scene.onBeforeRender=(renderer,_,camera)=>{
     range.begin()
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    // At full range the frustum and fixed walls alone determine visibility.
+    // At shorter ranges the player's independent anchor can also move.
+    // The sun, animated instance buffers and dynamic meshes always update.
+    if(!range.full||!lastView.equals(vp)){
+      revision++
+      lastView.copy(vp)
+      mask.update(camera.position,view)
+    }
     const shadows=renderer.shadowMap
     const cast=shadows.enabled&&(shadows.autoUpdate||shadows.needsUpdate)
-    mask.update(camera.position,view)
     mountains(view,mask)
     if(cast){
       sun.shadow.updateMatrices(sun)
@@ -283,10 +355,15 @@ export function cullInstances(scene,sun,range){
         if(!receivers.intersectsBox(box)){
           obj.castShadow=false
           skipped.push(obj)
+          if((obj.isSkinnedMesh||obj.name.startsWith('Model 3 · '))&&
+            (!view.intersectsBox(box)||mask.hides(box))){
+            obj.visible=false
+            hidden.push(obj)
+          }
         }
       }
     }
-    walls.draw(view,camera.position,cast?receivers:null,sun)
+    walls.draw(view,camera.position,cast?receivers:null,sun,revision)
     // Three defaults to a sphere. For a 53-metre gallery or a strip of
     // paving its radius can include several floors or even the whole
     // street. Keep off-screen objects when their shadows can still be seen.
