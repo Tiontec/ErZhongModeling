@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <meta name="author" content="雾峥奕">
-<meta name="theme-color" content="#15322d"><title>竹影二中 2.6 · 放学以后</title>
+<meta name="theme-color" content="#15322d"><title>竹影二中 2.7 · 最后一格</title>
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -23,6 +23,7 @@
     <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="M3 11L6 5h12l3 6v8h-3v-2H6v2H3zM3 11h18M5 14h3m8 0h3"/></svg><span id="carLabel">开车</span>
   </button>
   <button id="resetCar" class="glass" title="重置车辆 (R)">↺ 重置</button>
+  <button id="contacts" class="glass" title="同学录 (N)" aria-label="同学录"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c-1-1-2-3.1-2-6.5C2 6.5 6.2 3 12 3s10 3.5 10 8.5S18 20 12 20a12 12 0 0 1-4-.6L3 21z"/><path d="M7 10h10M7 14h6"/></svg>同学录</button>
 </div>
 <div id="speedo" class="glass"><b id="gear">P</b><strong id="carSpeed">0</strong> km/h</div>
 <button class="glass" id="life" title="校园生活 (C)">校园生活</button>
@@ -40,6 +41,7 @@
     </svg>
   </button>
   <button class="glass" id="help" title="设置 (H)" aria-label="设置" aria-controls="manual"><i data-i="settings"></i></button>
+  <button class="glass" id="turnScreen" title="一键横屏" aria-label="一键横屏" hidden><i data-i="rotate"></i></button>
   <button class="glass" id="full" title="切换全屏" aria-label="全屏"><i data-i="full"></i></button>
 </nav>
 <div id="telemetry" class="glass" hidden><i data-i="up"></i><span></span></div>
@@ -76,6 +78,8 @@
   <div class="heading"><div><small>竹影二中 · 放学以后</small><h2>校园任务</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
   <button id="delivery"><b>01　放学速递 ＋¥5</b><span id="best0"></span><small>从竹林旁的清华路取件，经篮球场送到饭堂。</small></button>
   <button id="race"><b>02　环校计时 ＋¥10</b><span id="best1"></span><small>从清华路与兴学路交叉口出发，绕宿舍区一圈。</small></button>
+  <button id="feature"><b>03　最后一格</b><span id="featureStatus">校园剧情</span><small>和小禾、阿远一起，给校刊《竹影》拍一张封底照。</small></button>
+  <button id="freeThrow"><b>04　五球挑战</b><span>篮球场</span><small>按住蓄力，松开投篮。完成五球，每进一球得 ¥1。</small></button>
   <p class="foot">选任务后跟随箭头进入光圈开始计时。可用滑板，传送会结束任务。选择新任务会重新开始。</p>
   <button id="cancelJob" hidden>结束任务，继续自由探索</button>
 </div>
@@ -85,7 +89,13 @@
   <p class="foot">选择地点即可前往 · 根据校园简图绘制，尺寸为估算值</p>
 </div>
 <div class="panel" id="manual" role="dialog" aria-labelledby="settingsTitle" hidden>
- <div class="heading"><div><small>竹影二中 · 2.6</small><h2 id="settingsTitle">设置</h2></div><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
+ <div class="heading"><div><small>竹影二中 · 2.7</small><h2 id="settingsTitle">设置</h2></div>
+  <div id="orientation" role="group" aria-label="屏幕方向">
+    <button id="landscape" aria-pressed="false"><i data-i="rotate"></i>一键横屏</button>
+    <button id="restoreScreen" disabled>恢复</button>
+  </div>
+  <button class="close" aria-label="关闭"><i data-i="close"></i></button>
+ </div>
  <div class="graphics">
   <div class="row">
     <label for="quality">画面质量</label>
@@ -96,26 +106,38 @@
   <div class="row"><label for="viewMode">人物视角</label><select id="viewMode"><option value="third">第三人称</option><option value="first">第一人称</option></select></div>
   <div class="row" id="touchSettings"><span>手机键位</span><button id="editControls"><i data-i="layout"></i>自定义布局</button></div>
   <div class="row"><label for="sensitivity">转向灵敏度</label><input type="range" id="sensitivity" min="50" max="180" step="5" value="100"><output id="sensitivityValue" for="sensitivity">100%</output></div>
+  <div class="row"><label for="renderRange">实时渲染范围</label><input type="range" id="renderRange" min="0" max="5" step="1" value="5" aria-valuetext="全图"><output id="rangeValue" for="renderRange">全图</output></div>
  </div>
+ <label class="compatRow" for="compatDisplay">
+  <span>兼容显示<small>能拍照却看不到画面时开启</small></span>
+  <input type="checkbox" role="switch" id="compatDisplay">
+ </label>
  <details id="about"><summary>关于</summary>
-  <a class="byline" href="https://github.com/Tiontec" target="_blank" rel="noopener noreferrer" aria-label="作者雾峥奕的 GitHub 主页"><img src="/src/author/tiontec.jpg" width="40" height="40" alt=""><div><small>作者</small><strong>雾峥奕</strong></div><span>竹影二中　2.6　↗</span></a>
+  <a class="byline" href="https://github.com/Tiontec" target="_blank" rel="noopener noreferrer" aria-label="作者雾峥奕的 GitHub 主页"><img src="/src/author/tiontec.jpg" width="40" height="40" alt=""><div><small>作者</small><strong>雾峥奕</strong></div><span>竹影二中　2.7　↗</span></a>
  </details>
  <details><summary>操作指南</summary><dl>
+  <dt>渲染范围</dt><dd>默认显示全图。手机卡顿时可向左调小，远景会渐隐，近处画质和阴影不变。无人机升高时会自动扩大可见范围。</dd>
   <dt>行走与奔跑</dt><dd>WASD 移动，按住 Shift 奔跑，空格跳跃。B 上下滑板，J 选任务。C 查看校园生活，E 开关门或对话。</dd>
+  <dt>同学录</dt><dd>走近同学点「对话」或按 E。点「发消息」或按 N，见面后可以输入文字。对方由游戏内的对白脚本扮演，聊天和进度保存在本机。</dd>
+  <dt>校刊与投篮</dt><dd>点任务或按 J，选择「最后一格」拍摄封底，或在「五球挑战」按住蓄力、松开投篮。对话时按数字键选择，Esc 退出。</dd>
   <dt>教学楼</dt><dd>一至六层均为教室／办公室／教室／教室／办公室／教室。两端楼梯平台通往卫生间，六楼再上一层就是天台。</dd>
   <dt>自由转向</dt><dd>拖动画面或用方向键转头。单击场景可锁定鼠标，Esc 释放。滚轮调节跟随距离。</dd>
   <dt>视角与地图</dt><dd>V 切换人称，M 打开地图，R 回到竹林。按 P 保存照片。</dd>
-  <dt>驾驶</dt><dd>点「开车」或按 T 上下车。摇杆控制前进、转向和倒车，也可按右侧油门和刹车。键盘用 WASD 驾驶，空格刹车，R 在附近校道重置。</dd>
+  <dt>驾驶</dt><dd>靠近停放的车，点门图标或按 E 上车。也可点「开车」或按 T 上下车。摇杆控制前进、转向和倒车，也可按右侧油门和刹车。键盘用 WASD 驾驶，空格刹车，R 在附近校道重置。</dd>
   <dt>无人机</dt><dd>F 起飞或返回人物，E 上升，Q 下降。全速 96 米／秒，按住 Alt 慢飞，滚轮变焦。</dd>
+  <dt>一键横屏</dt><dd>锁定竖屏时，点右上角旋转图标，向左转动手机即可横着玩。在设置里点「恢复」跟随系统方向。刷新后自动恢复。</dd>
   <dt>触屏操作</dt><dd>轻推摇杆慢走，上拉到锁定图标自动疾跑，再碰摇杆或点图标解除。右手滑动转向。右下方按键可加速、跳跃或控制升降。</dd>
   <dt>光能对战</dt><dd>I 打开背包，G 或锁定鼠标后按左键发射，Q 挥拳。走近金币拾取。</dd>
  </dl></details>
  <div class="settings"><button id="reset"><i data-i="reset"></i>回到竹林</button><button id="close">继续游戏</button></div>
 </div></div>
+<div id="displayWarning" role="alert" hidden>
+  <span id="displayMessage"></span><a href="?compat=1">重新载入兼容版</a>
+</div>
 <div id="loading">
   <div>
     <svg width="54" height="54" viewBox="0 0 64 64" fill="currentColor"><path d="M7 55 Q9 13 57 7 Q53 51 16 54 Q21 39 43 21 Q19 33 7 55Z"/></svg>
-    <h2>竹影二中 2.6</h2>
+    <h2>竹影二中 2.7</h2>
     <p class="author"><img src="/src/author/tiontec.jpg" alt="" width="44" height="44" draggable="false" fetchpriority="high"><span>作者：<strong>雾峥奕</strong></span></p>
     <p id="status">正在加载校园场景…</p>
     <div class="line"></div>

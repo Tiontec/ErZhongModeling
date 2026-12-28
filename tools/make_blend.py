@@ -129,7 +129,23 @@ cams=[camera('01｜正门',(.8,4.3,-29),(1,6.64,1),22),
       camera('15｜男生宿舍台阶',(52,1.62,140),(66,3.8,139),15),
       camera('16｜Model 3',(-46.12,2.2,74.64),(-42.12,.78,70),34),
       camera('17｜四栋宿舍围合',(21,106,120),(114,5,183),22),
-      camera('18｜球场北侧',(-36,29,84),(-10,1,117),19)]
+      camera('18｜球场北侧',(-36,29,84),(-10,1,117),19),
+      camera('19｜⑥号楼六层外廊',(-163,20.42,1.56),(-179,18.65,.6),18),
+      camera('20｜201室课桌',(-166.426,4.914,-6.975),(-165.18,4.843,-6.74),25),
+      camera('21｜洗漱阳台',(-155.372,5.388,-1.19),(-153,4.639,-2.595),17),
+      camera('22｜二层男厕所',(-154.065,5.417,-4.44),(-154.089,4.916,-10),16),
+      camera('23｜二层女厕所',(-204.126,5.414,-4.28),(-203.82,4.908,-10),16),
+      camera('24｜林间小道',(-144.7,1.63,6.3),(-144.7,1.08,-5),19),
+      camera('25｜兴学东二路',(-40,1.63,260),(-50,1.79,259.4),20),
+      camera('26｜羽毛球场观礼台',(5.15,2.12,253),(7.43,.32,235),19),
+      camera('27｜田径场大榕树',(-46.1,1.63,224.9),(-54.07,2.1,233.7),19),
+      camera('28｜成功门',(-140.49,1.64,99),(-149,1.96,99),22),
+      camera('29｜西门',(-200,1.62,50.1),(-219,2.54,52),19),
+      camera('30｜地下车库',(-208.44,1.62,-20.69),(-186,-2.18,-20.69),18),
+      camera('31｜德洋楼锦鲤池',(-98.8,3.39,106.76),(-100.6,.92,103.3),18),
+      camera('32｜林荫石阶',(34,1.63,70),(34,2.76,81),19),
+      camera('33｜高三楼旁台阶',(-77.5,1.63,30.5),(-77.5,2.16,40),19),
+      camera('34｜综合楼门厅',(0,3.55,65.5),(0,3.87,75),19)]
 sc.camera=cams[1]
 for a in bpy.context.screen.areas:
     if a.type=='VIEW_3D':
@@ -150,7 +166,9 @@ for label,color in [
     coll.color_tag=color
     sc.collection.children.link(coll)
     groups[int(label[:2])]=coll
-ground_names={'grass':'草地','path':'校道','street':'市政道路','sidewalk':'人行砖道','stone':'广场与道沿','forecourt':'广场地砖','court':'篮球场地面','run':'球场缓冲区','teal':'球场面层'}
+ground_names={'tileApron':'中庭铺装','grass':'草地','path':'校道','street':'市政道路','sidewalk':'人行砖道',
+    'stone':'广场与道沿','forecourt':'广场地砖','inset':'花纹地砖','soil':'树下土坡',
+    'court':'球场蓝色地面','run':'篮球场红色面层','green':'篮球场绿色面层','sky':'羽毛球场蓝色面层'}
 part_names={'block':'设施构件','ball':'灯饰与装饰','ring':'篮球圈','pole':'立柱与灯杆'}
 for ob in list(sc.objects):
     if any(c.name.startswith('glTF_not_exported') for c in ob.users_collection):
@@ -169,12 +187,15 @@ for ob in list(sc.objects):
     elif name in {'赤木 AK','银钢左轮'}:group=10
     elif name.startswith('Model 3'):group=9
     elif name.startswith(('竹竿','竹叶','树冠','树干','绿篱')):group=4
+    elif name.startswith(('兴学西路 · ','清华路 · ')):group=2
+    elif name.startswith('林间小道 · '):group=4 if '苏铁' in name else 5
     elif name in ground_names:
-        group=3 if name in {'court','run','teal'} else 2
+        group=3 if name in {'court','run','green','sky'} else 2
         ob.name=ground_names[name]
     elif name.startswith('道路、广场、运动场'):
         w,d,h=sorted(ob.dimensions)
         if h>150:group=3;ob.name='田径场及足球场标线'
+        elif h>80:group=3;ob.name='羽毛球场标线'
         elif h>25:group=3;ob.name='篮球场标线'
         elif h>15:group=2;ob.name='校门禁停网格'
         else:group=2;ob.name='人行横道'
@@ -212,7 +233,8 @@ groups[10].hide_viewport=True
 sc.frame_start=0
 sc.frame_end=72
 sc.frame_set(1)
-sc['模型说明']='竹影二中 2.6 · 六层教学楼，每层四间，七楼天台。四栋宿舍各六层，带围网和连廊，Model 3 停在清华路。内部布局、楼距、标高和球场台阶位置按照片及简图估算'
+sc['模型说明']='竹影二中 2.7 · 教学楼六层，每层四间教室、两间办公室和两间卫生间，七楼为天台。四栋宿舍各六层，带围网和连廊。楼距、标高和室内尺寸根据实拍及简图估算。'
+sc['新增视角']='相机 19 至 23 对应⑥号楼外廊、课桌和卫生间。相机 24 至 27 对应林间小道、兴学东二路、羽毛球场和田径场榕树。相机 28 至 32 对应成功门、西门、地库、德洋楼锦鲤池和林荫石阶。相机 33、34 为高三楼旁台阶和综合楼门厅。'
 sc['坐标约定']='单位为米。正门为原点，Blender 的 +X 朝宿舍区，-Y 朝田径场，+Z 向上。'
 sc['人物动作']='选中校服骨架，在动作编辑器切换 Idle / Walk / Run / Jump。移动轨迹由网页版实时计算。'
 sc['漫游网址']='https://tiontec.github.io/ErZhongModeling/play/'

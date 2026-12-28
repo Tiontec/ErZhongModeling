@@ -1,16 +1,17 @@
-import {rooms,doorName,furnishedRoom} from './rooms.js'
+import {rooms,doorName,furnishedRoom,classroom,washBay,washWindow} from './rooms.js'
 import * as T from "three"
 import {classroomLight} from './lighting.js'
 // Local +Z faces the courtyard. Each opposite wing is rotated 180 degrees.
-const wings = [
-  [-111,-8,1,1],[-111,32,-1,2],[-177,77,1,3],[-177,121,-1,4],
-  [-179,32,-1,5],[-179,-8,1,6]
-]
+// [world X, north Z, south Z, north id, south id, bridge side].
+export const wingPairs=[[-179,-8,32,6,5,-1],[-111,-8,32,1,2,1],[-177,77,121,3,4,-1]]
+const wings=wingPairs.flatMap(([x,a,b,i,j])=>[[x,a,1,i],[x,b,-1,j]])
+export const galleryEdge=10.75, roofEdge=8.13, bridgeX=24.25
 export const floorHeight=3.76,teachingFloors=6,roofHeight=floorHeight*teachingFloors
 const rows=[-6.6,-1.96,2.54]
 export function schoolLocation({x,y,z}){
+  if(y<-.3)return ''
   for(const [cx,cz,s,id] of wings){
-    if(Math.abs(x-cx)>26.6||Math.abs(z-cz)>9.08||y>roofHeight+3.72)continue
+    if(Math.abs(x-cx)>26.6||(z-cz)*s< -9.08||(z-cz)*s>galleryEdge+.08||y>roofHeight+3.72)continue
     const floor=Math.min(teachingFloors,Math.max(1,1+Math.floor((y+.3)/floorHeight)))
     const wing=id===4?'实验楼':'教学楼'+'①②③④⑤⑥'[id-1]
     if(y>=roofHeight-.1)return wing+' · 七楼天台'
@@ -20,13 +21,19 @@ export function schoolLocation({x,y,z}){
     const name=doorName(room,floor)
     return wing+' · '+(room.kind==='class'?name+' 室':floor+'层 '+name)
   }
+  for(const [cx,a,b,,,side] of wingPairs){
+    if(Math.abs(x-cx-side*bridgeX)<2.05&&z>a+galleryEdge&&z<b-galleryEdge&&y>floorHeight-.2&&y<roofHeight+2){
+      return '教学区连廊 · '+(y>roofHeight-.2?'天台':(Math.floor((y+.3)/floorHeight)+1)+' 层')
+    }
+  }
   return ''
 }
 export function createSchool({scene,game}){
   const parent=new T.Group()
   parent.name='教学楼 · 开放区域'
   scene.add(parent)
-  const stairs=staircase(),interior=classroom(),doorModel=panel()
+  const stairs=staircase(),interior=classroom(parts,rows),doorModel=panel(),bay=washBay(parts)
+  const sash=washWindow(parts)
   classroomLight(interior.material,rows)
   const furnishings=new Map(['office','male','female'].map(k=>[k,furnishedRoom(k,parts)]))
   const doors=[],flights=[],moving=new Set()
@@ -52,22 +59,46 @@ export function createSchool({scene,game}){
     batch.castShadow=batch.receiveShadow=true
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
     parent.add(batch)
+    // One window batch per building, even from the far side of the garden.
+    const windows=new T.InstancedMesh(sash.geometry,sash.material,teachingFloors*2)
+    windows.name='教学楼'+id+' · 推拉窗'
+    windows.castShadow=windows.receiveShadow=true
+    for(let k=0;k<teachingFloors*2;k++){
+      mat.makeRotationY(s===1?0:Math.PI)
+      mat.setPosition(cx+(k%2?1:-1)*25.125,Math.floor(k/2)*fh,cz)
+      windows.setMatrixAt(k,mat)
+    }
+    parent.add(windows)
     for(let l=0;l<teachingFloors;l++){
       const y=l*fh
       if(gallery){
-        const balcony=id===6&&l===4?gallery:l?gallery.clone():gallery.children[0].clone()
+        const balcony=id===6&&l===4?gallery:gallery.clone()
         if(balcony!==gallery){
           balcony.name='教学楼'+id+' · '+(l+1)+'层走廊'
-          if(l){
-            for(const item of balcony.children)item.name=item.name.replace('⑥',String(id))
-            balcony.position.set(cx,y,cz+8*s)
-            if(s<0)balcony.rotation.y=Math.PI
-          }else balcony.position.set(cx,.041,cz+7.63*s)
+          balcony.position.set(cx,y,cz+s*galleryEdge)
+          if(s<0)balcony.rotation.y=Math.PI
+          // The sixth floor is open to the sky. Ground-floor tiling sits on
+          // the courtyard paving and there is no guardrail across its access.
+          for(const item of [...balcony.children]){
+            item.name=item.name.replace('⑥',String(id))
+            if(!l&&item.userData.paving)item.position.y+=.041
+            if((!l&&item.userData.raised)||(l===teachingFloors-1&&item.userData.sheltered))balcony.remove(item)
+          }
           parent.add(balcony)
         }
         flights.push(balcony)
       }
       for(const side of [-1,1]){
+        if(l){
+          const sink=bay.mesh.clone(),x=cx+s*side*25.125
+          sink.name='教学楼'+id+' · '+(l+1)+'层洗漱阳台'
+          sink.position.set(x,y,cz)
+          if(s<0)sink.rotation.y=Math.PI
+          sink.scale.x=side
+          for(const [dx,dz,w,d,h,b] of bay.colliders)game.staticBox(x+s*side*dx,cz+s*dz,w,d,h,y+b)
+          flights.push(sink)
+          parent.add(sink)
+        }
         const flight=stairs.clone()
         flight.name='教学楼'+id+' · '+(l+1)+'层折返梯'
         flight.position.set(cx+s*side*21.25,y,cz)
@@ -105,10 +136,11 @@ export function createSchool({scene,game}){
     for(const flight of flights)flight.visible=Math.abs(flight.position.y-pos.y)<8&&flight.position.distanceToSquared(pos)<48*48
     for(const d of doors){
       const dx=pos.x-d.x,dz=pos.z-d.z,dy=Math.abs(pos.y-d.y)
-      // The window atlas and closed door are opaque. Retain the room on
-      // both sides of the threshold and throughout the entire door swing.
+      // Closed classroom doors and the window atlas are opaque. The
+      // sliding sash at the back of each washroom has an open panel.
       const open=d.open||d.f>0
-      d.room.visible=dy<3.4&&Math.abs(dx)<(open?15:d.half+.46)&&Math.abs(dz)<22&&
+      const back=(d.kind==='male'||d.kind==='female')&&dz*d.s < -13
+      d.room.visible=dy<3.4&&Math.abs(dx)<(open?15:back?6:d.half+.46)&&Math.abs(dz)<(back?31:22)&&
         (open||dz*d.s<.55)
       if(dy<1.3&&Math.abs(dx)<1.72&&Math.abs(dz)<2.15)near=d
     }
@@ -142,19 +174,22 @@ export function createSchool({scene,game}){
     }
   }
 }
-const plaster=0xf5f2e9,brick=0xd59b5b,dark=0x262d32
+const plaster=0xf5f2e9,brick=0xda994e,dark=0x262d32
 const fh=floorHeight
 // The photos establish the finishes and return staircase but not the full
 // plans. Use the four repeating door bays in the exterior as a floor module.
-export function teachingShell({box,block,windowPane,banner}){
+export function teachingShell({box,block,windowPane,banner,bridge,floorBadge}){
   const H=roofHeight
   function wall(x,z,w,d,h,y,color){
     box(x,y,z,w,h,d,color,.84,.98)
     block(x,z,w,d,h,y)
   }
-  wall(0,-8.91,53,.18,H,0,brick)
+  block(0,-8.91,53,.18,H)
+  box(0,0,-8.91,48,H,.18,brick,.84,.98)
   for(const s of [-1,1]){
-    wall(s*26.425,-1.34,.15,15.32,H,0,brick)
+    box(s*26.375,0,-8.91,.25,H,.18,brick)
+    wall(s*26.425,-1.77,.15,14.46,H,0,brick)
+    block(s*26.425,5.89,.15,.86,H)
     wall(s*23.75,1.28,.14,6.46,H,0,plaster)
     wall(s*21.25,-5.38,5,6.9,H,0,plaster)
     wall(s*18.8,-1.34,.16,15.32,H,0,plaster)
@@ -163,16 +198,24 @@ export function teachingShell({box,block,windowPane,banner}){
   for(let l=0;l<teachingFloors;l++){
     const y=l*fh
     // A continuous gallery with two open staircase mouths, one at each end.
-    block(0,7.63,53,2.9,.34,y+fh-.34)
-    if(l)block(0,9,53,.18,fh,y)
+    const top=l===teachingFloors-1, edge=top?roofEdge:galleryEdge
+    block(0,(edge+6.18)/2,53,edge-6.18,.34,y+fh-.34)
+    if(l){
+      // Leave a real opening to the bridge. The outer guard prevents falls,
+      // including when jumping next to the crenellated end of the balcony.
+      block(-2.125*bridge,galleryEdge,48.75,.18,fh,y)
+      for(const side of [-1,1])block(side*26.42,8.53,.16,4.45,fh,y)
+    }
     wall(0,-1.34,37.6,15.32,.23,y+fh-.23,plaster)
     for(const s of [-1,1]){
+      box(s*25.125,y,-8.91,2.25,.82,.18,brick)
+      box(s*25.125,y+3.12,-8.91,2.25,fh-3.12,.18,brick)
       wall(s*25.125,-1.34,2.75,15.32,.23,y+fh-.23,plaster)
       wall(s*21.25,5.42,5,1.84,.23,y+fh-.23,plaster)
       // A green glazed landing and a level plate, matching photos 553/554.
       {
         windowPane(s*21.25,y+2.54,-1.905,4.26,2.77,0,2,1.4)
-        wall(s*21.25,-.75,5,2.3,.17,y+fh/2-.17,0xb99b87)
+        wall(s*21.25,-.75,5,2.3,.17,y+fh/2-.17,0xabaab2)
         block(s*21.25,2.43,.12,4.15,fh,y)
         for(const side of [-1,1]){
           const x=s*(21.25+side*1.22)
@@ -185,64 +228,70 @@ export function teachingShell({box,block,windowPane,banner}){
       }
       // Ground floor has no return flight below the landing.
       if(!l)wall(s*22.48,2.42,2.45,4.14,1.87,0,plaster)
-      // The tiled end bay has paired stainless basins (550–552).
-      if(l){
-        const side=s*26.33
-        box(side,y,5.42,.08,1.32,1.84,plaster)
-        for(let k=1;k<13;k++)box(s*26.284,y+.1*k,5.42,.015,.005,1.84,0xadb0a8)
-        for(let k=-8;k<=8;k++)box(s*26.284,y,5.42+.1*k,.015,1.32,.005,0xadb0a8)
-        for(const z of [4.99,5.86]){
-          box(s*26.07,y+.66,z,.44,.15,.48,0x909fa3)
-          box(s*26.07,y+.81,z,.36,.008,.39,0x596b70)
-          box(s*26.22,y+1.03,z,.25,.04,.037,0xbac9c6)
-          box(s*26.09,y+.96,z,.038,.083,.037,0x718990)
-          box(s*26.09,y+.07,z,.042,.59,.042,0x747275)
-          block(s*26.06,z,.45,.48,.81,y)
-        }
-        box(s*26.12,y+.06,5.46,.06,.065,1.73,0x606564)
-        box(s*26.24,y,6.22,.091,fh,.097,0xd2cebe)
+      box(s*26.33,y,5.42,.08,.98,1.84,plaster)
+      if(l&&s===bridge){
+        box(s*bridgeX,y+2.95,7.8,3.05,.32,.12,0x1c625b)
+        banner('连廊  '+(l+1)+'F',s*bridgeX,y+3.11,7.73,2.8,.32,2,0x1c625b,0xffffff)
       }
+      floorBadge(s*21.25,y+3.65,-1.683,l+2)
+      banner('慢行',s*21.25,y+3.18,-1.683,.62,.24,0,0xb82424,0xffffff)
       const sign=s*21.25
       box(sign,y+2.67,4.56,4.84,.86,.23,plaster)
       banner((l===teachingFloors-1?'天台':'上楼')+'   '+(l+1)+'F',sign,y+3.05,4.7,2.2,.48,0,0x26695e,0xffffff)
       box(sign,y+2.66,4.89,1.61,.065,.23,0xfffbe4)
     }
-    if(l)for(const u of [-11,6.8])block(u,8.59,1.29,.48,.78,y)
+    if(l&&l<teachingFloors-1)for(const u of [-11,6.8])block(u,galleryEdge-.41,1.29,.48,.78,y)
     for(const r of rooms){
       const {u:x,width:w,front:z}=r
       const sideWidth=(w-1.68)/2
-      const color=r.kind==='male'?0x32658a:r.kind==='female'?0x94485d:0x246b5c
+      const color=r.kind==='male'?0x32658a:r.kind==='female'?0x94485d:r.kind==='class'?0xa8231e:0x246b5c
       wall(x,z,w,.18,fh-2.42,y+2.42,brick)
       for(const s of [-1,1]){
         const cx=x+s*(.84+sideWidth/2)
         wall(cx,z,sideWidth,.18,2.42,y,brick)
         box(cx,y,z+.114,sideWidth-.01,.91,.035,plaster)
         if(sideWidth>1){
-          box(cx,y+.91,z+.11,sideWidth-.22,.073,.22,0xd1ccc1)
-          windowPane(cx,y+.95,z+.123,sideWidth-.32,2.09,0,1,.93)
-          windowPane(cx,y+.95,z-.115,sideWidth-.32,2.09,2,1,1.35)
+          const middle=cx+s*.19,span=sideWidth-.98
+          box(middle,y+.91,z+.11,span+.09,.073,.22,0xd1ccc1)
+          windowPane(middle,y+.95,z+.123,span,2.09,0,3,1.22)
+          windowPane(middle,y+.95,z-.115,span,2.09,2,1,1.35)
         }
         box(x+s*.852,y,z,.067,2.44,.26,0x743f2d)
       }
-      box(x,y+2.4,z,1.77,.088,.26,0x743f2d)
+      box(x,y+2.4,z,1.77,.088,.26,0x713220)
+      if(r.kind==='class'){
+        // Behind the transom, a closed roller cover, never a hanging PVC door curtain.
+        box(x,y+2.51,z+.18,1.96,.072,.08,0x49403a)
+      }
       banner(doorName(r,l+1),x,y+2.84,z+.15,r.kind==='office'?2.38:1.32,.39,0,color,0xfff9de)
       box(x,y+3.28,z+1.01,1.24,.07,.22,0xfffae6)
-      for(const dx of w>4?[-1.82,1.82]:[0])windowPane(x+dx,y+1.01,-8.792,w>4?3.14:w-.5,2.11,0,2,1.75)
+      if(w>3)for(const dx of w>4?[-1.82,1.82]:[0])windowPane(x+dx,y+1.01,-8.792,w>4?3.14:w-.5,2.11,0,2,1.75)
     }
   }
   // The final slab is the open roof. Preserve both return stair voids.
   const cap=0xbac4bf,rail=0x506162
   for(const s of [-1,1]){
-    wall(0,s*8.92,53,.18,1.07,H,plaster)
-    wall(s*26.41,0,.18,17.8,1.07,H,plaster)
-    block(0,s*8.92,53,.18,2.35,H)
-    block(s*26.41,0,.18,17.8,2.35,H)
-    box(0,H+1.07,s*8.92,53,.066,.26,cap)
-    box(s*26.41,H+1.07,0,.26,.066,17.8,cap)
-    box(0,H+1.29,s*8.92,53,.049,.049,rail)
-    box(s*26.41,H+1.29,0,.049,.049,17.8,rail)
-    for(let i=-13;i<=13;i++)box(i*2,H+1.13,s*8.92,.04,.16,.04,rail)
-    for(let i=-4;i<=4;i++)box(s*26.41,H+1.13,i*2,.04,.16,.04,rail)
+    // The sixth-floor walkway has an open strip to the sky. Roof access
+    // and the bridges remain sheltered on both ends of the teaching wing.
+    const front=s>0, edge=front?roofEdge:-8.92, width=front?37.6:53
+    const depth=galleryEdge+8.92,mid=(galleryEdge-8.92)/2
+    wall(0,edge,width,.18,1.07,H,plaster)
+    wall(s*26.41,mid,.18,depth,1.07,H,plaster)
+    block(0,edge,width,.18,2.35,H)
+    block(s*26.41,mid,.18,depth,2.35,H)
+    box(0,H+1.07,edge,width,.066,.26,cap)
+    box(s*26.41,H+1.07,mid,.26,.066,depth,cap)
+    box(0,H+1.29,edge,width,.049,.049,rail)
+    box(s*26.41,H+1.29,mid,.049,.049,depth,rail)
+    for(let i=-1;i<=1;i+=.125)box(i*(width/2-.15),H+1.13,edge,.04,.16,.04,rail)
+    for(let i=-4;i<=4;i++)box(s*26.41,H+1.13,mid+i*2.36,.04,.16,.04,rail)
+    const span=galleryEdge-roofEdge,z=roofEdge+span/2
+    wall(s*22.65,z,7.7,span,.34,H-.34,plaster)
+    wall(s*18.87,z,.14,span,1.08,H,plaster)
+    block(s*18.87,z,.14,span,2.35,H)
+    const run=s===bridge?3.45:7.7
+    wall(s*(18.8+run/2),galleryEdge,run,.18,1.08,H,plaster)
+    block(s*(18.8+run/2),galleryEdge,run,.18,2.35,H)
     const x=s*21.25
     // Sheltered landing. The outer half of each stair is the exit.
     for(const dx of [-2.46,2.46])wall(x+dx,1.25,.14,6.5,3.05,H,brick)
@@ -254,14 +303,14 @@ export function teachingShell({box,block,windowPane,banner}){
     banner('7F   下楼',s*22.47,H+2.76,4.56,1.65,.37,0,0x26695e,0xffffff)
     for(let j=0;j<4;j++){
       const a=s*(j*4.7+2.35)
-      box(a,H+.001,-1.34,4.68,.009,15.29,j%2?0xcac9be:0xcecdc4)
+      box(a,H+.001,-1.34,4.68,.009,15.29,j%2?0x878986:0x939592)
     }
   }
   for(let i=-4;i<=4;i++)box(0,H+.011,i*2,37.55,.003,.023,0x98998e)
 }
 // Reuse the same welded furniture, classroom and staircase geometry across
 // floors. Each desk is still 3D but a furnished room consumes one draw call.
-function parts(){
+export function parts(){
   const pos=[],uv=[],colors=[],ids=[],unit=new T.BoxGeometry()
   const v=new T.Vector3(),tint=new T.Color()
   function box(x,y,z,w,h,d,color,rot=0){
@@ -306,7 +355,7 @@ function staircase(){
       const h=(side===1?fh/2:0)+(j+1)*rise
       const z=2.45+side*(j-5.5)*step
       box(x,h-.116,z,2.42,.232,step,j%2?0xa16d62:0xaa756b)
-      for(const edge of [-1,1])box(x+.99*edge,h+.002,z,.4,.008,step,0x4a4545)
+      for(const edge of [-1,1])box(x+1.118*edge,h+.002,z,.166,.008,step,0x294940)
       box(x,h-.014,z-side*step*.46,2.39,.029,.043,0xcfb196)
       // Mid-spine balustrades, dark treads and return rails in 553/554.
       box(side*.06,h+.454,z,.039,.93,.048,dark)
@@ -316,97 +365,21 @@ function staircase(){
     for(const z of [.45,4.43])box(side*.064,height+(z-2.45)*side*rise/step+.47,z,.074,1.02,.071,dark)
     box(side*.064,height+1,2.45,.095,.08,4.56,dark,angle)
     box(side*1.22,height-.14,2.45,2.43,.115,4.51,0xcac3ba,angle)
-    box(side*2.4,height+.92,2.45,.083,.067,4.46,0xcfc8b4,angle)
+    box(side*.064,height+.21,2.45,.056,.055,4.49,dark,angle)
+    box(side*2.396,height+.61,2.45,.042,1.36,4.48,0xf1f0ec,angle)
+    box(side*2.362,height+.14,2.45,.042,.17,4.49,0x254c46,angle)
+    box(side*2.4,2.48,-.74,.04,1.25,2.29,0xf1f0ec)
+    box(side*2.362,1.96,-.74,.034,.16,2.29,0x254c46)
+    box(side*.12,3.28,-1.77,.02,2.77,.05,0xe9ede6)
   }
-  for(let i=-11;i<=11;i++)box(i*.19,3.91,-1.864,.018,2.76,.021,0x6f958a)
+  box(0,2.21,-1.81,4.85,.7,.14,0xf3eee7)
+  for(let i=-10;i<=10;i++)box(i*.209,2.4,-1.66,.024,1.03,.024,dark)
+  box(0,2.91,-1.66,4.3,.053,.057,dark)
+  box(0,2.03,-1.66,4.3,.035,.037,dark)
+  for(let i=-6;i<=6;i++)box(i*.344,3.91,-1.864,.052,2.76,.021,0x6f958a)
+  box(0,3.41,-1.794,.26,3.77,.11,0xe4ded8)
   for(let i=-1;i<=1;i++)box(0,3.91+i*.84,-1.862,4.23,.054,.035,0x747e75)
   return finish(null,0x0d0c0a)
-}
-
-function classroom(){
-  const {box,art,finish}=parts()
-  const map=document.createElement('canvas')
-  map.width=1024;map.height=512
-  const c=map.getContext('2d')
-  c.fillStyle='white';c.fillRect(0,0,1024,512)
-  c.fillStyle='#184940';c.fillRect(0,0,1024,470)
-  // Inspired by the multicolour chalk, ceiling fixtures and desks in 522,
-  // 523 and 558. The blackboard writing is illustrative, without names.
-  for(let i=0;i<1300;i++){
-    c.fillStyle='rgba(221,235,226,.025)'
-    c.fillRect((i*407)%1024,(i*313)%470,35,6)
-  }
-  c.strokeStyle='#c2dbb3';c.lineWidth=2
-  c.strokeRect(15,15,994,438)
-  c.fillStyle='#fff0c2';c.textAlign='center';c.font='bold 65px "Noto Serif CJK SC",serif'
-  c.fillText('海 纳 百 川    有 容 乃 大',512,119)
-  c.font='italic 44px serif';c.fillStyle='#d0e6ed'
-  c.fillText('sin² α + cos² α = 1',276,243)
-  c.fillText('a² + b² = c²',270,347)
-  c.beginPath();c.moveTo(633,189);c.lineTo(633,391);c.lineTo(909,391);c.closePath();c.stroke()
-  c.strokeRect(633,367,24,24)
-  for(const [ch,x,y] of [['a',607,299],['b',768,429],['c',805,262]]){
-    c.fillStyle='#efa891';c.fillText(ch,x,y)
-  }
-  const texture=new T.CanvasTexture(map);texture.colorSpace=T.SRGBColorSpace
-  const wood=0xca905b,metal=0x88958d,book=0xefe4cd
-  // Beige ceramic floor and flush joints, as in 555.
-  box(0,-.016,-1.345,9.235,.075,14.895,0xdccab0)
-  for(let i=-7;i<=7;i++)box(i*.6,.022,-1.345,.009,.003,14.89,0x968672)
-  for(let i=-14;i<11;i++)box(0,.022,i*.6,9.235,.003,.009,0xa09485)
-  box(4.52,1.71,-1.4,.125,1.99,5.66,0x795640)
-  art([[4.45,.8,-4.13],[4.45,.8,1.33],[4.45,2.62,1.33],[4.45,2.62,-4.13]],[0,.094,1,.094,1,.997,0,.997])
-  box(4.39,.722,-1.4,.19,.054,5.4,0xb1b2a4)
-  box(4.41,.776,-.24,.1,.053,.21,0xe7bb5c)
-  box(3.91,3.02,-1.4,.19,.092,4.58,0xfff5cd)
-  box(3.7,.086,-1.4,1.77,.15,6.18,wood)
-  box(3.31,.65,-1.4,.77,.99,1.68,0x975f42)
-  box(3.31,1.16,-1.4,.846,.07,1.83,wood)
-  // Window curtains, wall-mounted air conditioners and the flag above
-  // the board (521, 546). Keep the paths between the desk sets open.
-  for(const z of [-8.62,5.93]){
-    for(const x of [-4.21,-.51,.51,4.21])
-      for(let j=-3;j<=3;j++)box(x+j*.086,1.94,z+.039*(j%2),.093,2.47,.072,j%2?0xb99b73:0xd5ba92)
-    box(1.8,3.04,z,1.62,.36,.355,0xece6d6)
-    box(1.8,2.9,z+(z<0?.182:-.182),1.51,.068,.032,0x454946)
-  }
-  box(4.56,3.02,-1.4,.074,.52,.81,0xbc2220)
-  box(4.51,3.1,-1.68,.018,.1,.1,0xffce42)
-  for(const z of rows){
-    for(let i=0;i<5;i++){
-      const x=1.79-i*1.074
-      // Two pairs of school desks, steel legs and separate chair backs.
-      for(let j=0;j<4;j++){
-        const a=z+(j-1.5)*.81
-        box(x,.78,a,.566,.055,.792,wood)
-        box(x,.658,a,.482,.182,.717,0xbd8c5b)
-        for(const r of [-1,1]){
-          box(x,.338,a+.317*r,.071,.64,.065,metal)
-          box(x,.052,a+.317*r,.5,.063,.065,metal)
-          box(x-.601,.24,a+.205*r,.08,.444,.05,metal)
-        }
-        box(x-.561,.462,a,.387,.036,.438,0xd19b68)
-        box(x-.743,.659,a,.043,.425,.444,0xb7814e)
-        if((i+j)%3===0){
-          box(x+.07,.85,a-.114,.33,.09,.239,book)
-          box(x+.07,.9,a-.114,.339,.016,.242,(j%2)?0x548391:0xbd5a4a)
-        }
-      }
-    }
-    for(const x of [-2.41,.3,2.67]){
-      box(x,3.19,z,.266,.086,2.37,0xfffafa)
-      for(const side of [-1,1])box(x,3.37,z+.94*side,.021,.34,.021,0xbfb9b1)
-    }
-    box(-1.12,3.27,z,.071,.49,.071,0xb9aea2)
-    box(-1.12,3,z,.26,.12,.26,0xc9c8bc)
-    box(-1.12,3,z,.175,.033,1.69,0xe3ddcb)
-    box(-1.12,3,z,1.69,.033,.175,0xe3ddcb)
-  }
-  for(const s of [-1,1]){
-    box(s*4.565,.093,-1.4,.058,.17,14.81,0x938573)
-    box(0,.137,-1.4+s*7.42,9.22,.234,.054,0x998976)
-  }
-  return finish(texture,0x12100d)
 }
 
 function panel(){
@@ -414,10 +387,10 @@ function panel(){
   box(0,1.22,0,.808,2.39,.057,0x91462f)
   for(const side of [-1,1]){
     const z=side*.035
-    for(let i=0;i<5;i++)box((i-2)*.146,1.216,z,.137,2.24,.017,i%2?0xa35a38:0x9c5132)
+    for(let i=0;i<5;i++)box((i-2)*.146,1.216,z,.137,2.24,.017,i%2?0x993f2c:0x933a28)
     for(const h of [.16,.896,2.3])box(0,h,z,.793,.104,.031,0x85412c)
-    box(.317,1.101,z*1.5,.091,.242,.064,0xe0c38e)
-    box(.248,1.117,z*3,.199,.035,.044,0xffdda3)
+    box(.317,1.101,z*1.5,.091,.242,.064,0xbbc1b9)
+    box(.248,1.117,z*3,.199,.035,.044,0xd1d3c3)
   }
   return finish(null,0x0a0705)
 }

@@ -17,16 +17,15 @@ export function doorName({kind,index},floor){
 // Model and collider coordinates share a source. Detail pieces such as
 // monitors and book spines sit on top of the larger collision volumes.
 export function furnishedRoom(kind,parts){
-  const {box,finish}=parts(),colliders=[]
+  const {box,art,finish}=parts(),colliders=[]
   const solid=(x,y,z,w,h,d,tint)=>{
     box(x,y+h/2,z,w,h,d,tint)
     colliders.push([x,z,w,d,h,y])
   }
   const office=kind==='office',half=office?1.71:1.28
-  const trim=kind==='male'?0x437b92:0x96606f
   const front=office?6.12:4.39
   const span=front+8.8
-  box(0,.009,front-span/2,half*2,.018,span,office?0xe8d7bf:0xd3dee0)
+  box(0,.009,front-span/2,half*2,.018,span,office?0xe8d7bf:0xc8b29e)
   for(let j=-14;j<front/.6;j++)box(0,.02,j*.6,half*2,.003,.013,0x9a9890)
   for(let j=-2;j<=2;j++)box(.6*j,.02,front-span/2,.013,.003,span,0x9a9890)
   for(const z of [-6.2,-1.8,2.2])box(0,3.42,z,.39,.12,1.49,0xfff9d7)
@@ -64,36 +63,134 @@ export function furnishedRoom(kind,parts){
       }
     }
   }else{
+    const male=kind==='male', tile=0xf0eee8, trim=0xbcb8aa, frame=0xd5d4cd
+    // 12.mov, looking away from the balcony. White ceramic on the walls,
+    // six recessed stalls on the right and one unobstructed path to the window.
     for(const s of [-1,1]){
-      box(s*1.272,.72,-2.2,.024,1.44,13.14,0xf0eee5)
-      box(s*1.248,1.44,-2.2,.04,.08,13.14,trim)
+      box(s*1.209,1.752,-2.192,.024,3.484,13.134,tile)
+      for(let i=1;i<9;i++)box(s*1.196,i*.3,-2.192,.009,.006,13.13,trim)
+      for(let i=-14;i<8;i++)box(s*1.196,1.37,i*.6,.009,2.7,.007,trim)
     }
-    // Stagger the screen, sinks and cubicles to leave a continuous aisle.
-    solid(-.52,0,2.63,1.49,2.12,.1,trim)
-    for(const z of [1.76,.89]){
-      solid(-.982,0,z,.55,.82,.76,0xe4e3d8)
-      box(-.994,.825,z,.39,.02,.5,0x849eaa)
-      box(-1.233,1.46,z,.046,.8,.74,0x96b7c2)
-      box(-1.12,1,z,.26,.042,.042,0x899da5)
+    box(0,.413,-8.789,2.38,.824,.032,tile)
+    box(0,3.315,-8.789,2.38,.39,.032,tile)
+    for(const s of [-1,1])box(s*1.163,1.976,-8.789,.092,2.33,.032,tile)
+    for(let i=-1;i<=1;i++)box(i*.6,.431,-8.772,.006,.82,.011,trim)
+    for(let i=1;i<=2;i++)box(0,.302*i,-8.772,2.367,.007,.011,trim)
+    box(.702,2.409,-2.036,1.078,.79,9.46,tile)
+    box(.702,2.882,-2.036,1.078,.162,9.46,frame)
+    const span=1.56
+    for(let i=0;i<7;i++){
+      const z=2.64-i*span
+      solid(.706,0,z,1.089,2.021,.129,tile)
+      box(.174,1.018,z,.077,2,.44,tile)
+      if(i===6)break
+      const mid=z-span*.5
+      for(const s of [-1,1])box(.18,1.02,mid+s*.544,.119,2,.054,frame)
+      box(.178,1.988,mid,.126,.058,1.144,frame)
+      // Doors rest against the partition, leaving an open entrance.
+      solid(.68,.081,mid+.456,.981,1.882,.042,0xc3c5c2)
+      box(1.06,.942,mid+.405,.067,.068,.064,0x535757)
+      box(.752,.039,mid,.711,.05,.423,0xfdfcf5)
+      box(.743,.066,mid,.463,.006,.205,0xaab3b3)
+      box(.893,.071,mid,.079,.005,.107,0x485459)
+      box(1.18,1.352,mid,.058,2.695,.054,frame)
+      box(1.139,.878,mid,.095,.067,.071,0xa0643e)
+      colliders.push([.18,z,.095,.448,2,0])
     }
-    const count=kind==='male'?4:6
-    for(let j=0;j<count;j++){
-      const z=-8.06+j*1.32
-      solid(-.565,0,z-.65,1.39,2.03,.056,trim)
-      box(-.63,.059,z,.72,.08,.451,0xf3f2e7)
-      box(-.63,.101,z,.507,.01,.235,0x899e9e)
-      solid(.09,.11,z+.48,.066,1.92,.36,trim)
-      solid(-.335,.11,z+.259,.87,1.87,.055,0xacc0bf)
-      box(-.697,1.11,z+.303,.1,.063,.045,0x545957)
+    if(male){
+      // A raised tiled gutter and the row of dark stone partitions.
+      const stone=0x827d71
+      box(-.962,.058,-2.04,.595,.084,9.38,0xb2a691)
+      box(-.679,.106,-2.04,.07,.164,9.38,0xdcd4bf)
+      box(-.995,1.599,-2.04,.511,.077,9.38,0xe2dfd5)
+      for(let i=0;i<=10;i++){
+        const z=2.64-i*.936
+        box(-.97,.791,z,.559,1.246,.042,stone)
+        box(-1.036,1.48,z,.439,.134,.042,stone)
+        box(-.879,.163,z,.049,.139,.049,0x53514d)
+      }
+      colliders.push([-.954,-2.04,.611,9.41,1.63,0])
+      box(-1.116,1.718,4.023,.083,3.437,.083,0xa32626)
+      box(-1.139,1.206,3.677,.062,.063,.67,0xa32626)
+      box(-1.123,1.206,3.354,.146,.098,.099,0x766759)
+      // Coiled hose beside the tap, clear of the entry.
+      const coil=(a,r)=>[-.876+(.263+r)*Math.cos(a),.033,3.393+(.548+r)*Math.sin(a)]
+      for(let j=0;j<30;j++){
+        const a=Math.PI*j/15,b=Math.PI*(j+1)/15
+        art([coil(a,.014),coil(a,-.014),coil(b,-.014),coil(b,.014)],[0,0,0,1,1,1,1,0])
+      }
+      box(-1.108,.634,3.354,.028,1.193,.028,0xcad3a9)
     }
-    solid(-.565,0,-8.71+1.32*count,1.39,2.03,.056,trim)
-    if(kind==='male')for(const z of [-2.83,-1.92,-1.01]){
-      solid(-1.04,.29,z,.43,.69,.46,0xeeeae4)
-      box(-.912,.74,z,.234,.264,.32,0xb0c5c8)
-      box(-.896,.92,z-.4,.684,1.21,.05,trim)
+    box(1.106,1.73,-7.073,.146,3.46,.149,frame)
+    box(-.806,.199,-7.946,.541,.356,.413,0x8e9a9b)
+    for(let j=-1;j<=1;j++){
+      box(-.825+j*.096,.86,-7.931,.032,1.462,.032,0xb33242,j*.331)
+      box(-.82,.421,-7.935+j*.131,.48,.069,.104,0xc42e44)
     }
+    colliders.push([-.8,-7.94,.57,.42,.42,0])
   }
   const mesh=finish(null,0x15171b)
   auxiliaryLight(mesh.material,colliders,half)
   return {mesh,colliders}
+}
+
+export {classroom} from './classroom.js'
+
+// End of the open balcony in 12.27 / 5.mov. The inner face runs along
+// the landing, with a tiled return behind the first washbasin.
+export function washBay(parts){
+  const {box,finish}=parts()
+  const colliders=[],steel=0xa4a8a6,white=0xf0eee5,ink=0x252933
+  box(1.232,.49,5.45,.09,.98,1.78,white)
+  box(1.232,2.22,5.01,.09,2.48,.9,0xd49a56)
+  for(let j=0;j<10;j++)box(1.184,.09+j*.1,5.45,.01,.007,1.78,0x9f9684)
+  for(let j=1;j<=17;j++)box(1.184,.49,4.55+j*.1,.01,.98,.006,0x9f9684)
+  for(let j=0;j<24;j++)box(1.184,1.08+j*.1,5.01,.01,.006,.9,0xac7e4d)
+  for(let j=1;j<=4;j++)box(1.184,2.22,4.56+j*.2,.01,2.48,.007,0xac7e4d)
+  box(1.217,1.142,5.895,.076,.063,.88,ink)
+  box(1.22,1.919,5.895,.072,.046,.88,steel)
+  for(let j=0;j<7;j++){
+    const z=5.48+j*.139
+    box(1.22,1.527,z,.023,.76,.023,steel)
+    if(j%3===0)box(1.22,1.076,z,.051,.215,.051,ink)
+  }
+  colliders.push([1.22,5.45,.13,1.78,2.15,0])
+  // Two stainless-steel wall basins. The thin, raised rim surrounds
+  // the lower, shadowed bowl, with its drain connected to the same pipe.
+  for(const z of [4.989,5.982]){
+    box(.978,.706,z,.403,.104,.443,0x7a8182)
+    box(.978,.761,z,.363,.009,.399,0x566261)
+    box(.997,.768,z,.061,.006,.061,0x252d31)
+    for(const s of [-1,1]){
+      box(.978+s*.198,.776,z,.026,.087,.449,steel)
+      box(.978,.776,z+s*.214,.409,.087,.025,steel)
+    }
+    box(1.071,1.004,z,.241,.033,.035,steel)
+    box(.961,.96,z,.032,.08,.032,steel)
+    box(1.077,1.043,z,.035,.067,.035,steel)
+    box(1.061,1.082,z,.087,.023,.043,0xc8cdcb)
+    box(.997,.385,z,.048,.59,.048,0x767875)
+    box(1.061,.104,z,.159,.055,.055,0x828783)
+    colliders.push([.978,z,.41,.45,.82,0])
+  }
+  box(1.13,.1,5.44,.062,.062,1.7,0xbcc0b9)
+  box(1.128,1.731,4.653,.076,3.444,.076,white)
+  box(1.151,1.421,5.04,.034,.411,.591,0xf0f5f1)
+  for(let i=0;i<4;i++)box(1.13,1.534-i*.064,5.04,.013,.022,i?.39:.485,i?0x799da0:0x258557)
+  return {mesh:finish(null,0x0c1013),colliders}
+}
+
+// Kept separate from the culled interior so the sliding sashes remain
+// visible from across the courtyard. The central pane is slid to one side.
+export function washWindow(parts){
+  const {box,finish}=parts(),frame=0xe0e1d9
+  box(0,.848,-8.847,2.313,.056,.315,frame)
+  for(const x of [-1.095,-.383,.39,1.095])box(x,1.973,-8.9,.048,2.293,.052,frame)
+  for(const y of [.906,2.54,3.09])box(0,y,-8.904,2.216,.061,.065,frame)
+  box(.516,1.721,-8.846,.044,1.625,.042,frame)
+  box(.473,1.326,-8.827,.043,.121,.047,0x707a7b)
+  box(-.736,1.721,-8.891,.68,1.581,.009,0xaec3c0)
+  box(.8,1.721,-8.891,.55,1.581,.009,0xb7cbc8)
+  box(0,2.81,-8.902,2.175,.488,.007,0xbad2ce)
+  return finish(null,0x192125)
 }

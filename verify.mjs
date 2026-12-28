@@ -43,10 +43,36 @@ try{
     const key=(code,press)=>window.dispatchEvent(new KeyboardEvent(press?'keydown':'keyup',{code}))
     for(let i=0;i<document.querySelectorAll('#stops button').length;i++){
       go(i);tick(35)
-      const floor=i===18?22.56:i===12?15.04:0
+      const floor=({12:15.04,18:22.56,22:.49,23:18.8,27:3.76,28:3.76,36:1.76,37:22.56})[i]??0
       assert(game.grounded&&Math.abs(game.pos.y-floor-.011)<.006,'ground '+i+' '+game.pos.y)
       assert(!boxes.some(([x,z,w,d,h,b])=>b<floor+1.75&&b+h>floor+.03&&h>.04&&Math.abs(game.pos.x-x)<w/2+.215&&Math.abs(game.pos.z-z)<d/2+.215),'blocked spawn '+i)
     }
+    // Follow the routes in the December walking footage, including the
+    // two flights and the transition off the raised playing-field stage.
+    go(20);tick(8)
+    for(let i=0;i<376;i++)game.step(0,-4.7)
+    assert(game.pos.z< -21,'grove path '+game.pos.z)
+    game.teleport(-144,34);tick(8)
+    for(let i=0;i<230;i++)game.step(0,4.7)
+    assert(game.pos.z>50&&game.pos.y<.05,'former staircase must be flat')
+    // From the senior courtyard, pass the red noticeboard, turn left
+    // towards the main building, then climb into the entrance hall.
+    game.teleport(-121,9.7);tick(8)
+    for(let i=0;i<610&&game.pos.x< -77.5;i++)game.step(4.7,0)
+    assert(game.pos.x>=-77.5,'senior courtyard '+game.pos.toArray())
+    let rise=0
+    for(let i=0;i<540&&game.pos.z<49.6;i++){game.step(0,4.7);rise=Math.max(rise,game.pos.y)}
+    assert(Math.abs(rise-1.38)<.045&&Math.abs(game.pos.y-1.38)<.03&&game.pos.z>=49.6,'plaza steps and landing '+game.pos.toArray())
+    for(let i=0;i<1020&&game.pos.x<0;i++)game.step(4.7,0)
+    assert(game.pos.x>=0&&game.pos.y<.05,'road descent '+game.pos.toArray())
+    for(let i=0;i<375;i++)game.step(0,4.7)
+    assert(game.pos.z>75&&game.pos.z<76&&game.pos.y>1.9,'main lobby '+game.pos.toArray())
+    game.teleport(-46.4,223.16);tick(8)
+    for(let i=0;i<78;i++)game.step(-4.7,0)
+    assert(game.pos.y>.7&&game.pos.x< -51,'track steps '+game.pos.y)
+    go(22);tick(8)
+    for(let i=0;i<202;i++)game.step(0,-4.7)
+    assert(game.pos.z<239&&game.pos.y<.05,'leave stage '+game.pos.z)
     go(0);tick(4)
     let a=game.pos.clone()
     key('KeyW',true);tick(60);stats.walk=game.pos.distanceTo(a)
@@ -57,7 +83,7 @@ try{
     stats.jump=game.pos.y;assert(stats.jump>.92&&stats.jump<1.15,'jump')
     tick(47);assert(game.grounded,'landing')
     go(2);key('KeyW',true);key('ShiftLeft',true);tick(650);key('KeyW',false);key('ShiftLeft',false)
-    stats.stairs=game.pos.toArray();assert(game.pos.y>1.8&&game.pos.z<67&&game.pos.z>65,'stairs '+stats.stairs)
+    stats.stairs=game.pos.toArray();assert(game.pos.y>1.8&&game.pos.z<76&&game.pos.z>75,'stairs '+stats.stairs)
     game.teleport(-12,54);for(let i=0;i<240;i++)game.step(0,4.7)
     stats.wall=game.pos.z;assert(game.pos.z>63&&game.pos.z<65,'wall collision')
     go(0);tick(10);key('KeyV',true);tick(2);assert(walker.root.visible&&camera.position.y>1.5,'first person')

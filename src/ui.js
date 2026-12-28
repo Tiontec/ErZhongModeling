@@ -1,9 +1,12 @@
+import {west} from './grades.js'
+import {viewport} from './landscape.js'
 import {residences,courtSteps} from './locations.js'
-import {district,lanes,gardens,hoops} from './terrain.js'
-import {schoolLocation} from './school.js'
+import {district,lanes,gardens,hoops,badminton} from './terrain.js'
+import {schoolLocation,wingPairs,galleryEdge,bridgeX} from './school.js'
 import {stops} from './motion.js'
 export const $=id=>document.getElementById(id)
 export const icons={
+rotate:'M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM18.5 11v2M7 2h6l-1.6 1.6M17 22h-6l1.6-1.6',
 bag:'M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 12a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zm4 7v-4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4m-8-4h8M11 9h2',
 use:'M2 21h10m6 0h4M5 21V3h14v18M5 3l10 3v16l-10-1m7-7v-2',
 punch:'M6 11V6a2 2 0 0 1 4 0v3-5a2 2 0 0 1 4 0v5-4a2 2 0 0 1 4 0v5-3a2 2 0 0 1 4 0v7l-4 5v3H8v-3l-5-5v-3a1.7 1.7 0 0 1 1.7-1.7H11a2 2 0 0 1 0 4H8l2 2',
@@ -43,7 +46,19 @@ export function initMap(go,goal){
   rect([0,150,1000,900],'#cee1bc')
   district.forEach(p=>rect(p,'#f3edda'));lanes.forEach(p=>rect(p,'#fffdf7'))
   gardens.forEach(p=>rect(p,'#94c594'))
+  rect([-144.6,-12.9,14,26.2],'#7db585')
+  rect([-144.7,-11.5,2.39,24],'#e0ba9c')
+  rect([-177,99,2.4,18],'#e0ba9c')
+  rect([-165,99,26,2.4],'#e0ba9c')
+  rect([118,184.5,119.68,8.2],'#fffdf7')
+  rect([119,184.5,8.1,52],'#fffdf7')
   ;[[-221,52,4,14],[0,0,40,6],[0,76,54,24],[-102,122,53,23],[-65,122,20,24],[218,186,45,120],[-71,230,28,13]].forEach(p=>rect(p,'#90aeb5'))
+  rect([-216,9,9,52],'#9ea7ae')
+  rect([-187,-20.72,36,6.55],'#686e73')
+  rect([-149.58,99,1.5,21],'#a54b37')
+  rect([-102,105,11,3],'#499dad')
+  rect([-98,145,33,5],'#789a48')
+  rect([34,81,5,14],'#b8aa99')
   rect([-179,12,12.2,7.6],'#548a4a')
   rect([-179,12,14.9,2.1],'#bfbbae')
   rect([-179,12,8.2,4.7],'#358998')
@@ -52,18 +67,27 @@ export function initMap(go,goal){
   rect([191,186,10,23],'#c98452')
   rect([-33,59,2,2],'#aa2831')
   rect([-45,59,2,2],'#a96940')
-  for(const x of [-179,-111,-177]){
-    const z=x===-177?77:-8
-    for(const j of [0,x===-177?44:40])rect([x,z+j,53,18],'#e1b16b')
-    rect([x+(x===-111?24:-24),z+21,5,41],'#e1b16b')
+  for(const [x,a,b,,,side] of wingPairs){
+    const shift=(galleryEdge-9)/2
+    for(const z of [a+shift,b-shift])rect([x,z,53,galleryEdge+9],'#e1b16b')
+    rect([x+side*bridgeX,(a+b)/2,4.04,b-a-2*galleryEdge],'#db9b4c')
   }
   for(const [x,z] of residences){
     rect([x,z,47,41],'#d9a68a')
     rect([x,z,40.5,13],'#e2d7bf')
   }
+  rect([8,182,83,151],'#5187c1')
+  for(const [x,z] of badminton)rect([x,z,6.1,13.4],'#95dcff')
   for(const [x,z] of hoops){
-    rect([x,z,18,31],'#db9578');rect([x,z,15,28],'#75b9ac');rect([x,z,15,1],'#fffde9')
+    rect([x,z,15,28],x<0&&z>=200?'#53bda2':'#e18471');rect([x,z,15,1],'#fffde9')
   }
+  rect([-53.04,187,7.4,66],'#749d65')
+  rect([-46.87,184,3.9,144],'#e6b19b')
+  rect([west.x,43,13.2,6.1],'#e6b19b')
+  rect([west.x,38.4,5.01,3.2],'#ae7f76')
+  rect([-53.91,230,6.2,19.5],'#d6d6c5')
+  c.beginPath();c.arc(-54.07,233.7,2.48,0,2*Math.PI);c.fillStyle='#62954e';c.fill()
+  rect([7.5,250,23.5,12],'#ebe8d8')
   rect([6,108.5,72,8.2],'#8bae74')
   rect([courtSteps.x,108.5,courtSteps.width,8.2],'#73868b')
   rect([58.49,139.5,2.88,6.1],'#8a7972')
@@ -77,14 +101,14 @@ export function initMap(go,goal){
   const ctx=$('plan').getContext('2d'),m=$('mini').getContext('2d')
   const num=i=>(i+1+'').padStart(2,'0')
   // Separate markers sharing the same courtyard on the site plan.
-  const pins=stops.map(([,x,z],i)=>({10:[-182,22],12:[-184,-11],16:[-157,-12],17:[courtSteps.x,105],18:[-205,-25],0:[-66,33],11:[-36,48]}[i]||[x,z]))
+  const pins=stops.map(([,x,z],i)=>({3:[-131,29],10:[-183,28],12:[-229,-11],16:[-156,-15],17:[courtSteps.x,105],18:[-205,-25],0:[-66,33],11:[-36,48],20:[-132,-32],22:[8,219],23:[-181,1],25:[west.x,60],27:[-181,-31],28:[-214,12],29:[-242,26],30:[-242,-37],31:[-144,98],32:[-76,101],33:[-102,144],34:[177,100],35:[34,78],36:[-105,108],37:[-156,13]}[i]||[x,z]))
   stops.forEach(([name],i)=>{
     let b=document.createElement('button');b.innerHTML='<b>'+num(i)+'</b>'+name;b.onclick=()=>go(i);$('stops').append(b)
   })
   $('plan').onclick=e=>{
-    const r=e.currentTarget.getBoundingClientRect()
+    const r=viewport.rect(e.currentTarget),p=viewport.point(e)
     const s=Math.min(r.width/530,r.height/480)
-    const x=(e.clientX-r.left-r.width/2)/s+5,z=(e.clientY-r.top-r.height/2)/s+188
+    const x=(p.x-r.left-r.width/2)/s+5,z=(p.y-r.top-r.height/2)/s+188
     let best=24,index=-1
     pins.forEach(([a,b],i)=>{const d=Math.hypot(x-a,z-b);if(d<best){index=i;best=d}})
     if(index>=0)go(index)
@@ -97,7 +121,22 @@ export function initMap(go,goal){
     let best=1e5,name=''
     stops.forEach(([n,a,b])=>{const d=Math.hypot(x-a,z-b);if(d<best){name=n;best=d}})
     const room=schoolLocation(pos)
-    if(room)name=room
+    if(x<-169&&x>-205&&z>-24&&z<-7&&pos.y<-.2)name='教学楼⑥地库'
+    else if(room)name=room
+    else if(Math.abs(x+149.6)<6&&Math.abs(z-99)<11)name='成功门'
+    else if(x<-206&&z<39)name='西门停车场'
+    else if(x<-195&&Math.abs(z-52)<11)name='西门'
+    else if(x>28&&x<40&&z>62&&z<95)name='林荫石阶'
+    else if(Math.abs(x+102)<7&&Math.abs(z-105)<4)name='德洋楼锦鲤池'
+    else if(z>97&&z<135&&x>-130&&x<-76)name='德洋楼'
+    else if(z>134&&z<148&&x>-136&&x<-57)name='德洋楼后巷'
+    else if(Math.abs(x+144.6)<7&&z>-26&&z<7)name='林间小道'
+    else if(Math.abs(x-west.x)<7&&z>27&&z<46)name='高三楼旁台阶'
+    else if(Math.abs(x)<5.2&&z>=65&&z<76)name='综合楼 · 永盛楼门厅'
+    else if(Math.abs(x+46.8)<2&&z>152&&z<219)name='清华路林荫道'
+    else if(Math.abs(x+54)<11&&z>220&&z<242)name='田径场大榕树'
+    else if(Math.abs(z-264)<6&&x>-58&&x<177)name='兴学东二路'
+    else if(x>-5&&x<20&&z>145&&z<258)name='羽毛球场'
     else if(Math.abs(x+179)<15&&Math.abs(z-12)<10)name='教学楼⑤水池'
     else if(Math.abs(x-183)<6&&z>108&&z<261&&Math.abs(z-186)>15)name='清心路'
     else if(Math.abs(z-52)<10&&Math.abs(x+39)<9)name='树人广场'
@@ -111,7 +150,7 @@ export function initMap(go,goal){
     }
     else if(z>18&&Math.abs(x+39)<6)name='清华路'
     else if(x< -51&&z>45&&z<59)name='兴学西路'
-    else if(z>91&&z<107&&x>34)name='兴学东路'
+    else if(z>91&&z<107&&x>34)name='兴学东一路'
     else if(best>81)name='高州二中'
     if($('where').textContent!==name)$('where').textContent=name
     const point=goal()
@@ -134,7 +173,7 @@ export function initMap(go,goal){
         ctx.beginPath();ctx.arc(px,pz,12,0,2*Math.PI);ctx.fillStyle='#1c5348';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.5;ctx.stroke()
         ctx.fillStyle='white';ctx.fillText(num(i),px,pz+1)
       }
-      for(const [n,u,v] of [['教学区',-137,-30],['树人广场',-39,68],['永盛楼',0,76],['宿舍区',123,264],['清心路',184,215],['饭堂',218,185],['田径场',-98,322],['篮球场',10,184],['德洋楼',-102,122],['桃李园',-9,301],['正门',5,2]]){
+      for(const [n,u,v] of [['教学区',-91,-23],['树人广场',-39,68],['永盛楼',0,76],['宿舍区',123,264],['清心路',184,215],['饭堂',218,185],['田径场',-98,322],['羽毛球场',11,186],['篮球场',9,149],['德洋楼',-102,122],['桃李园',-9,301],['正门',5,2]]){
         ctx.strokeStyle='#f7ffed';ctx.lineWidth=2.4;ctx.strokeText(n,u,v);ctx.fillStyle='#18443b';ctx.fillText(n,u,v)
       }
       if(point)flag(ctx,point[0]+11,point[1]-9,5)

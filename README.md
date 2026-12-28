@@ -2,31 +2,55 @@
 
 <img src="src/author/tiontec.jpg" width="32" height="32" alt="" align="absmiddle"> 作者：[雾峥奕](https://github.com/Tiontec)
 
-**[直接玩竹影二中 2.6](https://tiontec.github.io/ErZhongModeling/play/?v=2.6)**　·　[单文件备用入口](https://tiontec.github.io/ErZhongModeling/world/index.html)　·　[下载离线包](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/world-v2/ErZhong-Play.zip)　·　[Blender 工程](models/ErZhong.blend)
+**[直接玩竹影二中 2.7](https://tiontec.github.io/ErZhongModeling/play/?v=2.7)**　·　[单文件备用入口](https://tiontec.github.io/ErZhongModeling/world/index.html?v=2.7)　·　[下载离线包](https://github.com/Tiontec/ErZhongModeling/raw/refs/heads/world-v2/ErZhong-Play.zip)　·　[Blender 工程](models/ErZhong.blend)
 
-本版把球场台阶移到永盛楼对面的球场北侧。宿舍区按四栋六层围合楼更新，连廊下可以通行。保留默认最高画质，减少画面外的物体和无关阴影的绘制。进场后作者信息显示 4 秒，之后点「设置 → 关于」可以查看作者。
+**安卓能拍照但屏幕没有画面**　[直接进入兼容显示](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&compat=1)。也可以在齿轮设置里打开「兼容显示」，游戏会记住手动选择。切换时不会改变画质、阴影和渲染范围。正常显示的设备可保留普通模式，减少每帧一次画面复制。
+
+### 2.7 去哪里玩
+
+- **[26 高三楼旁台阶](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&stop=26)**　面向孔子像，台阶在左边。走完红边台阶后往左走，沿兴学西路到综合楼（永盛楼），从正门走入一楼门厅。
+
+- **[校刊剧情《最后一格》](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&story=1)**　小禾只剩一格封底。去球场采访阿远，再选拍篮筐或⑤号楼的水池。照片和题词会决定最后印出的封底。
+- **[五球挑战](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&hoops=1)**　按住「投篮」或空格蓄力，指针到绿色区域时松开。完成五球后，每进一球饭卡加 ¥1。
+- **[西门停车场](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&stop=30)**　靠近停放的车，点车门或按 E 上车，试着沿⑥号楼背面的坡道开进[地库](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&stop=31)。
+- **[⑥号楼 201 室](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&stop=28)**　从课桌旁走到外廊，也可以直接到[天台连廊](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&stop=38)俯看鱼塘。
+- **[成功门](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&stop=32)**　逛完庭院，到[德洋楼锦鲤池](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&stop=37)看鱼，穿过底层再去后巷看菜地。
+
+点小地图或按 M 可选 38 个地点。路上遇见同学，走近点「对话」或按 E。对话中可以换镜头、选话题或发消息。按 N 或点「同学录」再联系见过的同学。20 位虚构角色由本地脚本回复，聊天和故事进度保存在当前浏览器。
+
+| 高三楼旁台阶 | 综合楼门厅 |
+| --- | --- |
+| ![面向红边台阶](preview/25-senior.jpg) | ![综合楼门厅](preview/26-lobby.jpg) |
+| 成功门 | 德洋楼锦鲤池 |
+| ![成功门](preview/27-gate.jpg) | ![锦鲤和石屏](preview/28-koi.jpg) |
+| 和同学交谈 | 五球挑战 |
+| ![林悦的摄影社](preview/29-talk.jpg) | ![投篮练习](preview/30-hoops.jpg) |
+
+### 校园漫游
+
+永盛楼对面的宽台阶通往球场。宿舍区有四栋六层围合楼，连廊下可以通行。
 
 | 宿舍区航拍 | 球场北侧 |
 | --- | --- |
 | ![四栋六层围合宿舍](preview/20-residence.jpg) | ![永盛楼和球场之间的台阶](preview/21-court.jpg) |
 
-**[直接体验赤木 AK](https://tiontec.github.io/ErZhongModeling/play/?v=2.6&equip=ak)**　从这个入口进场会自动装备，临时切至第一人称。按住右侧准星键可连续发射。要换左轮或收起装备，点右上角的背包。
+**[直接体验赤木 AK](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&equip=ak)**　从这个入口进场会自动装备，临时切至第一人称。按住右侧准星键可连续发射。要换左轮或收起装备，点右上角的背包。
 
 | 背包 | 赤木 AK | 银钢左轮 |
 | --- | --- | --- |
 | ![选择装备](preview/23-bag.jpg) | ![赤木 AK 第一人称](preview/22-ak.jpg) | ![银钢左轮第一人称](preview/24-revolver.jpg) |
 
-**[直接驾驶红色 Model 3](https://tiontec.github.io/ErZhongModeling/play/?v=2.6&drive=1)**
+**[直接驾驶红色 Model 3](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&drive=1)**
 
-点左上「开车」或按 T，车辆会在附近校道就位。左摇杆控制方向和前后，右手油门、刹车。向下拉摇杆可倒车，拖动画面可环看车身。卡住时点「重置」，车会回到最近的可用校道并停车。下车后仍可步行、滑板或起飞。
+校内分布着六辆不同配色的车。可以走近开车门，也可点左上「开车」或按 T，在附近校道开始驾驶。左摇杆控制方向和前后，右手油门、刹车。向下拉摇杆可倒车，拖动画面可环看车身。卡住时点「重置」，车会回到最近的可用校道并停车。下车后仍可步行、滑板或起飞。
 
 | 校道驾驶 | Model 3 焕新版 |
 | --- | --- |
 | ![驾驶画面](preview/18-drive.jpg) | ![车辆模型](preview/19-model3.jpg) |
 
-手机建议用 Safari 或 Chrome 横屏打开。点左上角小地图，选 **[17 ⑥号楼一层](https://tiontec.github.io/ErZhongModeling/play/?v=2.6&stop=17)**，往前走进楼梯间。上半层后在平台折返，走到新楼层的走廊，靠近门时点亮起的门图标。也可直接选 **13 ⑥号楼五层** 俯看水池，或选 **[19 ⑥号楼天台](https://tiontec.github.io/ErZhongModeling/play/?v=2.6&stop=19)** 上楼顶。
+手机建议用 Safari 或 Chrome 横屏打开。点左上角小地图，选 **[17 ⑥号楼一层](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&stop=17)**，往前走进楼梯间。上半层后在平台折返，走到新楼层的走廊，靠近门时点亮起的门图标。也可直接选 **13 ⑥号楼五层** 俯看水池，或选 **[19 ⑥号楼天台](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&stop=19)** 上楼顶。
 
-[18 球场台阶](https://tiontec.github.io/ErZhongModeling/play/?v=2.6&stop=18) 已撤掉警戒线，可从平台走到球场。[20 男生宿舍台阶](https://tiontec.github.io/ErZhongModeling/play/?v=2.6&stop=20) 上去后，左手边是学生公寓3栋。
+[18 球场台阶](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&stop=18) 已撤掉警戒线，可从平台走到球场。[20 男生宿舍台阶](https://tiontec.github.io/ErZhongModeling/play/?v=2.7&stop=20) 上去后，左手边是学生公寓3栋。
 
 | 球场入口 | 男生宿舍入口 |
 | --- | --- |
@@ -44,9 +68,11 @@
 
 <a href="https://tiontec.github.io/ErZhongModeling/play/"><img src="preview/play-qr.png" alt="扫码打开竹影二中" width="154"></a>
 
+- 锁定竖屏时点旋转图标，或打开「设置 → 一键横屏」，再把手机向左转。点「恢复」或刷新网页即可跟随系统方向。这个按钮只旋转游戏，不改变手机的方向锁。
+- 每次启动默认最高画质、动态阴影和全图渲染。手机卡顿时，先把「设置 → 实时渲染范围」往左调，让远景渐隐，保留近处的画质和阴影。无人机升高时能看到更远。
 - 右上角的扬声器可以静音或恢复声音，首次触摸或按键后开始播放。驾驶时能听到随速度变化的电机声和胎噪，碰撞、发射和挥拳有单独的音效。
 - 摇杆轻推慢走。把手指上拉到锁定图标才会疾跑，松开后仍会前进。点图标或重新拨杆即可解除锁定。
-- 右上角齿轮可以切换第一、第三人称及调整转向灵敏度。每次打开默认最高画质并开启动态阴影。设备发热时可手动调整。
+- 点右上角齿轮可切换第一、第三人称及调整转向灵敏度。进场时作者信息显示约 4 秒，之后可在「设置 → 关于」查看。
 - 在设置中选「手机键位 → 自定义布局」。拖动按键并用滑条调整大小，点保存。横屏和竖屏分别记录。碰到被面板挡住的按键，可拖面板标题栏移开。
 - 点背包选择赤木 AK 或银钢左轮光能装备，在校园里对战巡游的虚构角色。可点射、按住连续发射或挥拳。光点消散后随机落下 1 到 5 枚金币，走过去拾取。任务角色不参与。金币与饭卡分开保存。
 
@@ -65,8 +91,9 @@
 | 驾驶 | T 上下车，W 加速，S 倒车，A D 转向，空格刹车，R 重置车辆 |
 | 找路 | M 打开地图，R 回到竹林 |
 | 保存照片 | P 保存不带界面的 PNG |
-| 调画质 | H 打开设置，可选最高、均衡、流畅 |
-| 互动 | E 开关门或对话，C 校园生活，B 滑板，J 任务 |
+| 调画质 | H 打开设置，可调画质、阴影和实时渲染范围 |
+| 互动 | E 开关门、就近上车或对话，C 校园生活，B 滑板，J 任务 |
+| 同学录 | N 打开同学录，对话时用数字键选择，Esc 退出 |
 | 光能游戏 | I 背包，G 或锁定鼠标后按左键发射，Q 挥拳 |
 
 ### 在线与离线
@@ -75,13 +102,14 @@
 
 ### 建模范围
 
-参考仓库平面简图、实景照片和视频制作的非官方校园游戏。教学区 6 栋楼各有 6 个教学楼层和第 7 层天台，共 144 间教室、72 间办公室。门牌、楼距、标高、林荫道及球场台阶位置是游戏中的估算。其余建筑主要供室外漫游。详见 [更新与操作说明](WORLD.md)。
+参考仓库平面简图、实景照片和视频制作的非官方校园游戏。教学区 6 栋楼各有 6 个教学楼层和第 7 层天台，共 144 间教室、72 间办公室。本版参考 12 月 27 日的教室、走廊与校道素材，以及 12 月 28 日的连续步行视频。门牌、楼距、标高、坡度和未拍到的地库内部是游戏估算。德洋楼开放底层，宿舍只开放室外道路和楼间通道。可对照[路线与素材说明](WORLD.md)查看各站依据。
 
 ### 开发与校准
 
 - [docs/index.html](docs/index.html) 是打包后的单文件成品。仓库根目录的 `index.html` 是开发入口。
 - [src/locations.js](src/locations.js) 记录出生点、朝向和竹丛坐标。以正门为原点，横向朝宿舍区为 +X，纵向朝田径场为 +Z，Y 为高度，长度单位为米。
 - [src/terrain.js](src/terrain.js)、[src/architecture.js](src/architecture.js) 和 [src/campus.js](src/campus.js) 分别负责地面道路、建筑和校园设施。[src/motion.js](src/motion.js) 管理物理碰撞和地图地点。
+- 线上与离线版均为单机游戏。开发版预留了本机 WebSocket 大厅、进出房和位置同步，详见[联机开发说明](MULTIPLAYER.md)。
 - 使用 Three.js 和 Rapier 3D。[素材来源和许可说明](docs/licenses/credits.txt)随成品提供。
 
 开发时建议使用 Node.js 22.12 或更新的 LTS 版本。
@@ -92,6 +120,8 @@ npm run dev
 ```
 
 执行 `npm run build` 会生成 `dist/index.html`。安装 Chromium 后可运行 `npm test` 检查人物移动、碰撞、地图、触摸和飞行。可通过 `npx playwright install chromium` 安装测试浏览器。
+
+在 5193 端口启动开发服后，可运行 `node test-landscape.mjs` 验证手动横屏和触摸坐标。安装 Playwright 对应的浏览器后运行 `node test-display.mjs`，对比 Chromium、Firefox 和 WebKit 普通与兼容显示的屏幕像素。
 
 运行 `npm run build:pages`，将 `generated/play/` 的入口、当次构建的脚本和许可说明同步到 `gh-pages` 分支的 `play/`，并将 `dist/index.html` 同步到 `world/index.html`。发布分支根目录仍是早期漫游版。游戏源码在 `world-v2` 分支。
 
@@ -106,4 +136,4 @@ blender -b --python-exit-code 1 -P tools/make_blend.py
 
 第一步在 `generated/` 生成静态校园 `campus.glb`、带待机、行走、奔跑和跳跃动作的 `walker.glb`、出生点数据和三张 4K 画面。只需要模型时可以省略 `--views`。
 
-第二步用 Blender 4.3.2 导入这两个 GLB 并写出 `generated/ErZhong.blend`，包含 10 个分组、18 个机位、两处带动画的水面和教室照明。装备单独放在默认隐藏的「10 光能装备」集合里。网页实时计算的物理碰撞、叶片摆动与路人不会随模型一起运行。再次导出前请另存手工改过的工程。
+第二步用 Blender 4.3.2 导入这两个 GLB 并写出 `generated/ErZhong.blend`，包含 10 个分组、34 个相机机位、3 处带动画的水面和教室照明。装备单独放在默认隐藏的「10 光能装备」集合里。网页实时计算的物理碰撞、叶片摆动与路人不会随模型一起运行。再次导出前请另存手工改过的工程。

@@ -1,10 +1,11 @@
+import {landscapeControls,viewport} from './landscape.js'
 import {$,icon,toast} from './ui.js'
 import {createStick,touchEditor} from './touch.js'
 import {spawn} from './motion.js'
 import {MathUtils as M} from 'three'
 export function controls(canvas,action){
   const held=new Set(),state={...spawn,zoom:4.25,fov:58,jump:false,joyX:0,joyY:0,fire:false}
-  const keyMap={KeyT:'car',KeyI:'bag',KeyC:'life',KeyB:'board',KeyJ:'jobs',KeyF:'air',KeyM:'map',KeyH:'help',KeyV:'pov',KeyP:'photo',KeyR:'reset'}
+  const keyMap={KeyT:'car',KeyI:'bag',KeyC:'life',KeyB:'board',KeyJ:'jobs',KeyF:'air',KeyM:'map',KeyH:'help',KeyV:'pov',KeyP:'photo',KeyR:'reset',KeyN:'contacts'}
   const sensitivity=$('sensitivity')
   let gain=1
   sensitivity.oninput=()=>{
@@ -15,6 +16,7 @@ export function controls(canvas,action){
     state.yaw-=dx*gain;state.pitch=M.clamp(state.pitch-dy*gain,-1.524,1.26)
   }
   window.addEventListener('keydown',e=>{
+    if(action('inScene')||e.isComposing)return
     if(layout.editing){if(e.code==='Escape')layout.cancel();return}
     if(e.code==='Escape'){action('close');return}
     if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches?.('select,input,summary'))return
@@ -33,18 +35,22 @@ export function controls(canvas,action){
   window.addEventListener('keyup',e=>held.delete(e.code))
   let drag=null,startX=0,startY=0,x=0,y=0,moved=false
   document.addEventListener('mousemove',e=>{
-    if(document.pointerLockElement===canvas)rotate(e.movementX*.0025,e.movementY*.0025)
+    if(document.pointerLockElement!==canvas)return
+    if(viewport.rotated)rotate(e.movementY*.0025,-e.movementX*.0025)
+    else rotate(e.movementX*.0025,e.movementY*.0025)
   })
   canvas.onpointerdown=e=>{
-    if(document.pointerLockElement||drag!==null)return
-    canvas.setPointerCapture(e.pointerId);drag=e.pointerId;startX=x=e.clientX;startY=y=e.clientY;moved=false
+    if(action('inScene')||document.pointerLockElement||drag!==null)return
+    const p=viewport.point(e)
+    canvas.setPointerCapture(e.pointerId);drag=e.pointerId;startX=x=p.x;startY=y=p.y;moved=false
   }
   canvas.onpointermove=e=>{
     if(e.pointerId!==drag)return
-    const r=e.pointerType==='touch'?2.7/Math.min(innerWidth,innerHeight):.0044
-    if(Math.hypot(e.clientX-startX,e.clientY-startY)>4)moved=true
-    rotate((e.clientX-x)*r,(e.clientY-y)*r)
-    x=e.clientX;y=e.clientY
+    const p=viewport.point(e)
+    const r=e.pointerType==='touch'?2.7/Math.min(viewport.width,viewport.height):.0044
+    if(Math.hypot(p.x-startX,p.y-startY)>4)moved=true
+    rotate((p.x-x)*r,(p.y-y)*r)
+    x=p.x;y=p.y
   }
   canvas.onpointerup=e=>{
     if(e.pointerId!==drag)return
@@ -56,6 +62,7 @@ export function controls(canvas,action){
   canvas.onlostpointercapture=()=>{drag=null}
   canvas.oncontextmenu=e=>e.preventDefault()
   canvas.onwheel=e=>{
+    if(action('inScene'))return
     if(action('isFlying'))state.fov=M.clamp(state.fov+e.deltaY*.024,22,84)
     else state.zoom=M.clamp(state.zoom+e.deltaY*.004,2.25,7)
     e.preventDefault()
@@ -146,6 +153,7 @@ export function controls(canvas,action){
       }
     }
   },{passive:false})
+  landscapeControls()
   const layout=touchEditor(action)
   $('over').onclick=e=>{if(e.target===$('over'))action('close')}
   return {state,poll,mode,clear}

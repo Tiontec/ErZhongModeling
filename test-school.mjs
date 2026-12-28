@@ -11,7 +11,7 @@ try {
     const {upperGallery}=await import('/src/gallery.js')
     const {buildArchitecture}=await import('/src/architecture.js')
     const {physics}=await import('/src/motion.js')
-    const {createSchool,schoolLocation}=await import('/src/school.js')
+    const {createSchool,schoolLocation,wingPairs,bridgeX,floorHeight}=await import('/src/school.js')
     const scene={add(){},userData:{}},boxes=[]
     buildArchitecture(scene,(...args)=>boxes.push(args))
     upperGallery(scene)
@@ -80,6 +80,18 @@ try {
           if(local()[1]<front+.25)throw Error('closed door did not stop player')
           if(!school.use())throw Error('open failed')
           settle();walk(u,front-1)
+          // Ensure the two differently furnished washrooms have a clear
+          // route past the partitions and into all six independent stalls.
+          if(x===-179&&z===-8&&floor===2&&front===4.5){
+            const aisle=u-.27
+            walk(aisle,3.25)
+            for(let i=0;i<6;i++){
+              const mid=1.86-i*1.56
+              walk(aisle,mid);walk(u+.64,mid);walk(aisle,mid)
+            }
+            walk(aisle,-7.21);walk(u,-8.16)
+            walk(aisle,-7.21);walk(aisle,3.25);walk(u,3.5)
+          }
           if(!schoolLocation(game.pos).includes(expected))throw Error('room name '+schoolLocation(game.pos))
           if(!school.use())throw Error('close failed')
           settle()
@@ -101,6 +113,27 @@ try {
         console.log('8 doors passed',x,z,s,floor)
       }
       console.log('24 classes, 12 offices and 12 washrooms passed',x,z,s)
+    }
+    // Traverse each bridge from a stair landing and repeat on each
+    // level. Include the roof and the open-air strip on the sixth floor.
+    for(const [cx,a,b,,,side] of wingPairs){
+      x=cx;z=a;sign=1
+      const u=side*bridgeX
+      for(let floor=2;floor<=7;floor++){
+        const h=(floor-1)*floorHeight
+        game.teleport(cx+side*20,a+7.88,h+.91)
+        settle()
+        walk(u,7.88)
+        walk(u,(b-a)/2)
+        if(!school.location.includes('连廊')||Math.abs(game.pos.y-h)>.05)throw Error('bridge '+[cx,a,floor])
+        walk(u,b-a-7.88)
+        walk(side*20,b-a-7.88)
+        if(Math.abs(game.pos.y-h)>.05)throw Error('bridge exit '+[cx,a,floor])
+      }
+      game.teleport(cx+side*20,a+9.42,5*floorHeight+.91)
+      settle()
+      walk(-side*20,9.42)
+      console.log('bridge and open gallery passed',cx,a,b)
     }
     return true
   })

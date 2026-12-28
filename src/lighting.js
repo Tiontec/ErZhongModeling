@@ -23,10 +23,11 @@ export function pathLights(scene,sites,night){
       `)
     }
     const plane=high?new T.PlaneGeometry(3.4,3.4):new T.PlaneGeometry(12,14).rotateX(-Math.PI/2)
-    const mesh=new T.InstancedMesh(plane,mat,sites.length*(high?2:1))
+    const count=high?sites.reduce((total,p)=>total+(p.length===3?1:2),0):sites.length
+    const mesh=new T.InstancedMesh(plane,mat,count)
     let j=0
-    for(const [x,z] of sites)for(const offset of high?[-.69,.69]:[0])
-      mesh.setMatrixAt(j++,new T.Matrix4().makeTranslation(x,high?5.74:.046,z+offset))
+    for(const [x,z,y,base] of sites)for(const offset of high&&(!y||base)?[-.69,.69]:[0])
+      mesh.setMatrixAt(j++,new T.Matrix4().makeTranslation(x,high?y||5.74:.046+(base||0),z+offset))
     root.add(mesh)
     return mat
   }

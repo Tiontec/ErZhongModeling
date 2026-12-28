@@ -1,3 +1,5 @@
+import {ramp} from './garage.js'
+import {west,westPaving,westLevel} from './grades.js'
 import {courtSteps} from './locations.js'
 import * as T from 'three'
 const urls=import.meta.glob('./assets/*.jpg',{eager:true,query:'?url',import:'default'})
@@ -16,20 +18,58 @@ export const district=[
 export const lanes=[
   [-39,165,10.5,294],[-130,52,184,11],[99,99,286,10],
   [55,184,9,175],[183,183,10,170],[147,171,191,9],[99,264,286,10],
-  [-127,140,184,7],[-144,40,8,154],[-214,52,8,178],
+  [-127,140,184,7],[-144,75,8,84],[-214,52,8,178],
   [-166,-29,111,8],[0,-23,628,16],[-236,95,23,635]
 ]
 export const gardens=[
-  [-179,12,14.9,7.6],...[-119,-103].flatMap(x=>[5.7,18.3].map(z=>[x,z,3.6,3.6])),[-177,99,33,10],
+  [-179,12,14.9,7.6],...[-119,-103].flatMap(x=>[5.7,18.3].map(z=>[x,z,3.6,3.6])),[-177,99,39,18],
   [-65,2,15,45],[21,31,18,26],[-20,31,15,26],
-  [-68,22,16,10],[-67,40,15,9],[-51,69,7,12],[-50,92,8,11],
-  [-90,79,14,4],[-117,79,14,4],[-78,61,15,4],[-130,61,15,4],
+  [-66.8,22,11.6,10],[-65.4,40,9.6,9],[-51,69,7,12],[-50,92,8,11],
+  [-90,79,14,4],[-117,79,14,4],[-113,60.8,12,3.6],[-130,61,15,4],
   [-92,95,9,3],[-114,95,9,3],[88,184,45,13],[147,184,45,13],
   [147,139,30,6],[87,226,30,6],[147,226,30,6],
   [-9,298,41,43]
 ]
-export const hoops=[-19,10,34].flatMap(x=>[128,164,200,236].map(z=>[x,z]))
+export const hoops=[-19,34].flatMap(x=>[128,164,200,236].map(z=>[x,z])).concat([[10,128]])
+export const badminton=[-.5,7.5,15.5].flatMap(x=>[154,170,186,202,218,234].map(z=>[x,z]))
 export const field={x:-98,z:327,r:39,half:44}
+// Red precast paving used on the walk from the teaching wings to the track.
+// Each quadrant is a pair of nested channels with a quarter-circle bend.
+function patternedTile(){
+  const rand=random(279)
+  const tex=canvasMap(512,512,(c,w,h)=>{
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+      c.save()
+      c.translate((i+.5)*128,(j+.5)*128)
+      c.fillStyle=['#b07b6d','#a87368','#a9796c','#af7e73'][Math.floor(rand()*4)]
+      c.fillRect(-64,-64,128,128)
+      c.strokeStyle='#664f45';c.lineWidth=2;c.strokeRect(-64,-64,128,128)
+      for(let k=0;k<4;k++){
+        for(const radius of [9,19,29]){
+          for(const light of [false,true]){
+            const u=light?1.3:0
+            c.beginPath()
+            c.moveTo(0,32-radius+u)
+            c.arc(32,32+u,radius,-Math.PI/2,Math.PI)
+            c.lineTo(32-radius,0)
+            c.strokeStyle=light?'#ce9685':'#6d4841'
+            c.lineWidth=1.2;c.stroke()
+          }
+        }
+        c.rotate(Math.PI/2)
+      }
+      c.restore()
+    }
+    const img=c.getImageData(0,0,w,h)
+    for(let i=0;i<img.data.length;i+=4){
+      const v=.85+rand()*.3
+      for(let k=0;k<3;k++)img.data[i+k]*=v
+    }
+    c.putImageData(img,0,0)
+  })
+  tex.wrapS=tex.wrapT=T.RepeatWrapping
+  return tex
+}
 export async function environment(scene) {
   const loader=new T.TextureLoader()
   const files=await Promise.all('sky concrete_pavement concrete_tiles_02 brick_pavement_02 leafy_grass asphalt_02 brushed_concrete_2'.split(' ').map(k=>loader.loadAsync(urls['./assets/'+k+'.jpg'])))
@@ -62,13 +102,17 @@ export function ground(scene,maps,boxes){
   shade.colorSpace=T.NoColorSpace
   const batches=new Map()
   const materials={
+    tileApron:[maps.tile,2.7,[2.65,2.58,2.4]],
     grass:[maps.grass,4.5,[.32,.69,.19]],stone:[maps.stone,3.6,[1.49,1.67,1.85]],
     forecourt:[maps.tile,3.2,[2.26,2.3,2.29]], sidewalk:[maps.red,3.5,[3.7,1.97,1.49]],
     street:[maps.road,7.4,[1.24,1.38,1.59]],path:[maps.grit,6,[1.22,1.36,1.62]],
-    court:[maps.grit,6,[1.34,1.43,1.49]],run:[maps.grit,2.8,[1.8,.28,.16]],
-    teal:[maps.grit,3,[.28,1.,1.33]]
+    inset:[patternedTile(),1.6,[1.1,1.04,1.05]],
+    soil:[maps.grass,5,[1.26,.73,.39]],
+    court:[maps.grit,6,[.021,.53,3.05]],run:[maps.grit,2.8,[2.43,.29,.24]],
+    green:[maps.grit,3,[.04,1.49,1.16]],sky:[maps.grit,3,[.20,2.05,4.4]]
   }
   const group=new T.Group();group.name='道路、广场、运动场';scene.add(group)
+  scene.userData.westRoad=westPaving(group,maps,materials.inset[0])
   const surfaces=[]
   function plane(x,z,w,d,key,layer=0,tint=1){
     surfaces.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,key,layer,tint})
@@ -90,7 +134,7 @@ export function ground(scene,maps,boxes){
       const line=[]
       for(let j=1;j<xs.length;j++){
         const l=xs[j-1],r=xs[j],p=row.find(p=>p.x0<=l&&p.x1>=r)
-        if(!p)continue
+        if(!p||p.key==='opening')continue
         const last=line.at(-1)
         if(last&&last.r===l&&last.key===p.key&&last.tint===p.tint&&last.layer===p.layer)last.r=r
         else line.push({l,r,u,v,key:p.key,layer:p.layer,tint:p.tint})
@@ -121,7 +165,7 @@ export function ground(scene,maps,boxes){
   function decal(x,z,w,d,map,layer=8){
     const mat=new T.MeshLambertMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetUnits:-layer,polygonOffsetFactor:-layer*.125})
     const mesh=new T.Mesh(new T.PlaneGeometry(w,d),mat)
-    mesh.receiveShadow=true;mesh.position.set(x,.002*layer,z);mesh.rotation.x=-Math.PI/2;mesh.renderOrder=layer
+    mesh.receiveShadow=true;mesh.position.set(x,.002*layer+westLevel(x,z),z);mesh.rotation.x=-Math.PI/2;mesh.renderOrder=layer
     group.add(mesh)
   }
   plane(0,120,1900,1900,'grass',-3)
@@ -137,7 +181,7 @@ export function ground(scene,maps,boxes){
   plane(-100,81,88,51,'forecourt',1)
   plane(-61,32,32,9,'sidewalk',1)
   plane(-55,36,18,6,'sidewalk',1)
-  plane(8,181,83,151,'court',1)
+  plane(8,182,83,151,'court',1)
   plane(-2,-8,47,24,'path',1)
   for(const [x,z,w,d] of lanes){
     const tall=d>w,external=w>=600||d>=600
@@ -147,6 +191,35 @@ export function ground(scene,maps,boxes){
     for(const j of [-1,1])plane(x+(tall?j*(w/2+.1):0),z+(tall?0:j*(d/2+.1)),tall?.19:w,tall?d:.19,'stone',4,1.08)
   }
   for(const p of gardens)plane(...p,'grass',4)
+  // 12.27, video F23B. End the road in the plaza. The brick trail
+  // continues under the canopy between the two classroom ends.
+  plane(-144,18,16,44,'tileApron',4,.92)
+  plane(west.x,25,13.2,30,'tileApron',4,.92)
+  plane(-144.6,-12.9,14,26.2,'grass',5,.83)
+  plane(-144.7,-11.5,2.39,24,'inset',6,.86)
+  plane(-144.5,1.62,14.5,3.64,'inset',6)
+  plane(-144.7,.5,2.41,5.6,'inset',7,.96)
+  plane(-177,99,2.4,18,'sidewalk',5,.81)
+  plane(-165,99,26,2.4,'sidewalk',5,.81)
+  // Broad steps down to the track and the shaded red pedestrian path.
+  plane(-46.87,181,5.1,248,'inset',5,.91)
+  plane(-32.66,180,2.82,151,'inset',5,.91)
+  plane(-39,52,11.1,10.6,'path',5,1.11)
+  plane(-39,99,11.1,10.6,'path',5,1.11)
+  plane(-52.73,188,6.43,66,'soil',5,.67)
+  plane(-54,242,9,36,'path',5,1.09)
+  plane(-39,264,12,10,'path',6,1.02)
+  plane(-35,262,11.5,5.2,'inset',5,.95)
+  plane(-10.5,260.65,39,6.6,'inset',5,.95)
+  plane(23,257.96,48,2.3,'inset',5,.95)
+  plane(49.7,181,2.4,151,'inset',5,.91)
+  plane(55,180,8.8,147,'path',5,1.17)
+  // 04:06–05:11, a concrete walk through the trees between the residences.
+  plane(119,181.65,113.4,33.1,'soil',5,.91)
+  plane(118,176.47,111,16.5,'grass',6,.86)
+  plane(118,184.5,119.68,8.2,'path',7,1.21)
+  plane(118,170.8,120,9,'path',7,1.21)
+  plane(119,184.5,8.1,52,'path',7,1.21)
   // 493, 510 and 511: brick walk with a fork under the trees.
   plane(6,courtSteps.z+4.1,71.8,8.2,'grass',4,.66)
   plane(56.04,139.5,2.05,12.6,'sidewalk',5,.86)
@@ -160,12 +233,20 @@ export function ground(scene,maps,boxes){
   plane(191.21,186,6.4,22.98,'stone',5)
   plane(175.22,186,5.16,121,'sidewalk',3)
   paintCourts(decal,plane)
+  // Use the same footprint as the physics ground and garage mesh.
+  plane((ramp.west+ramp.east)/2,(ramp.north+ramp.south)/2,ramp.east-ramp.west,ramp.south-ramp.north,'opening',99)
+  plane(-214,10,14,64,'path',5)
+  plane(-208,8,3.95,49,'stone',6)
+  plane(-214,72,9,20,'inset',5)
+  plane(34,68,5.5,43,'street',5)
+  plane(29,67,3,38,'grass',4)
+  plane(-177,99,41,21,'grass',4)
   pave()
   const crossing=canvasMap(1024,512,(c,w,h)=>{
     c.fillStyle='#faf6df'
     for(let i=0;i<11;i++)c.fillRect(i*w/11,0,w/21,h)
   })
-  for(const [x,z,w,d] of [[-39,52,10,4],[-144,52,8,4],[55,99,8,4],[55,171,8,4],[courtSteps.x,99,9,9],[183,99,9,4],[-39,99,10,4],[-39,264,10,4]])decal(x,z,w,d,crossing)
+  for(const [x,z,w,d] of [[-39,52,10,4],[-144,52,8,4],[west.x,52,8,4],[55,99,8,4],[55,171,8,4],[courtSteps.x,99,9,9],[183,99,9,4],[-39,99,10,4],[-39,264,10,4]])decal(x,z,w,d,crossing)
   const hatch=canvasMap(1024,512,(c,w,h)=>{
     c.strokeStyle='#ffd775';c.lineWidth=3
     for(let i=-5;i<15;i++){
@@ -180,9 +261,9 @@ export function ground(scene,maps,boxes){
     for(const k of ['position','uv','color'])g.setAttribute(k,new T.Float32BufferAttribute(b[k],k==='uv'?2:3))
     g.setIndex(b.index);g.computeVertexNormals()
     const m=new T.MeshLambertMaterial({map:materials[b.key][0],vertexColors:true})
-    if(['stone','forecourt','path','sidewalk','street'].includes(b.key)){
+    if(['stone','forecourt','path','sidewalk','street','inset'].includes(b.key)){
       m.bumpMap=m.map
-      m.bumpScale=b.key==='sidewalk'?.024:.016
+      m.bumpScale=b.key==='sidewalk'||b.key==='inset'?.024:.016
     }
     m.onBeforeCompile=s=>{
       s.uniforms.contactMap={value:shade}
@@ -210,7 +291,7 @@ function paintCourts(decal,plane){
     c.scale(W/18,H/30);c.lineWidth=.072;c.strokeStyle='#fffce8'
     c.strokeRect(1.5,1,15,28)
     function arc(x,y,r,a=0,b=Math.PI*2){c.beginPath();c.arc(x,y,r,a,b);c.stroke()}
-    arc(9,15,1.8);c.fillStyle='#b05a41c0'
+    arc(9,15,1.8);c.fillStyle='#214fa2cc'
     for(let i=0;i<2;i++){
       c.strokeRect(6.55,1,4.9,5.8);c.fillRect(6.55,1,4.9,5.8)
       arc(9,6.8,1.8);arc(9,2.575,6.75,-.233,Math.PI+.233)
@@ -219,10 +300,25 @@ function paintCourts(decal,plane){
     }
   })
   for(const [x,z] of hoops){
-    plane(x,z,19,31,'run',2,.85)
-    plane(x,z,15.2,28.2,'teal',3,.83)
+    plane(x,z,15.2,28.2,x<0&&z>=200?'green':'run',3,.92)
     decal(x,z,18,30,courtLines)
   }
+  // One decal draws all eighteen courts. Their blue surround is shared.
+  const lines=canvasMap(768,3072,(c,W,H)=>{
+    c.scale(W/24,H/96);c.translate(4.5,-146)
+    c.lineWidth=.055;c.strokeStyle='#ebfff9'
+    for(const [x,z] of badminton){
+      c.strokeRect(x-3.05,z-6.7,6.1,13.4)
+      c.strokeRect(x-2.59,z-6.7,5.18,13.4)
+      c.strokeRect(x-3.05,z-5.94,6.1,11.88)
+      c.strokeRect(x-3.05,z-1.98,6.1,3.96)
+      c.beginPath();c.moveTo(x-3.05,z);c.lineTo(x+3.05,z)
+      for(const s of [-1,1]){c.moveTo(x,z+s*1.98);c.lineTo(x,z+s*6.7)}
+      c.stroke()
+      plane(x,z,6.1,13.4,'sky',3)
+    }
+  })
+  decal(7.5,194,24,96,lines)
   const {x,z,r,half}=field
   const track=canvasMap(1280,2560,(c,W,H)=>{
     c.translate(W/2,H/2);c.scale(W/88,H/176)

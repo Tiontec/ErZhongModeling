@@ -1,0 +1,50 @@
+/* Body's content box is the game's logical screen. Size queries and cqw/cqh
+   keep all panels responsive to that rectangle, including in portrait lock. */
+body{
+  container-type:size;
+  --safe-left:env(safe-area-inset-left,0px);
+  --safe-right:env(safe-area-inset-right,0px);
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px)
+}
+body.quarterTurn{
+  inset:0 auto auto 0;transform-origin:0 0;
+  transform:rotate(90deg) translateY(-100%);
+  --safe-left:env(safe-area-inset-top,0px);
+  --safe-right:env(safe-area-inset-bottom,0px);
+  --safe-top:env(safe-area-inset-right,0px);
+  --safe-bottom:env(safe-area-inset-left,0px)
+}
+#manual .heading{gap:9px}
+#orientation{
+  display:flex;align-items:center;padding:3px;gap:3px;
+  background:#e7eee5;border-radius:14px;margin-left:auto
+}
+#orientation button{
+  min-height:34px;padding:0 11px;border-radius:11px;
+  font-weight:650;font-size:13px;white-space:nowrap
+}
+#orientation svg{width:17px;height:17px}
+#orientation #landscape{color:#fff;background:#154d3c}
+#orientation #landscape[aria-pressed=true]{background:#d5f693;color:#154d3c}
+#orientation #restoreScreen:not(:disabled){background:#fff}
+#orientation button:disabled{cursor:default;color:#617969}
+#orientation button:focus-visible{outline-color:#3b8151}
+#hud #turnScreen[aria-pressed=true]{color:#d5f693;border-color:#d5f693}
+@container (max-width:520px){
+  #manual .heading small{display:none}
+  #manual .heading{gap:4px}
+  #manual h2{font-size:20px}
+  #orientation button{padding:0 8px}
+}
+@container (max-width:366px) and (orientation:portrait){
+  #hud #modes button span{display:none}
+  #hud #modes button{padding:0 6px}
+  #hud nav{gap:4px}
+  #hud #map{width:73px;height:73px}
+}
+@container (max-width:630px) and (orientation:landscape){
+  #hud #modes button span{display:none}
+}
+/* The keyboard can cut a wide chat window down to a single column. */
+#phone{container-type:size}

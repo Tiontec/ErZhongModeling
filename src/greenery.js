@@ -346,11 +346,11 @@ export function createGreenery(scene) {
     scene.add(mesh);
     return mesh;
   }
-  function tree(x,z,height=9) {
-    const type=Math.floor(r(0,3));
+  function tree(x,z,height=9,spread=1,base=0,species) {
+    const type=species??Math.floor(r(0,3));
     const q=new T.Quaternion().setFromAxisAngle(up,r(0,6.28));
-    const s=height/9,width=s*r(.87,1.1);
-    const p=V(x,0,z);
+    const s=height/9,width=s*r(.87,1.1)*spread;
+    const p=V(x,base,z);
     const transform=new T.Matrix4().compose(p,q,V(width,s,width));
     trees[type].push({transform,p});
     shadows.push([x,z,width*7,width*7]);

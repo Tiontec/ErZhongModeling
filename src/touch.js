@@ -1,10 +1,11 @@
+import {viewport} from './landscape.js'
 import {$,toast,icon} from './ui.js'
 import './touch.css'
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 
 function sprintReach(center,scale,safeTop){
-  const target=innerWidth>=innerHeight?Math.max(safeTop+97,innerHeight/4):center-184*scale
+  const target=viewport.width>=viewport.height?Math.max(safeTop+97,viewport.height/4):center-184*scale
   return clamp((center-target)/scale,108,(center-safeTop)/scale-24)
 }
 
@@ -45,8 +46,9 @@ export function createStick(state,action){
   }
   function drag(e){
     if(pointer!==e.pointerId||state.runLocked)return
-    const x=(e.clientX-originX)*scale
-    const y=(e.clientY-originY)*scale
+    const p=viewport.point(e)
+    const x=(p.x-originX)*scale
+    const y=(p.y-originY)*scale
     const len=Math.hypot(x,y)
     const magnitude=clamp((len-3)/37,0,1)
     const slope=magnitude/Math.max(len,.01)
@@ -62,9 +64,9 @@ export function createStick(state,action){
     if(pointer!==null)return
     reset();pointer=e.pointerId;el.setPointerCapture(pointer)
     // Use the same coordinates for the visible target and its swept hit area.
-    const r=el.getBoundingClientRect()
+    const r=viewport.rect(el)
     originX=r.left+r.width/2;originY=r.top+r.height/2;scale=116/r.width
-    const safeTop=$('touchScreen').getBoundingClientRect().top
+    const safeTop=viewport.rect($('touchScreen')).top
     reach=sprintReach(originY,1/scale,safeTop)
     el.style.setProperty('--reach',reach+'px')
     drag(e)
@@ -136,7 +138,7 @@ export function touchEditor(action){
   let saved=read(),draft=null,selected='stick',rect,orientation,defaults
   const history={wide:[],tall:[]}
   function measure(){
-    rect=screen.getBoundingClientRect()
+    rect=viewport.rect(screen)
     const {width:w,height:h}=rect
     orientation=w>=h?'wide':'tall'
     const compact=w<385?.85:1
@@ -228,14 +230,15 @@ export function touchEditor(action){
     node.onpointerdown=e=>{
       if(active||e.target.closest('#touchCancel'))return
       if(key)choose(key)
-      const bounds=(key?node:tools).getBoundingClientRect()
-      active={id:e.pointerId,offsetX:e.clientX-bounds.left-bounds.width/2,
-        offsetY:e.clientY-bounds.top-bounds.height/2,dir:orientation,start:true}
+      const bounds=viewport.rect(key?node:tools),p=viewport.point(e)
+      active={id:e.pointerId,offsetX:p.x-bounds.left-bounds.width/2,
+        offsetY:p.y-bounds.top-bounds.height/2,dir:orientation,start:true}
       node.setPointerCapture(e.pointerId)
     }
     node.onpointermove=e=>{
       if(!active||active.id!==e.pointerId||orientation!==active.dir)return
-      const x=e.clientX-rect.left-active.offsetX,y=e.clientY-rect.top-active.offsetY
+      const p=viewport.point(e)
+      const x=p.x-rect.left-active.offsetX,y=p.y-rect.top-active.offsetY
       if(key){
         if(active.start){record();active.start=false}
         change(key,x,y,position(key)[2])

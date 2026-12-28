@@ -1,3 +1,5 @@
+import {ramp,rampLevel} from './garage.js'
+import {westLevel} from './grades.js'
 import * as T from 'three'
 import {createWalker} from './walker.js'
 import {$,toast} from './ui.js'
@@ -32,7 +34,7 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
   scene.add(group)
   const actors=[]
   for(const [i,[name,stop,x,z]] of people.entries()){
-    const actor=await createWalker({variation:i+1,low:true,backpack:i!==1})
+    const actor=await createWalker({variation:[2,1,1][i],style:[18,1,19][i],low:true,backpack:i!==1})
     actor.root.position.set(x,.02,z)
     actor.root.rotation.y=Math.PI/2
     group.add(actor.root)
@@ -46,6 +48,7 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
     const badge=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthWrite:false}))
     badge.position.y=2.1;badge.scale.set(1.49,.44,1)
     actor.root.add(badge)
+    actor.badge=badge
     if(stop===8){
       for(const [w,h,d,y,color] of [[.65,.9,2,.46,0x176052],[.74,.08,2.14,.94,0xffd486],[.91,.12,2.45,2.52,0xffa449]]){
         const part=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color}))
@@ -103,11 +106,14 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
     const schedule=schedules.filter(([start])=>start<=data.time).at(-1)[1]
     const txt=time+' '+schedule+'　¥'+data.money+(data.boost>0?' ⚡'+Math.ceil(data.boost):'')
     if($('life').textContent!==txt)$('life').textContent=txt
-    $('talk').hidden=near<0
-    if(near>=0){
-      const label=near===1?'饭堂 · 取餐 / 购买':'对话 · '+people[near][0]
-      if($('talk').textContent!==label)$('talk').textContent=label
+  }
+  function errand(id){
+    if(id===18&&data.stage===0){
+      data.stage=1;toast('去饭堂取餐 · 点时钟可直达')
+    }else if(id===19&&data.stage===2){
+      data.money+=8;data.stage=3;toast('送餐完成 · 饭卡 +¥8')
     }
+    save()
   }
   function open(i){
     const page=$('story'),options=$('choices')
@@ -164,11 +170,15 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
     if(Array.isArray(p)&&[3,4].includes(p.length)&&p.every(Number.isFinite)&&Math.abs(p[0])<250&&p[1]>-32&&p[1]<413){
       const inside=schoolLocation({x:p[0],y:p[3]||0,z:p[1]})
       const height=T.MathUtils.clamp(p[3]||0,0,inside?22.6:6)
-      game.teleport(p[0],p[1],height+.91);state.yaw=p[2]
+      const basement=p[3]<-1&&p[0]>ramp.foot&&p[0]<ramp.east&&p[1]>=ramp.south&&p[1]<-7
+      const slope=rampLevel(p[0],p[1])
+      const floor=basement?-ramp.depth:slope<0?slope:Math.max(height,westLevel(p[0],p[1]))
+      game.teleport(p[0],p[1],floor+.91);state.yaw=p[2]
       if(inside)state.pitch=-.12
     }
   }
-  return {tick,restore,open:()=>open(-1),talk:()=>{if(near>=0)open(near)},
+  return {tick,restore,errand,actors,open:()=>open(-1),talk:()=>{if(near>=0)open(near)},
+    get near(){return near},get stage(){return data.stage},get day(){return data.day},get time(){return data.time},
     reward:amount=>{data.money+=amount;save()},get boost(){return data.boost>0},
     get goal(){return data.stage<3?people[data.stage].slice(2):null}}
 }

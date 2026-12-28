@@ -1,0 +1,62 @@
+import {strict as assert} from 'node:assert'
+import {classmates,reply} from './src/classmates.js'
+
+assert.equal(classmates.length,20)
+assert.equal(new Set(classmates.map(p=>p.name)).size,20)
+assert.equal(new Set(classmates.map(p=>p.story)).size,20)
+const base={time:1005,day:1,met:true,stage:0,location:'永盛楼'}
+const firstPuzzles=new Set()
+for(const [i,p] of classmates.entries()){
+  assert.equal(p.id,i)
+  assert.equal(p.gender,i%2?'男':'女')
+  assert.equal(p.variation===2,p.gender==='女')
+  for(const field of ['club','hobby','topic','hello','story','tip','place','question','accent'])assert.ok(p[field])
+  assert.match(p.accent,/^#[0-9a-f]{6}$/i)
+  const memory={}
+  const say=(s,x)=>reply(p,s,memory,{...base,...x})
+  assert.match(say('你好'),new RegExp(p.name))
+  assert.match(say('你叫什么名字'),new RegExp(p.name))
+  assert.match(say('你在哪里？'),new RegExp(p.place))
+  assert.match(say('你是男生还是女生？'),new RegExp(p.gender+'生'))
+  assert.equal(say('你喜欢什么？'),p.topic)
+  assert.equal(say('为什么'),p.story)
+  assert.equal(say('然后呢'),p.tip)
+  assert.notEqual(say('你好'),say('你好'))
+  assert.match(say('我叫小竹，你呢？'),/小竹/)
+  assert.match(say('我喜欢打篮球'),/打篮球/)
+  const stored=JSON.parse(JSON.stringify(memory))
+  assert.match(reply(p,'我叫什么名字？',stored,base),/小竹.+打篮球/)
+  assert.doesNotMatch(reply(p,'我叫什么？',{},base),/你是小竹/)
+  assert.match(say('校园里现在几点了'),/16:45/)
+  assert.match(say('我在哪里？'),/永盛楼/)
+  assert.match(say('怎么去食堂'),/09/)
+  assert.match(say('宿舍在哪'),/20/)
+  assert.match(say('怎么接送餐委托'),/取餐/)
+  assert.match(say('校刊任务'),/竹影/)
+  assert.match(say('任务进度',{stage:1}),/篮球场/)
+  assert.match(say('任务进度',{stage:2}),/拍照/)
+  assert.match(say('任务进度',{stage:3}),/竹影小径/)
+  assert.match(say('任务进度',{stage:4}),/最后一页/)
+  assert.match(say('我今天很难过'),/我在听/)
+  assert.match(say('嗨',{day:2,time:375}),/早上好.*昨天/)
+  assert.match(say('我是新同学，能认识你吗'),/好呀/)
+  assert.match(say('加微信吗'),/游戏/)
+  assert.match(say('你是真人吗'),/虚构/)
+  const question=say('来猜谜')
+  firstPuzzles.add(question)
+  assert.match(question,/提示/)
+  const hint=say('提示')
+  assert.notEqual(question,hint)
+  assert.equal(hint,say('提示'))
+  const answer=say('答案').match(/「(.+?)」/)[1]
+  const secondMemory={}
+  assert.equal(reply(p,'猜谜',secondMemory,base),question)
+  assert.match(reply(p,answer,secondMemory,base),/答对/)
+  assert.notEqual(reply(p,'下一题',secondMemory,base),question)
+  for(const s of [p.question,'我喜欢你','123','什么','没事','<script>','叫我<script>','🍵','快说','',null,'x'.repeat(8000)]){
+    const result=say(s)
+    assert(result&&result.length<145&&!/undefined|<script>/.test(result))
+  }
+}
+assert.equal(firstPuzzles.size,20)
+console.log('PASS 20 classmates, distinct anecdotes and puzzles, profile recall, location, time, school story and chat follow-ups')

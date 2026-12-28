@@ -25,7 +25,7 @@ try {
   await page.waitForSelector('#loading',{state:'hidden',timeout:180000})
   console.log(await page.title(),await page.inputValue('#quality'))
   assert.equal(await page.inputValue('#quality'),'high')
-  assert.equal(await page.locator('#stops button').count(),20)
+  assert.equal(await page.locator('#stops button').count(),38)
   assert.equal(await page.locator('#shadows').isChecked(),true)
   if(new URL(url).searchParams.get('stop')==='17')assert.match(await page.innerText('#where'),/⑥/)
   await page.screenshot({path:out+'/live24.jpg',quality:93})

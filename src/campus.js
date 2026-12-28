@@ -1,5 +1,11 @@
+import {woodedSteps} from './woodsteps.js'
+import {westWalk} from './west.js'
+import {eastWalk} from './east.js'
+import {cultureWalk} from './culture.js'
+import {west,westLevel} from './grades.js'
 import {pathLights} from './lighting.js'
 import {sportsTerrace} from './terrace.js'
+import {campusWalk} from './walkways.js'
 import {courtyardPond,diningPond} from './water.js'
 import {bambooPatches} from './locations.js'
 import * as T from 'three'
@@ -34,8 +40,10 @@ export function campus(scene,solid,maps){
     const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map,transparent:true,alphaTest:.3}))
     m.position.set(x,y,z);m.rotation.y=theta;m.receiveShadow=true;m.name=text;group.add(m)
   }
-  function tree(x,z,h=8+rng()*4){
-    green.tree(x,z,h);solid(x,z,.43,.43,h*.35)
+  function tree(x,z,h=8+rng()*4,spread=1,base=0,species){
+    green.tree(x,z,h,spread,base,species)
+    const size=Math.max(.32,.43*spread*h/9)
+    solid(x,z,size,size,h*.35,base)
   }
   function hedge(x,z,w,d,h=.66){
     green.hedge(x,z,w,d,h);solid(x,z,w,d,h)
@@ -51,29 +59,32 @@ export function campus(scene,solid,maps){
   }
   const lamps=[]
   function lamp(x,z,banner=false){
-    lamps.push([x,z])
-    pillar(x,0,z,.074,5.45,gray);pillar(x,0,z,.16,.56,iron);pillar(x,.55,z,.105,1.27,iron)
-    pillar(x,5.15,z,.14,.22,iron)
-    box(x,5.42,z,.15,.11,1.42,iron)
+    const y=westLevel(x,z)
+    lamps.push(y?[x,z,5.74+y,y]:[x,z])
+    pillar(x,y,z,.074,5.45,gray);pillar(x,y,z,.16,.56,iron);pillar(x,y+.55,z,.105,1.27,iron)
+    pillar(x,y+5.15,z,.14,.22,iron)
+    box(x,y+5.42,z,.15,.11,1.42,iron)
     for(let s of [-.69,.69]){
-      pillar(x,5.46,z+s,.09,.14,iron)
-      ellip(x,5.74,z+s,.24,.26,.24,0xfffce6)
-      pillar(x,5.96,z+s,.245,.056,iron)
+      pillar(x,y+5.46,z+s,.09,.14,iron)
+      ellip(x,y+5.74,z+s,.24,.26,.24,0xfffce6)
+      pillar(x,y+5.96,z+s,.245,.056,iron)
       if(banner){
-        box(x,4.63,z+s*.52,.05,.06,.78,iron)
-        pillar(x,4.29,z+s,.013,.34,0xeeb450)
-        ellip(x,3.99,z+s,.211,.316,.211,0xe02c1c)
-        pillar(x,3.67,z+s,.099,.055,0xffb931)
-        pillar(x,3.35,z+s,.032,.32,0xbf3521)
+        box(x,y+4.63,z+s*.52,.05,.06,.78,iron)
+        pillar(x,y+4.29,z+s,.013,.34,0xeeb450)
+        ellip(x,y+3.99,z+s,.211,.316,.211,0xe02c1c)
+        pillar(x,y+3.67,z+s,.099,.055,0xffb931)
+        pillar(x,y+3.35,z+s,.032,.32,0xbf3521)
       }
     }
-    solid(x,z,.24,.24,5.2)
+    solid(x,z,.24,.24,5.2,y)
   }
   for(const [x,z,v,k] of bambooPatches){
     green.bamboo(x,z,v,k);solid(x,z,1,1,3)
   }
   const flows=[diningPond(group,maps)]
   for(const [x,z,w,d] of gardens){
+    // These courtyards have independent trails and planting plans.
+    if(x===-177||z===184)continue
     if(x===-9&&z===298){
       const grove=random(510)
       for(let i=-3;i<=3;i++)for(let side of [-1,1])for(let k=0;k<3;k++){
@@ -127,18 +138,19 @@ export function campus(scene,solid,maps){
     sign('砥砺前行',-111,1.66,12+side*.22,1.6,.43,rot,'#b6202a','#ffde72')
   }
   for(let x=-209;x<=-50;x+=9.4){
-    if(Math.abs(x+144)<6)continue
-    for(let z of [44.9,59.5])tree(x,z,8.5+rng()*3)
+    if(Math.abs(x+144)<6||Math.abs(x-west.x)<5.6)continue
+    for(let z of [44.9,59.5])if(x> -206)tree(x,z,8.5+rng()*3,1,westLevel(x,z))
   }
   for(let z=17;z<=298;z+=10){
     if([52,99,140,264].some(x=>Math.abs(x-z)<7))continue
-    tree(-46,z);tree(-32,z)
+    if(z<107||z>247)tree(-46,z)
+    tree(-32,z)
     if(z>105&&z<253&&Math.abs(z-171)>5)tree(51,z)
   }
   for(let x=46;x<243;x+=11)if(Math.abs(x-55)>6&&Math.abs(x-183)>6){
     tree(x,91);tree(x,271)
   }
-  for(let z=8;z<143;z+=10)if(Math.abs(z-52)>6)tree(-219,z,11+rng())
+  for(let z=8;z<143;z+=10)if(Math.abs(z-52)>6)tree(-219,z===8?4:z,11+rng())
   // 清心路: keep the canteen entrance and the east–west crossing clear.
   for(let z=114;z<=252;z+=8){
     if(Math.abs(z-171)<7||Math.abs(z-186)<15)continue
@@ -174,16 +186,15 @@ export function campus(scene,solid,maps){
     tree(-149+rng()*2,z)
     if(z<220)tree(-70+rng()*7,z)
   }
-  for(let x=-207;x<-51;x+=12)tree(x,146)
+  for(let x=-207;x<-51;x+=12)if(x< -135||x> -56)tree(x,146)
   for(let x=-250;x<=245;x+=12){
     tree(x,-35);if(x>-26&&x<26)continue
     if(x>-68&&x<42)tree(x,4,11.3)
     if(x>42)tree(x,64+rng()*8,11+rng()*2)
   }
-  for(let x=-198;x<-20;x+=28)if(Math.abs(x+144)>6)lamp(x,45.8,true)
-  for(let z=23;z<291;z+=26)if(Math.abs(z-52)>7)lamp(-45.1,z,z<110)
-  for(let z=116;z<250;z+=27)if(z!==143)lamp(60,z)
-  for(let x=-128;x<-51;x+=28)bench(x,93)
+  for(let x=-198;x<-20;x+=28)if(Math.abs(x+144)>6&&Math.abs(x-west.x)>3)lamp(x,45.8,true)
+  for(let z=23;z<110;z+=26)if(Math.abs(z-52)>7)lamp(-45.1,z,true)
+  for(let x=-128;x<-51;x+=28)if(x!==-100)bench(x,93)
   for(let x=-29;x<32;x+=58)for(let z of [18,43]){lamp(x,z,true);bench(x+1.8,z)}
   lamp(-53,29.8,true);lamp(-53,44,true);bench(-57,42);bench(-60,24.4)
   hedge(-46.7,34,1.5,8,.64)
@@ -209,12 +220,12 @@ export function campus(scene,solid,maps){
   sign('树人广场',-33,2.28,58.45,1.72,.54,Math.PI)
   sign('➤',-33,1.76,58.45,.43,.43,Math.PI)
   sign('向上 向善',-33.63,.94,58.45,.4,1.43,Math.PI,'#fcf6e7','#a32528')
-  for(let i=0;i<8;i++){
-    const x=-57-3.55*i
-    box(x,0,52.25,1.58,.18,.43,0x303235)
-    box(x,.18,52.25,1.46,.42,.25,0xf8b42b)
-    for(const u of [-.55,.55])box(x+u,.18,52.25,.22,.43,.27,0x24231d)
-    solid(x,52.25,1.58,.43,.6)
+  for(let i=0;i<4;i++){
+    const x=-57-3.55*i,y=westLevel(x,52.25)
+    box(x,y,52.25,1.58,.18,.43,0x303235)
+    box(x,y+.18,52.25,1.46,.42,.25,0xf8b42b)
+    for(const u of [-.55,.55])box(x+u,y+.18,52.25,.22,.43,.27,0x24231d)
+    solid(x,52.25,1.58,.43,.6,y)
   }
   for(const z of [154,202])for(let i=0;i<14;i++)
     box(179.4+i*.55,.025,z,.54,.065,.4,i%2?0xeeb92c:0x34373a)
@@ -289,14 +300,13 @@ export function campus(scene,solid,maps){
     for(let i=-21;i<=21;i++)put('block',x+i*.17,1.19,z+j*.9,.012,3,.012,cream,j*.65)
     for(let i=0;i<14;i++)box(x,i*.17,z+j*(1.81-i*.13),7.3,.01,.01,cream)
   }
-  // Track activity centre, terraces and railings.
-  box(-71,0,230,28,6,13,0xe6d8b1);solid(-71,230,28,13,6.5)
-  box(-71,6,230,29,.43,14,cream)
-  for(let i=-4;i<=4;i++){
-    box(-71+i*3,1.2,236.55,2.49,3.53,.18,0x31505c)
-    box(-71+i*3,1.2,236.69,.09,3.53,.1,gray)
-  }
-  sign('体育活动中心',-71,5.41,236.55,10,.94,0,'transparent','#a31e19')
+  const survey={group,maps,box,put,pillar,ellip,solid,sign,tree,hedge,lamps,flows}
+  campusWalk(survey)
+  cultureWalk(survey)
+  westWalk(survey)
+  eastWalk(survey)
+  woodedSteps(survey)
+  // Track terraces and railings.
   for(let i=0;i<9;i++){
     box(-55.3+i*.84,0,326,.87,(i+1)*.26,64,0xb2ab9e)
     solid(-55.3+i*.84,326,.84,64,(i+1)*.26)
@@ -333,9 +343,6 @@ export function campus(scene,solid,maps){
   fence(-221,6,.42,76);fence(-221,104,.42,88)
   fence(-139,148,164,.42);fence(-57,184,.42,72)
   fence(-102,220,90,.42);fence(-147,316,.42,192);fence(-90,412,114,.42)
-  for(const z of [45,59]){box(-221,0,z,1.84,6,1.59,cream);solid(-221,z,1.9,1.63,6)}
-  box(-221,5.63,52,2,1.42,16,0xd39d54)
-  sign('高州市第二中学  西门',-219.98,6.29,52,13,1.29,Math.PI/2)
   // Low forested ridges in the unbuilt areas. The silhouettes are outside the playable paths.
   const hills=new T.PlaneGeometry(2080,2080,174,174).rotateX(-Math.PI/2)
   const verts=hills.attributes.position,vcolors=[]
@@ -343,7 +350,9 @@ export function campus(scene,solid,maps){
     const x=verts.getX(i),z=verts.getZ(i)+174
     const offset=Math.max(z-427,x-244,-z-240,-x-420,Math.min(z-283,x-50),Math.min(76-z,x-57,z-7),Math.min(-x-150,z-164,212+x),Math.min(-x-68,z-162,210-z,208+x))
     const h=Math.min(1,Math.max(0,offset/78))*(41+10*Math.sin(x*.029+z*.03)+9*Math.cos(x*.054)+rng()*9)
-    verts.setXYZ(i,x,h-1+Math.max(0,Math.max(Math.abs(x),Math.abs(z-150))-525)*.23,z)
+    // Keep distant terrain underneath the real opening in the school driveway.
+    const cut=x< -150&&x> -225&&z<12&&z> -42?4:0
+    verts.setXYZ(i,x,h-1-cut+Math.max(0,Math.max(Math.abs(x),Math.abs(z-150))-525)*.23,z)
     vcolors.push(...new T.Color(0x779956).multiplyScalar(.56+rng()*.56).toArray())
   }
   hills.setAttribute('color',new T.Float32BufferAttribute(vcolors,3));hills.computeVertexNormals()

@@ -17,6 +17,7 @@ try{
     window.events=[]
     function action(k){
       if(k==='isFlying')return airborne
+      if(k==='inScene')return false
       if(k==='canPlay')return !airborne&&$('over').hidden
       events.push(k)
       if(['help','close'].includes(k)){

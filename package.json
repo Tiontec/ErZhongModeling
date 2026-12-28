@@ -1,12 +1,14 @@
 {
   "name": "erzhong-walk",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "",
   "scripts": {
     "test": "node verify.mjs",
     "build": "vite build",
     "dev": "vite",
-    "build:pages": "npm run build && node tools/pages.mjs"
+    "build:pages": "npm run build && node tools/pages.mjs",
+    "lobby": "node tools/lobby.mjs",
+    "test:lobby": "node test-lobby.mjs"
   },
   "type": "module",
   "dependencies": {
@@ -16,5 +18,8 @@
     "vite": "^7.3.8",
     "vite-plugin-singlefile": "^2.3.4"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "ws": "^8.23.4"
+  }
 }

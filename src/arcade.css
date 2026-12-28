@@ -22,19 +22,19 @@
   background:#092931c9;color:#fff2ba;font-weight:700;font-size:13px;padding:6px 14px;
   transition:opacity .17s ease;border-radius:18px;opacity:0
 }
-@media(max-width:680px){
+@container (max-width:680px){
   #arcadeMeter{padding:7px 11px;gap:6px}
   #arcadeMeter em{display:none}
   #arcadeMeter b{font-size:14px}
   #arcadeMeter svg{width:16px;height:16px}
 }
-@media(max-width:475px){
+@container (max-width:475px){
   #arcadeMeter span{display:none}
   #arcadeNotice{font-size:12px}
 }
 #arcadeMeter em:empty{display:none}
 @media(max-width:840px),(pointer:coarse){
-  #arcadeMeter{bottom:max(12px,env(safe-area-inset-bottom))}
+  #arcadeMeter{bottom:max(12px,var(--safe-bottom))}
 }
 
 /* Interaction prompts take priority over the wallet; pickup feedback stays
@@ -42,6 +42,6 @@
 #hud:has(#arcadeHud:not([hidden])) #touchHint,
 #talk:not([hidden])~#arcadeHud #arcadeMeter,
 #doorHint:not([hidden])~#arcadeHud #arcadeMeter{display:none}
-@media(max-height:420px){
-  #arcadeNotice{font-size:12px;max-width:53vw;top:calc(50% + 35px)}
+@container (max-height:420px){
+  #arcadeNotice{font-size:12px;max-width:53cqw;top:calc(50% + 35px)}
 }

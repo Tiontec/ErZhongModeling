@@ -2,7 +2,7 @@
    excludes notches and gesture bars. The handles and live keys share it. */
 #touchScreen{
   position:fixed;pointer-events:none;
-  inset:var(--top) env(safe-area-inset-right,0px) var(--bottom) env(safe-area-inset-left,0px)
+  inset:var(--top) var(--safe-right) var(--bottom) var(--safe-left)
 }
 #hud>#bag,#hud>#use,#hud>#fire,#hud>#punch{position:absolute;right:var(--pad)}
 @media (min-width:841px) and (pointer:fine){#hud>#bag{top:calc(var(--top) + 55px)}}
@@ -35,22 +35,22 @@
     transform:translate(-50%,-50%) scale(var(--cs));transition:background .13s;
     white-space:nowrap;touch-action:none;font-size:13px
   }
-  #hud nav{z-index:2;right:max(var(--pad),env(safe-area-inset-right))}
-  #hud #life{top:calc(var(--top) + 94px);right:max(var(--pad),env(safe-area-inset-right))}
+  #hud nav{z-index:2;right:max(var(--pad),var(--safe-right))}
+  #hud #life{top:calc(var(--top) + 94px);right:max(var(--pad),var(--safe-right))}
   #hud>#punch{background:#122822a8;border-color:#ffffffaa}
   #hud>#fire svg{width:29px;height:29px}
   #hud #stick{z-index:1}
   #hud #talk{z-index:1}
   #hud #touchHint{pointer-events:none;font-size:11px;padding:7px 12px}
 }
-@media (max-height:355px) and (min-width:540px){
+@container (max-height:355px) and (min-width:540px){
   #hud #life{right:calc(var(--pad) + 125px)}
 }
-@media (max-width:620px){
+@container (max-width:620px){
   #hud #touchHint{bottom:calc(var(--bottom) + 240px)}
 }
-@media (max-height:500px) and (max-width:710px){
-  #hud #touchHint{bottom:var(--bottom);max-width:24vw;white-space:normal;text-align:center}
+@container (max-height:500px) and (max-width:710px){
+  #hud #touchHint{bottom:var(--bottom);max-width:24cqw;white-space:normal;text-align:center}
 }
 
 .editingTouch #over,.editingTouch #hud .positionable,.editingTouch #hud #talk,
@@ -80,7 +80,7 @@
 }
 #touchTools{
   position:absolute;z-index:4;transform:translate(-50%,-50%);
-  width:min(266px,91vw);background:#f3f8ec;color:#133b33;padding:11px 15px 14px;
+  width:min(266px,91cqw);background:#f3f8ec;color:#133b33;padding:11px 15px 14px;
   box-shadow:0 12px 60px #021b1b52;border:1px solid #fff;border-radius:18px
 }
 #touchHandle,#touchTools label,.touchChoices{display:flex;align-items:center;gap:8px;justify-content:space-between}
@@ -101,12 +101,12 @@
 #hud #doorHint:not([hidden])~#arcadeHud #arcadeMeter{visibility:hidden}
 #hud:has(#bag.ready) #touchHint{display:none}
 .editingTouch #arcadeHud,.editingTouch #doorHint{visibility:hidden}
-@media (max-width:540px) and (min-height:501px){
+@container (max-width:540px) and (min-height:501px){
   #hud #talk{bottom:calc(var(--bottom) + 227px)}
   #hud #doorHint{bottom:calc(var(--bottom) + 228px)}
   #hud #touchHint{bottom:calc(var(--bottom) + 277px)}
 }
-@media (max-width:385px){
+@container (max-width:385px){
   #hud #doorHint{font-size:11px;padding:7px 10px}
 }
 #garage{position:absolute;display:flex;left:var(--pad);top:calc(var(--top) + 130px);gap:7px}
@@ -119,7 +119,7 @@
 #hud.driving :is(#board,#punch,#fire,#bag,#guide,#pov,#talk,#life,#jobs,#touchHint,#walk,#use){display:none!important}
 #hud.driving #car,#hud.driving #jump{color:#183327;background:#dbff93;font-weight:800}
 #hud.driving #dash{background:#873931d6;color:#fff;font-weight:800}
-#hud.driving #toast{top:auto;bottom:calc(var(--bottom) + 50px);padding:5px 11px;line-height:1.4;font-size:12px;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+#hud.driving #toast{top:auto;bottom:calc(var(--bottom) + 50px);padding:5px 11px;line-height:1.4;font-size:12px;max-width:90cqw;overflow:hidden;text-overflow:ellipsis}
 #hud:has(#sprintLock:not([hidden])) #garage{left:calc(var(--pad) + 145px)}
 #hud:has(#sprintLock:not([hidden])) .place .author{visibility:hidden}
 @media(pointer:coarse),(max-width:840px){
@@ -127,8 +127,8 @@
   #hud #garage button{height:34px;font-size:12px;padding:0 10px}
   #garage svg{height:17px;width:17px}
 }
-@media(max-height:360px){#garage{top:calc(var(--top) + 81px);left:calc(var(--pad) + 85px)}}
-@media(max-width:510px){#hud.driving #speedo{bottom:calc(var(--bottom) + 179px)}#hud.driving #toast{bottom:calc(var(--bottom) + 235px)}}
-@media(max-width:620px) and (min-height:501px),(max-width:459px){
+@container (max-height:360px){#garage{top:calc(var(--top) + 81px);left:calc(var(--pad) + 85px)}}
+@container (max-width:510px){#hud.driving #speedo{bottom:calc(var(--bottom) + 179px)}#hud.driving #toast{bottom:calc(var(--bottom) + 235px)}}
+@container ((max-width:620px) and (min-height:501px)) or (max-width:459px){
   #hud #garage{left:var(--pad);top:calc(var(--top) + 186px)}
 }

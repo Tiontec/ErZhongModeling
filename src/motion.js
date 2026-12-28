@@ -2,7 +2,8 @@ import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 const V=T.Vector3
 const clamp=T.MathUtils.clamp
-import {roofHeight} from './school.js'
+import {roofHeight,galleryEdge} from './school.js'
+import {west} from './grades.js'
 import {spawn,courtSteps} from './locations.js'
 export {spawn}
 export const stops=[
@@ -15,17 +16,35 @@ export const stops=[
   ['田径运动场',-132.5,350,0,-.065],
   ['宿舍区',123,173,.96,.13],
   ['饭堂',182,183.8,-1.69,.32],
-  ['西门',-202,52,1.57,.025],
+  ['西门',-200,50.1,1.68,.045],
   ['教学楼⑤水池',-188.8,12,-Math.PI/2,-.035],
   ['树人广场',-39,45,Math.PI,.025],
-  ['⑥号楼五层',-182.7,.59,Math.PI+.30,-.78,15.04],
+  ['⑥号楼五层',-182.7,galleryEdge-8.41,Math.PI+.30,-.78,15.04],
   ['教学楼②庭院',-122,7,-2.12,.22],
   ['清心路',183,247,-.32,.08],
   ['桃李园',-9,279,Math.PI,-.09],
   ['⑥号楼一层',-159.2,3.4,0,.015],
   ['球场台阶',courtSteps.x,99,Math.PI,.059],
   ['⑥号楼天台',-179,-5,Math.PI,-.09,roofHeight],
-  ['男生宿舍台阶',52,140,-1.52,.13]
+  ['男生宿舍台阶',52,140,-1.52,.13],
+  ['林间小道',-144.7,6.3,0,-.05],
+  ['兴学东二路',-40,260,1.51,.016],
+  ['羽毛球场',5.15,253,-.127,-.16,.49],
+  ['⑥号楼六层外廊',-163,1.56,Math.PI/2-.06,-.11,18.8],
+  ['田径场大榕树',-46.1,224.9,2.27,.04],
+  ['高三楼旁台阶',west.x,30.5,Math.PI,.053],
+  ['清华路林荫道',-46.81,179.6,Math.PI,.012],
+  ['⑥号楼 201 室',-167.13,-6.965,-1.57,-.18,3.76],
+  ['⑤⑥号楼连廊',-203.25,7.1,Math.PI,-.094,3.76],
+  ['西门停车场',-211.84,15.31,.37,-.08],
+  ['教学楼⑥地库',-208.44,-20.69,-1.58,-.202],
+  ['成功门',-140.49,99,Math.PI/2,.052],
+  ['德洋楼石阶',-91.4,98.28,2.965,.27],
+  ['德洋楼后巷',-76.4,139.48,1.51,-.052],
+  ['兴学东一路',173.32,101.91,-2.335,-.068],
+  ['林荫石阶',34,70,Math.PI,.134],
+  ['德洋楼锦鲤池',-98.8,106.76,.459,-.56,1.76],
+  ['连廊看鱼塘',-201.83,12,-Math.PI/2,-.57,roofHeight]
 ]
 export const timestep=1/60
 export async function physics(scene,boxes) {
@@ -38,8 +57,13 @@ export async function physics(scene,boxes) {
     invalidate()
     return world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,bottom+h/2,z).setFriction(.82))
   }
-  world.createCollider(new R.ColliderDesc(new R.HalfSpace({x:0,y:1,z:0})).setFriction(.82))
+  if(!scene.userData.apron)world.createCollider(new R.ColliderDesc(new R.HalfSpace({x:0,y:1,z:0})).setFriction(.82))
   boxes.forEach(arg=>staticBox(...arg))
+  for(const road of [scene.userData.westRoad,scene.userData.bank,scene.userData.ramp,scene.userData.apron,scene.userData.eastStairs]){
+    if(!road)continue
+    const desc=R.ColliderDesc.trimesh(new Float32Array(road.vertices),new Uint32Array(road.indices),R.TriMeshFlags.FIX_INTERNAL_EDGES)
+    world.createCollider(desc.setFriction(.82))
+  }
   staticBox(186.02,181.2,.74,2.14,1)
   // Playable region, leaving enough room for a view back from the main road.
   ;[[0,-32,650,.2],[-230,120,.2,460],[249,200,.2,520],[0,413,600,.2],
@@ -110,7 +134,7 @@ export async function physics(scene,boxes) {
     }
     read()
     travel=Math.min(Math.hypot(d.x,d.z)/timestep,Math.hypot(velocity.x,velocity.z))
-    if(pos.y< -2)teleport(spawn.x,spawn.z)
+    if(pos.y< -4)teleport(spawn.x,spawn.z)
   }
   // Center and four near-plane rays pull the boom clear of walls and stair rails.
   function clearance(start,dir,length){

@@ -33,13 +33,14 @@ function rig(){
   return {bones,hip,back,head,sides}
 }
 
-const cache=new Map()
-function shape({hip,back,head,sides},variation,bag,low){
+const cache=new Map(),distant=new WeakMap()
+function shape({hip,back,head,sides},variation,bag,low,style){
   const pos=[],colors=[],weights=[],indices=[],skin=[]
+  const fine=[]
   const c=new T.Color()
   const white=0xf5f5f2, cool=0xd3dce6, blue=0x1647af, navy=0x132f6b, piping=0xe5f0ff
-  const flesh=[0xe5a57b,0xcb8b66,0xedb998][variation%3]
-  const hair=[0x231d1d,0x181616,0x312823][variation%3]
+  const flesh=[0xf3bd99,0xd99c78,0xffcfad][variation%3]
+  const hair=[0x28212a,0x191c29,0x37232a,0x312937,0x29221f][style%5]
   const split=(a,b,t)=>[a,b,clamp(t)]
   function vertex(x,y,z,col,joint,shade=1){
     c.set(col).multiplyScalar(shade)
@@ -51,7 +52,7 @@ function shape({hip,back,head,sides},variation,bag,low){
 
   // Connect successive smooth cross sections, with both ends sealed.
   function surface(n,h,put){
-    if(low) n=Math.max(5,Math.round(n*.48))
+    if(low)n=Math.max(5,Math.round(n*.48))
     const k=pos.length/3
     for(let j=0;j<h;j++) for(let i=0;i<n;i++){
       put(j,i*TAU/n,i,n)
@@ -74,13 +75,16 @@ function shape({hip,back,head,sides},variation,bag,low){
     })
   }
   function oval(joint,col,x,y,z,w,h,d,n=10,m=7){
+    const first=indices.length
     if(low)m=4
     surface(n,m,(j,t)=>{
       const u=(j/(m-1)-.5)*3.0
       vertex(x+w*sin(t)*cos(u), y+h*sin(u), z+d*cos(t)*cos(u),col,joint)
     })
+    if(low&&max(w,h,d)<.41)fine.push([first,indices.length])
   }
   function tube(joint,col,path,r=1,n=7){
+    const first=indices.length
     const v=path.map(p=>new T.Vector3(...p))
     const t=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3()
     const init=v[v.length-1].clone().sub(v[0]).normalize()
@@ -96,6 +100,7 @@ function shape({hip,back,head,sides},variation,bag,low){
       vertex(p.x+a.x*u+b.x*w,p.y+a.y*u+b.y*w,p.z+a.z*u+b.z*w,
         col,typeof joint==='function'?joint(p.y):joint)
     })
+    if(low&&joint!==head&&path.every(point=>(point[3]??r)<.41))fine.push([first,indices.length])
   }
 
   // Light cotton polo, woven stripes, contrasting collar and enamel school badge.
@@ -112,13 +117,23 @@ function shape({hip,back,head,sides},variation,bag,low){
     p[5]*=(1+fold*.16)*(1-.21*pow(abs(sin(t)),5))
     if(i>=13 && abs(sin(t))>.69) p[3]=0xa5a5a0
   })
-  profile(back,0xc47d56,[[143,6.1,6,-1],[148,5.9,5.7,-1],[153,5.3,5.2,-1.5],[158,6.1,6,-2]],16)
+  profile(back,flesh,[[143,5.4,5,-1,0,.56],[148,4.8,5,-1,0,.82],[153,4.2,4.55,-1.5,0,.73],[158,5.35,5.6,-2,0,.64]],20)
   profile(back,white,[[145.7,8,7.1,-1],[146.4,8.8,8.2,-1],[149.4,6.9,6.7,-1],[149.7,6.5,6.5,-1]],24,1,
     (p,t,i)=>{p[1]-=pow(max(0,-cos(t)),5)*2.8;if(i===1)p[3]=blue})
-  // Summer polo: placket, double collar piping, circular school badge.
+  // Summer polo: folded collar, placket, piping and circular school badge.
+  for(const s of [-1,1]){
+    const k=pos.length/3
+    vertex(s*.35,143,-11.47,white,back)
+    vertex(s*7.17,148.82,-4.94,white,back)
+    vertex(s*8.35,144.96,-9.45,cool,back)
+    vertex(s*6.24,140.25,-12.23,white,back)
+    if(s===1)indices.push(k,k+1,k+2,k,k+2,k+3)
+    else indices.push(k,k+2,k+1,k,k+3,k+2)
+    tube(back,blue,[[s*6.25,140.36,-12.27],[s*8.4,144.96,-9.45]],.23)
+  }
   tube(back,blue,[[0,145,-10],[0,141,-11.5],[0,136,-12.37],[0,133,-12.68]],1.23)
   for(const s of [-1,1]){
-    tube(back,blue,[[s*1.3,142,-11.51],[s*5,144,-10.3],[s*7.5,146,-5.7]],.31)
+    tube(back,blue,[[s*.71,142.83,-11.48],[s*6.24,140.25,-12.23]],.24)
     tube(back,0x969594,[[s*8,146,-2.6],[s*15,146,-2.25],[s*21,144.5,-2.22]],.78)
   }
   for(let i=0;i<2;i++)oval(back,white,0,141-i*3.6,-12.74-i*.68,.47,.47,.23)
@@ -211,37 +226,136 @@ function shape({hip,back,head,sides},variation,bag,low){
     tube(hand,flesh,[[ax-s*.31,84,-2,1.67],[ax-s*1.2,81.6,-4.1,1.32],[ax-s*2,78.3,-4.62,1],[ax-s*2.7,77,-4.28,.73]],1)
   }
 
-  // Jaw, cheeks, nose bridge, brow and ears.
-  profile(head,flesh,[
-    [151.7,2.2,2.8,-8.6,0,.73],[152.3,3.3,4.9,-6.95,0,.81],[154.1,5.5,7.8,-4.37],
-    [156.1,6.36,8.65,-3.32],[158.4,7.17,9.27,-2.66],[160.3,7.48,9.15,-2.31],
-    [161.5,7.56,9.17,-2.24,0,.85],[162.8,7.42,9.64,-2.11],[165.2,7.51,9.91,-1.81],
+  // Fit the features to the same curved surface as the skin.
+  // These are bind-space vertex ranges, so all features follow the head bone.
+  const face={},girl=variation%3===2
+  const jaw=girl?.91:1+(style%4-1.5)*.02
+  const rows=[
+    [151.7,1.55,2.6,-8.2,0,.8],[152.3,2.94*jaw,5,-6.37,0,.91],
+    [154.1,5.38*jaw,7.8,-4.14],[155.3,5.95*jaw,8.35,-3.67],
+    [156.4,6.56*jaw,8.6,-3.37],[158.35,7.18,9.27,-2.57],[159.76,7.46,9.1,-2.31],
+    [161,7.56,9.18,-2.16],[162.77,7.58,9.64,-2.04],[165.2,7.51,9.91,-1.81],
     [169,7.3,9.48,-1.55],[172,5.53,7.24,-1.12],[173.5,3.4,4,-.7]
-  ],30,.88,(p,t,i)=>{
-    const front=max(0,-cos(t))
-    if(i===4)p[2]-=abs(sin(t))*front
-    p[5]*=.97+.035*front
+  ]
+  const curve=.824
+  function skinZ(x,y){
+    let j=1
+    while(j<rows.length-1&&rows[j][0]<y)j++
+    const [a,b]=[rows[j-1],rows[j]]
+    const f=clamp((y-a[0])/(b[0]-a[0]))
+    const X=mix(a[1],b[1],f),D=mix(a[2],b[2],f)
+    return mix(a[3],b[3],f)-D*pow(max(0,1-pow(min(1,abs(x)/X),2/curve)),curve/2)
+  }
+  const blush=new T.Color(flesh).lerp(new T.Color(0xf17f78),girl?.35:.2)
+  profile(head,flesh,rows,low?34:56,curve,(p,t,i)=>{
+    const cheek=max(0,-cos(t))**3
+    if(i===5||i===6)p[3]=new T.Color(flesh).lerp(blush,cheek*min(1,abs(p[0])*.32))
+    p[5]*=(i===7?.93:1)*(.96+.04*cheek)
   })
   for(const s of [-1,1]){
-    oval(head,flesh,s*7.63,159.6,-1.77,1.27,2.96,1.97,12)
-    if(!low)oval(head,0xac684c,s*8.6,159.65,-1.94,.31,1.98,1.19,10)
-    oval(head,0xfff3de,s*3.14,160.84,-10.93,1.51,.53,.33)
-    oval(head,0x30221d,s*3.12,160.9,-11.29,.53,.53,.23)
-    tube(head,hair,[[s*1.25,162.3,-11.42,.16],[s*3.65,162.7,-11.08,.29],[s*5.44,162.42,-9.84,.09]])
-    if(!low){
-      oval(head,0x241b19,s*3.13,160.9,-11.51,.31,.33,.085)
-      oval(head,0xffffff,s*3.13+.14,161.08,-11.59,.077,.082,.05)
-      tube(head,0x6e4637,[[s*1.66,160.85,-11.35,.05],[s*3.11,161.39,-11.35,.1],[s*4.22,161.26,-10.92,.15],[s*5,161.14,-10.1,.06]])
-      oval(head,0x935444,s*.81,157.78,-13.05,.26,.17,.3)
+    oval(head,flesh,s*7.48,159.6,-1.77,1.23,2.65,1.84,12)
+    if(!low)oval(head,0xac684c,s*8.55,159.65,-1.94,.31,1.59,1.15,10)
+  }
+  // Subtle bridge flowing into the cheeks rather than a cylinder on the face.
+  const nose=girl?.78:1
+  profile(head,flesh,[[157.57,.33,.29,-11.9,0,.81],[157.99,.78*nose,.79,-12.03,0,.93],
+    [158.32,.71*nose,.89,-12.03],[158.65,.62*nose,.75,-11.94],
+    [159.93,.54,.66,-11.26],[161.38,.77,.72,-10.79],[162.29,1,.64,-10.65]],16)
+  const eyesY=160.74
+  const eyesX=3.1+(style%3)*.045
+  const eyeWide=girl?1.86:1.77,eyeTall=girl?1.08:.91
+  const iris=[0x62422e,0x3b414f,0x85442c,0x475847][style%4]
+  face.eyes=pos.length
+  for(const s of [-1,1]){
+    const y=eyesY,x=eyesX*s
+    const lid=(u,upper)=>y+.14*u+eyeTall*(upper?1:-.7)*max(0,1-u*u)**.73
+    const projection=(X,Y,d)=>skinZ(X,Y)-d
+    // Patch winding follows -Z, the wearer's viewing direction.
+    const patch=(color,minX,maxX,top,bot,d,n)=>{
+      const k=pos.length/3
+      for(let i=0;i<=n;i++){
+        const X=mix(minX,maxX,i/n)
+        for(const upper of [true,false]){
+          const Y=upper?top(X):bot(X)
+          vertex(X,Y,projection(X,Y,d),color,head,upper?.88:1.18)
+        }
+        const j=k+2*i
+        if(i)indices.push(j-2,j,j-1,j,j+1,j-1)
+      }
+    }
+    const disc=(color,cx,cy,rx,ry,d,n=14)=>{
+      const offset=X=>ry*sqrt(max(0,1-((X-cx)/rx)**2))
+      patch(color,cx-rx,cx+rx,X=>cy+offset(X),X=>cy-offset(X),d,n)
+    }
+    const line=(color,from,to,upper,r,depth)=>{
+      const path=[]
+      const count=low?4:12
+      for(let j=0;j<=count;j++){
+        const u=mix(from,to,j/count),X=x+s*u*eyeWide,Y=lid(u,upper)
+        path.push([X,Y,projection(X,Y,depth),r*(.22+.78*sin(PI*j/count)**.67)])
+      }
+      tube(head,color,path,r,5)
+    }
+    patch(0xfff9ed,x-eyeWide,x+eyeWide,X=>lid(s*(X-x)/eyeWide,true),
+      X=>lid(s*(X-x)/eyeWide,false),low?.27:.09,low?5:16)
+    const d=low?.36:.148,cy=y+.14
+    disc(0x201822,x,cy,eyeTall*.87,eyeTall*.9,d,low?6:16)
+    if(low)disc(0xffedcf,x+.28,cy+.27,.23,.21,d+.125,4)
+    else{
+      disc(iris,x,cy-.08,eyeTall*.735,eyeTall*.72,d+.045)
+      disc(0x1d1520,x,cy+.12,eyeTall*.505,eyeTall*.62,d+.099)
+      disc(0xfff9ea,x+.28,cy+.27,.201,.183,d+.162,8)
+      disc(0xf7d193,x-.29,cy-.4,.075,.075,d+.16,6)
+      line(0x92554b,-.55,.98,false,.036,.127)
+    }
+    line(hair,-1,1,true,girl?.146:.113,d+.012)
+    if(!low&&girl){
+      const X=x+s*eyeWide
+      tube(head,hair,[[X-s*.71,y+.81,skinZ(X-s*.71,y+.81)-.23,.12],
+        [X,y+.24,skinZ(X,y+.24)-.24,.13],[X+s*.39,y+.61,skinZ(X+s*.39,y+.61)-.21,.02]],.1,5)
     }
   }
-  profile(head,flesh,[[157.4,.77,.6,-12],[157.94,1.35,1.14,-12.21],
-    [158.54,1.07,1.17,-12.43],[160.7,.91,.8,-11.39],[162.7,1.05,.81,-10.8],[163.1,1.12,.68,-10.4]],12)
-  tube(head,0x9e5549,[[-2.15,155.76,-11.87,.08],[-.72,155.53,-12.08,.2],[.72,155.53,-12.08,.2],[2.15,155.76,-11.87,.08]])
-  if(!low)oval(head,0xd58a70,0,155.18,-11.97,1.63,.28,.23)
-
+  face.brows=pos.length
+  for(const s of [-1,1]){
+    const browY=girl?162.88:162.65
+    const path=[[1.28,-.02,.09],[2.16,.12,.21],[3.4,.31,.198],[4.28,.3,.159],[5.2,.065,.04]]
+    tube(head,hair,path.map(([x,y,r])=>{
+      const h=browY+y+(style%5-2)*.036*(x-3)
+      return [s*x,h,skinZ(x,h)-(low?.28:.152),r*(girl?.7:1)]
+    }),.16,6)
+  }
+  face.mouth=pos.length
+  const mouthY=155.53
+  const span=(girl?1.79:1.98)+.06*(style%3)
+  const base=pos.length/3,count=low?6:20
+  for(let k=0;k<=count;k++){
+    const u=k*2/count-1,X=u*span,Y=mouthY+.31*u*u,C=1-u*u
+    vertex(X,Y+.088*C,skinZ(X,Y)-.115,0x7a3f3e,head)
+    vertex(X,Y-.075*C,skinZ(X,Y)-.115,0x924a45,head)
+    vertex(X,Y-.26*C,skinZ(X,Y)-.093,0xdc8275,head)
+    const j=base+k*3
+    if(k)indices.push(j-3,j,j-2,j,j+1,j-2,j-2,j+1,j-1,j+1,j+2,j-1)
+  }
+  face.end=pos.length
+  face.eyesY=eyesY;face.span=span
+  const glasses=style>=0&&[1,4,7,12,16].includes(style)
+  const accent=[0xeaa348,0x42709b,0xe6675d,0x4f947f,0xcfa4d2][style%5]
+  if(glasses){
+    const edge=style%2?0x30282d:0x704c39
+    for(const s of [-1,1]){
+      const rim=[]
+      const n=low?8:28
+      for(let k=0;k<=n;k++){
+        const a=k*TAU/n,xx=3.38+sq(sin(a),style%2?.75:.97)*2.6
+        rim.push([s*xx,160.82+sq(cos(a),.86)*1.91,-12.7+.035*xx*xx])
+      }
+      tube(head,edge,rim,.115,6)
+      tube(head,edge,[[s*5.91,161.31,-11.47],[s*7.25,161.33,-10.7],[s*7.8,161.3,-2]],.124,6)
+    }
+    tube(head,edge,[[-.84,161.28,-12.67],[0,161.56,-12.9],[.84,161.28,-12.67]],.1)
+  }
   // A tapered hairline with individually swept locks.
-  let seed=1700+variation
+  let seed=1700+variation+style*19
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
   function cap(t,v,extra=0){
     const f=cos(t),b=sin(t)
@@ -253,7 +367,7 @@ function shape({hip,back,head,sides},variation,bag,low){
       -1.35+f*(11.46+extra)*r-.54*height]
   }
   surface(30,11,(j,t)=>{
-    vertex(...cap(t,j/10),hair,head,j<3?.65:1.18)
+    vertex(...cap(t,j/10,low?.29:0),hair,head,j<3?.65:1.18)
   })
   if(!low){
     for(let i=0;i<115;i++){
@@ -261,7 +375,7 @@ function shape({hip,back,head,sides},variation,bag,low){
       const turn=(.15+.41*k)*(cos(t)>.05?-1:1)
       const point=(a,b,e,r)=>[...cap(t+turn*a,b,e),r]
       const front=cos(t)<-.6
-      const color=[0x1c1b1c,0x302625,0x201b1c,0x272222,0x282222][Math.floor(rand()*5)]
+      const color=new T.Color(hair).multiplyScalar(.68+rand()*.81)
       tube(head,color,[
         point(1,min(v+.51,1),-.45,.31),point(.67,v+.32,.09,1.04),
         point(.24,v+.14,.27,.86),point(0,v+.01,.24,.52),
@@ -269,12 +383,67 @@ function shape({hip,back,head,sides},variation,bag,low){
       ],1,5)
     }
   }
-  if(variation%3===2){
+  // Taper the fringe around the temples. Long face-framing locks, a
+  // double barrette and the school-coloured tie distinguish the ponytail.
+  for(const s of [-1,1]){
+    if(girl){
+      const fringe=[
+        [3.1,169.8,-11.29,.79],[5.24,167.2,-10.43,1.12],
+        [6.88,164.5,-8.67,1.05],[7.21,161.5,-6.53,.94],
+        [7.31,158.42,-5.97,.73],[6.89,155.37,-6.83,.32],[6.15,154.05,-7.4,.033]]
+      tube(head,hair,fringe.map(([x,y,z,w])=>[x*s,y,z,w]),.7,8)
+      if(!low){
+        for(let j=0;j<3;j++){
+          tube(head,hair,fringe.map(([x,y,z,w],i)=>[
+            (x+(j-1)*.47+.18*i)*s,y-j*.67,z+.23+j*.73,w*(.47+j*.15)
+          ]),.5,6)
+        }
+      }
+    }
+    {
+      const count=low?3:7
+      const parted=girl?style%3!==2:style%3===1
+      const direction=parted?s:(style%4<2?1:-1)
+      for(let j=0;j<count;j++){
+        const a=(j+.5)/count
+        const dx=(parted?2.4:1.17)*direction
+        const tx=s*(a*5.6+(parted?1.34:.21))
+        const end=163.62+sin(a*16+style)*.87-a*.55+(parted?1.19-a*1.68:.2)
+        const path=[]
+        const n=low?3:7
+        for(let k=0;k<=n;k++){
+          const t=k/n
+          const x=tx-dx*(1-t*t)+sin(t*PI)*.29
+          const y=mix(171.17,end,t)
+          const z=-1.42-11.2*sqrt(max(.05,1-(x/9.25)**2-((y-163.82)/12.8)**2))
+          path.push([x,y,z-.61*sin(PI*t)-.21,.04+(low?1.07:.74)*sin(PI*t)**.62])
+        }
+        if(!low)tube(head,hair,path,.7,5)
+        else{
+          // A tapered strip preserves the fringe outline at walking distance.
+          const index=pos.length/3
+          for(const [x,y,z,w] of path){
+            vertex(x-w,y,z-.47,hair,head,.89)
+            vertex(x+w,y,z-.47,hair,head,1.17)
+          }
+          for(let i=index;i<index+2*n;i+=2)indices.push(i,i+1,i+2,i+1,i+3,i+2)
+        }
+      }
+    }
+  }
+  if(girl){
+    const side=style%4<2?-1:1
+    for(let k=0;k<2;k++){
+      tube(head,k?accent:0xffdc88,[[side*4.41,165.54-k*.63,-12.72],[side*5.82,165.01-k*.63,-11.71],[side*6.92,164.47-k*.63,-10.74]],.146,6)
+    }
     oval(head,hair,0,165.7,9.7,4.1,3.4,4.1)
     tube(head,hair,[[0,166,10,2.6],[0,162,13,3.5],[1,156,14,4],[2,149,15,3],[1,144,16,1.4],[1,141,17,.05]],1,10)
-    oval(head,blue,0,164,11.3,3.4,1.4,3)
+    oval(head,accent,0,164,11.3,3.4,1.4,3)
+    if(!low)for(let i=-1;i<=1;i+=2){
+      tube(head,accent,[[0,164,11,1],[4*i,165,11.39,1.81],[3.74*i,164,11.83,1]],1)
+      tube(head,accent,[[0,164,11,.7],[4.4*i,161,11.39,.74],[5.74*i,158,11.83,.2]],.7)
+    }
   }
-
   if(bag){
     const fabric=[0x233449,0x634938,0x5b636b][variation%3]
     const seam=0x111d2c, edge=0x3e5066, leather=0xc38d55
@@ -309,6 +478,13 @@ function shape({hip,back,head,sides},variation,bag,low){
     }
   }
 
+  if(girl){
+    // Lightly narrow the shoulder line without changing the head or gait.
+    for(let j=0;j<pos.length;j+=3){
+      const bone=skin[j/3*4]
+      if(bone!==head.idx)pos[j]*=1-.074*smooth((pos[j+1]-.96)/.25)
+    }
+  }
   const geometry=new T.BufferGeometry()
   geometry.setIndex(indices)
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
@@ -316,17 +492,32 @@ function shape({hip,back,head,sides},variation,bag,low){
   geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(skin,4))
   geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
   geometry.computeVertexNormals()
+  if(low){
+    // Keep the same GPU vertex streams at both distances. The second
+    // immutable index list omits subpixel stitches and enamel details.
+    const reduced=new T.BufferGeometry(),triangles=[]
+    for(const [name,attr] of Object.entries(geometry.attributes))reduced.setAttribute(name,attr)
+    let cursor=0
+    for(const [first,last] of fine){
+      for(;cursor<first;cursor++)triangles.push(indices[cursor])
+      cursor=last
+    }
+    for(;cursor<indices.length;cursor++)triangles.push(indices[cursor])
+    reduced.setIndex(triangles)
+    distant.set(geometry,reduced)
+  }
+  geometry.userData.face=face
   return geometry
 }
 
 const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.84,metalness:0})
 
-/** One draw call per person. Variants 0–2 share cached geometry across the crowd. */
-export async function createWalker({variation=0,backpack=true,low=false,phase=0}={}){
+/** One draw call per person. Only cinematic partners use animated face buffers. */
+export async function createWalker({variation=0,backpack=true,low=false,phase=0,style=22}={}){
   const root=new T.Group(), body=rig()
   const {bones,hip,back,head,sides}=body
-  const key=[variation%3,backpack,low].join('-')
-  if(!cache.has(key))cache.set(key,shape(body,variation,backpack,low))
+  const key=[variation%3,backpack,low,style].join('-')
+  if(!cache.has(key))cache.set(key,shape(body,variation,backpack,low,style))
   const model=new T.SkinnedMesh(cache.get(key),cloth)
   model.name='校服'
   model.add(hip)
@@ -337,7 +528,7 @@ export async function createWalker({variation=0,backpack=true,low=false,phase=0}
 
   // A planted ankle moves back by exactly one stride per cycle. The free leg
   // swings forward in a Hermite arc with continuous velocity at both transitions.
-  let time=variation*1.31, velocity=0, air=0, cushion=0, lastV=0
+  let time=variation*1.31+style*.31, velocity=0, air=0, cushion=0, lastV=0
   let airborne=false,lead=1
   function update(dt,speed=0,grounded=true,verticalSpeed=0){
     time+=dt
@@ -422,7 +613,95 @@ export async function createWalker({variation=0,backpack=true,low=false,phase=0}
       }
       lower.setIndex(triangles)
     }
-    model.geometry=enabled?lower:full
+    inFirstPerson=enabled
+    if(!profileMode)model.geometry=enabled?lower:bodyGeometry
   }
-  return {root,update,firstPerson}
+  // Always keep the same silhouette, folds, joints and animation in the
+  // distance. Even at 22° vertical FOV on a 1179-pixel display, the optional
+  // trim (<8.2 mm across) is less than one pixel beyond 27 metres.
+  let bodyGeometry=full
+  function distance(metres){
+    if(!low||profileMode||inFirstPerson)return
+    if(metres>30)bodyGeometry=distant.get(full)
+    else if(metres<27)bodyGeometry=full
+    model.geometry=bodyGeometry
+  }
+  let closeUp,profileMode=false,inFirstPerson=false
+  let wave=0,think=0,say=0,nod=0,smile=0,speech=0
+  function portrait(enabled){
+    if(enabled===profileMode)return
+    profileMode=enabled
+    if(enabled){
+      // Only the current conversational partners own a mutable portrait.
+      // Position updates touch only the face strip, never the entire figure.
+      closeUp=low?shape(body,variation,backpack,false,style):full.clone()
+      closeUp.attributes.position.setUsage(T.DynamicDrawUsage)
+      const {eyes,end}=closeUp.userData.face
+      closeUp.userData.rest=closeUp.attributes.position.array.slice(eyes,end)
+      velocity=air=cushion=0
+      model.geometry=closeUp
+    }else{
+      model.geometry=inFirstPerson?lower:bodyGeometry
+      closeUp?.dispose()
+      closeUp=null
+      wave=think=say=nod=smile=speech=0
+      update(0)
+    }
+  }
+  function converse(dt,{speaking=false,gesture='listen',time:t=0}={}){
+    if(!profileMode)return
+    const response=1-Math.exp(-13*dt),emote=1-Math.exp(-7*dt)
+    const envelope=(duration)=>smooth((duration-t)*3)
+    wave=mix(wave,gesture==='wave'?envelope(1.48):0,response)
+    think=mix(think,gesture==='think'?envelope(2.7):0,emote)
+    say=mix(say,gesture==='talk'&&speaking?envelope(2.65):0,emote)
+    nod=mix(nod,gesture==='nod'?sin(t*7)*envelope(1.35):0,response)
+    smile=mix(smile,gesture==='smile'||gesture==='wave'?1:0,emote)
+    const syllable=.5+.32*sin(21*t)+.16*cos(33*t)+.06*sin(13*t)
+    speech=mix(speech,speaking?clamp(syllable):0,1-Math.exp(-26*dt))
+    head.rotation.z+=.043*sin(time*1.8)+.076*think+.057*smile
+    head.rotation.x+=-.17*nod+.032*speech+.064*think
+    head.rotation.y+=.147*think+.025*sin(time*1.14)
+    back.rotation.y+=.08*(wave-think)+.032*sin(time*.88)
+    back.rotation.x-=.03*(smile+wave)
+    const {arm,elbow,hand}=sides[1]
+    arm.rotation.x+=1.01*wave+.84*think
+    arm.rotation.y+=-.26*wave+.26*think
+    arm.rotation.z+=.41*wave-.22*think
+    elbow.rotation.x+=1.83*wave+2.19*think
+    elbow.rotation.z+=wave*(.62+.24*sin(14*t))-.37*think
+    hand.rotation.x+=.13*wave-.19*think
+    hand.rotation.y+=wave*1.38-.8*think
+    hand.rotation.z+=.48*wave*sin(14*t+.41)-.21*think
+    sides[0].arm.rotation.x+=say*(.45+.06*sin(t*6))
+    sides[0].arm.rotation.z-=say*.12
+    sides[0].elbow.rotation.x+=say*(1.14+.15*cos(t*6))
+    sides[0].elbow.rotation.z+=say*.32
+    sides[0].hand.rotation.y-=say*1.14
+    const {face,rest}=closeUp.userData,position=closeUp.attributes.position
+    const {eyes,brows,mouth,end,eyesY,span}=face
+    const data=position.array
+    const blink=smooth(1-abs((time+style*.42)%(3.04+style%5*.24)-1.92)/.097)
+    const squeeze=max(.05,1-blink-.21*smile)
+    for(let i=eyes;i<brows;i+=3){
+      const y=rest[i-eyes+1],x=abs(rest[i-eyes])*100
+      const arch=blink*(.002-.00083*(x-3.2)**2)
+      data[i+1]=eyesY*.01+(y-eyesY*.01)*squeeze+arch
+    }
+    for(let i=brows;i<mouth;i+=3){
+      const slope=abs(rest[i-eyes])*100-3.2
+      data[i+1]=rest[i-eyes+1]+.0017*speech+.0016*smile-.00175*think*slope
+    }
+    for(let i=mouth;i<end;i+=3){
+      const j=i-eyes,x=rest[j],u=x*100/span
+      const lowerLip=(i-mouth)%9!==0
+      data[i]=x*(1+.077*smile-.12*speech)
+      data[i+1]=rest[j+1]+.0023*smile*u*u+speech*(1-u*u)*(lowerLip?-.0068:.0014)
+      data[i+2]=rest[j+2]-.0008*speech
+    }
+    position.clearUpdateRanges()
+    position.addUpdateRange(eyes,end-eyes)
+    position.needsUpdate=true
+  }
+  return {root,update,firstPerson,portrait,converse,distance}
 }

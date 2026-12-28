@@ -104,6 +104,22 @@ export function ambience(){
       try{localStorage.setItem(key,enabled?'on':'off')}catch{}
     },
     pause(value){paused=value;level()},
+    bounce(power=1){
+      if(!enabled||!ctx)return
+      voice(168,64,.155,.58*power)
+      hiss(1250,.065,.26*power)
+    },
+    net(){
+      if(!enabled||!ctx)return
+      hiss(6600,.19,.29);hiss(2500,.15,.2,.07)
+    },
+    shutter(){
+      if(!enabled||!ctx)return
+      hiss(3600,.057,.32);hiss(5500,.06,.26,.09)
+    },
+    message(){
+      if(enabled&&ctx)voice(815,578,.11,.16)
+    },
     shot(id){
       if(!enabled||!ctx)return
       const heavy=id==='nova'

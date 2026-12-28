@@ -1,5 +1,11 @@
+import {createDisplay} from './display.js'
+import {westLevel} from './grades.js'
+import {createRenderRange} from './range.js'
 import {softShadows,cullInstances} from './rendering.js'
 import {createDrive} from './drive.js'
+import {createHoops} from './hoops.js'
+import {createSocial} from './social.js'
+import {classmates} from './classmates.js'
 import {createSchool} from './school.js'
 import {createArcade} from './arcade.js'
 import {inventory} from './inventory.js'
@@ -12,6 +18,7 @@ import {environment,ground,canvasMap} from './terrain.js'
 import {campus} from './campus.js'
 import {createWalker} from './walker.js'
 import {physics,stops,timestep} from './motion.js'
+import {viewport} from './landscape.js'
 import {controls} from './inputs.js'
 import {ambience} from './audio.js'
 import {$,initMap,toast} from './ui.js'
@@ -27,8 +34,8 @@ async function boot(){
   const ext=context.getExtension('WEBGL_debug_renderer_info')
   const soft=!!(ext&&/swiftshader|llvmpipe/i.test(context.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
   const renderer=new T.WebGLRenderer({canvas,context,alpha:false})
-  $('view').append(canvas)
-  const camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.08,1660)
+  const display=createDisplay(canvas,$('view'))
+  const camera=new T.PerspectiveCamera(60,viewport.width/viewport.height,.08,1660)
   camera.rotation.order='YXZ'
   const sun=new T.DirectionalLight(0xfff7e5,2.88)
   const hemi=new T.HemisphereLight(0xd7ecff,0xffdfc2,1.48)
@@ -48,6 +55,7 @@ async function boot(){
       void main(){
         sight=mat3(modelMatrix)*position;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_Position.z=gl_Position.w; // Background stays at the far plane at any view distance.
       }`,
     fragmentShader:`varying vec3 sight;
       uniform vec3 tint,sunDir,sunColor,haze;
@@ -93,16 +101,18 @@ async function boot(){
   const friends=[]
   for(const [x,z,dx,dz] of [[-40.5,19,0,67],[-41.3,20,0,67],[-100,51.3,65,0],[-117,53,66,0],[-5,22,0,30],[2,54,0,-30],[-132,87,48,0],[55,129,0,101],[56,128,0,101],[-132,284,0,80],[-130.5,287,0,78],[-40,36,0,42],[-154,9.3,40,0],[-197,5,37,0],[182,217,0,-62],[182,142,0,64],[53.8,249,0,-76],[23,99,54,0]]){
     const i=friends.length
-    const f=await createWalker({low:true,backpack:i%3===1,variation:i%3,phase:i*.17})
-    scene.add(f.root);f.root.name='同学'+(i+1);f.root.scale.setScalar(.923+.016*(i%5))
+    const f=await createWalker({low:true,backpack:i%3===1,variation:classmates[i].variation,style:i,phase:i*.17})
+    scene.add(f.root);f.root.name=classmates[i].name;f.root.scale.setScalar(.923+.016*(i%5))
     friends.push({f,x,z,dx,dz,len:Math.hypot(dx,dz),offset:(i*8.2)%31,shadow:footprint()})
   }
   function animateFriends(elapsed,dt){
-    for(const {f,x,z,dx,dz,len,offset,shadow,out} of friends){
+    for(const person of friends){
+      if(person.wait)person.offset-=dt*1.34
+      const {f,x,z,dx,dz,len,offset,shadow,out}=person
       if(out){f.root.visible=shadow.visible=false;continue}
       let p=((elapsed*1.34+offset)/(len*2))%1
       const u=p>.5?2-2*p:p*2
-      f.root.position.set(x+dx*u,.018,z+dz*u)
+      f.root.position.set(x+dx*u,.018+westLevel(x+dx*u,z+dz*u),z+dz*u)
       // Pedestrians yield laterally instead of intersecting the chassis.
       const carPos=car.root.position,rx=f.root.position.x-carPos.x,rz=f.root.position.z-carPos.z
       if(rx*rx+rz*rz<196){
@@ -111,17 +121,18 @@ async function boot(){
         const amount=Math.max(0,1.64-Math.abs(side))*(1-T.MathUtils.smoothstep(Math.abs(along),2.65,5+Math.abs(car.speed)*.34))
         f.root.position.x+=ux*amount*Math.sign(side||1);f.root.position.z+=uz*amount*Math.sign(side||1)
       }
-      f.root.rotation.y=Math.atan2(-dx,-dz)+(p>.5?Math.PI:0)
+      f.root.rotation.y=person.wait?Math.atan2(f.root.position.x-game.pos.x,f.root.position.z-game.pos.z):Math.atan2(-dx,-dz)+(p>.5?Math.PI:0)
       f.root.visible=shadow.visible=camera.position.distanceToSquared(f.root.position)<158*158
       if(f.root.visible){
-        f.update(dt,1.34,true,0);shadow.position.copy(f.root.position);shadow.position.y=.034
+        f.distance(camera.position.distanceTo(f.root.position))
+        f.update(dt,person.wait?0:1.34,true,0);shadow.position.copy(f.root.position);shadow.position.y+=.016
       }
     }
   }
 
   let first=false,flying=false,onFoot,elapsed=0,buffer=0,then=0,boom=4.25,targetY=1.51
   const drone=new V(),droneVel=new V()
-  const input=controls(canvas,action),s=input.state
+  const input=controls($('view'),action),s=input.state
   const car=createDrive({scene,game,sky:maps.sky,state:s,clear:input.clear,onImpact:audio.impact})
   const viewMode=$('viewMode')
   let preference=null
@@ -146,7 +157,7 @@ async function boot(){
   const openBag=inventory(arcade,panel,syncEquipment)
   let doorText=null
   function syncDoor(){
-    const prompt=flying||car.active?'':school.prompt
+    const prompt=flying||car.active?'':school.prompt||(car.nearby?'开门上车':'')
     if(doorText===prompt)return
     doorText=prompt
     $('use').hidden=$('doorHint').hidden=!prompt
@@ -156,7 +167,25 @@ async function boot(){
   }
   const play=afterSchool(scene,walker,n=>life.reward(n))
   const life=await campusLife({scene,sun,hemi,sky:skyDome,game,play,state:s,go,panel,testing})
-  const map=initMap(go,()=>play.point||life.goal)
+  let social
+  const hoops=createHoops({scene,camera,game,walker,audio,onExit({score,completed,replay}){
+    if(completed&&score)life.reward(score)
+    if(replay){hoops.start();return}
+    $('hud').hidden=false;input.clear();update(0)
+    if(completed)toast('五球挑战 · 命中 '+score+' 球　饭卡 +¥'+score)
+  }})
+  function startHoops(){
+    if(play.riding)play.toggle()
+    go(5)
+    $('hud').hidden=true
+    shade.visible=arcade.group.visible=false
+    for(const f of [...life.actors,...friends.map(p=>p.f)])f.root.visible=false
+    for(const f of friends)f.shadow.visible=false
+    audio.update(0,0,0)
+    hoops.start()
+    update(0)
+  }
+  const map=initMap(go,()=>play.point||social?.goal||life.goal)
   // One cloth shader serves all students. Use bind-space coordinates so the
   // fabric detail stays attached to the uniform through each animation.
   const weave={value:1}
@@ -175,8 +204,9 @@ async function boot(){
         diffuseColor.rgb*=1.+cloth*weave*closeUp*detail*rib*.095;
         roughnessFactor=mix(.61,.87,cloth);`)
   }
-  const configureShadow=softShadows(scene,sun)
-  cullInstances(scene,sun)
+  const range=createRenderRange(camera,renderer,()=>flying||social?.active||hoops.active?camera.position:game.pos)
+  const configureShadow=softShadows(scene,sun,range)
+  cullInstances(scene,sun,range)
   const q=$('quality')
   const shadows=$('shadows')
   const labels={
@@ -189,9 +219,15 @@ async function boot(){
   function resize(){
     const ratio={low:.85,mid:1.16,high:3}[q.value]
     const res={low:soft?475000:1152000,mid:2100000,high:limited?4200000:8294400}[q.value]
-    renderer.setPixelRatio(Math.min(devicePixelRatio,ratio,Math.sqrt(res/(innerWidth*innerHeight))))
-    renderer.setSize(innerWidth,innerHeight,false)
-    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+    // A transient 0x0 viewport can occur as the address bar or IME moves.
+    const {width,height}=viewport
+    if(!width||!height)return
+    const dpr=Math.min(devicePixelRatio,ratio,Math.sqrt(res/(width*height)))
+    if(canvas.width!==Math.floor(width*dpr)||canvas.height!==Math.floor(height*dpr)||renderer.getPixelRatio()!==dpr){
+      renderer.setDrawingBufferSize(width,height,dpr)
+      display.invalidate()
+    }
+    camera.aspect=width/height;camera.updateProjectionMatrix()
   }
   const maxAniso=renderer.capabilities.getMaxAnisotropy()
   const textures=new Set()
@@ -225,6 +261,15 @@ async function boot(){
   }
   q.onchange=shadows.onchange=quality
   quality();window.addEventListener('resize',resize)
+  canvas.addEventListener('webglcontextrestored',()=>{
+    sun.shadow.map?.dispose()
+    sun.shadow.map=null
+    quality()
+  })
+  function drawFrame(){
+    renderer.render(scene,camera)
+    display.present()
+  }
   function panel(name){
     const close=name==='close'||!$(name).hidden
     audio.pause(!close)
@@ -254,6 +299,11 @@ async function boot(){
     if(elapsed>0)toast(name)
   }
   function action(name){
+    if(name==='inScene')return !!(hoops?.active||social?.active)
+    if(hoops.active||social?.active)return false
+    if(name==='contacts'&&!car.active)return social.contacts()
+    if(name==='feature'&&!$('missions').hidden)return social.story()
+    if(name==='freeThrow'&&!$('missions').hidden)return startHoops()
     if(name==='isDriving')return car.active
     if(car.active&&['bag','punch','pov','board','talk','jobs','use','life'].includes(name))return false
     if(name==='car'&&$('over').hidden&&!flying){
@@ -265,7 +315,11 @@ async function boot(){
     if(name==='canPlay')return !car.active&&!flying&&$('over').hidden
     if(name==='bag')return openBag()
     if(name==='use'){
-      if(flying||!$('over').hidden||!school.prompt)return false
+      if(flying||!$('over').hidden)return false
+      if(!school.prompt){
+        if(!car.nearby)return false
+        action('car');return true
+      }
       if(!school.use())toast('请稍等，或往门外退一步')
       syncDoor()
       return true
@@ -275,7 +329,7 @@ async function boot(){
       return
     }
     if(name==='life')return $('story').hidden?life.open():panel('close')
-    if(name==='talk'&&$('over').hidden&&!flying)return life.talk()
+    if(name==='talk'&&$('over').hidden&&!flying)return social.talk()
     if(name==='jobs'){play.menu();return panel('missions')}
     if(!$('missions').hidden && ['delivery','race','cancelJob'].includes(name)){
       panel('close')
@@ -305,7 +359,7 @@ async function boot(){
     }
     if(name==='pov'&&!flying){view(!first,true);toast(first?'第一人称':'第三人称')}
     if(name==='photo'){
-      renderer.render(scene,camera)
+      drawFrame()
       canvas.toBlob(blob=>{
         if(!blob)return toast('照片保存失败')
         const a=document.createElement('a')
@@ -334,6 +388,7 @@ async function boot(){
     Object.assign(sh,{left:-size,right:size,top:size,bottom:-size});sh.updateProjectionMatrix()
     sun.shadow.normalBias=flying ? .105 : q.value==='high' ? .026 : .045
     scene.fog.density=flying?.00142:.00212
+    range.update(flying)
     renderer.shadowMap.autoUpdate=q.value==='high'
     if(q.value!=='high'){
       const didMove=sun.position.distanceToSquared(lastLight)>.09
@@ -344,7 +399,20 @@ async function boot(){
     }
   }
   function update(dt){
+    if(social?.active){
+      social.update(dt)
+      skyDome.position.copy(camera.position)
+      illuminate();green.update(elapsed,camera,q.value,false)
+      return
+    }
     elapsed+=dt
+    if(hoops.active){
+      hoops.update(dt)
+      skyDome.position.copy(camera.position)
+      illuminate();green.update(elapsed,camera,q.value,false)
+      return
+    }
+    arcade.group.visible=true
     let [mx,my,mz]=input.poll(dt)
     if(!flying&&!play.riding&&life.boost){mx*=1.25;mz*=1.25}
     if(!flying&&!car.active)[mx,mz]=play.drive(mx,mz,dt)
@@ -354,6 +422,7 @@ async function boot(){
       else game.step(flying?0:mx,flying?0:mz,!flying&&s.jump)
       s.jump=false;buffer-=timestep
     }
+    car.tick(dt)
     school.update(dt,game.pos)
     syncDoor()
     const equipped=arcade.weapon!=='hand'
@@ -372,7 +441,7 @@ async function boot(){
     shade.position.copy(game.pos);shade.position.y+=.022;shade.visible=game.grounded
     audio.update(dt,!play.riding&&!car.active&&!flying&&game.grounded?game.speed:0,car.active?car.speed:0)
     camera.rotation.set(s.pitch,s.yaw,0,'YXZ')
-    camera.fov=car.active?60+Math.abs(car.speed)*.24:flying?s.fov:(first?73:innerWidth<innerHeight?69:60)
+    camera.fov=car.active?60+Math.abs(car.speed)*.24:flying?s.fov:(first?73:viewport.width<viewport.height?69:60)
     camera.updateProjectionMatrix()
     if(car.active){
       car.follow(camera,dt);walker.root.visible=shade.visible=false
@@ -393,7 +462,7 @@ async function boot(){
         pivot.addScaledVector(right,game.clearance(pivot,right,.56))
       }
       let desired=first?0:game.clearance(pivot,dir,s.zoom)
-      if(dir.y<0)desired=Math.min(desired,Math.max(0,(targetY-.22)/-dir.y))
+      if(dir.y<0)desired=Math.min(desired,Math.max(0,(targetY-Math.min(0,game.pos.y)-.22)/-dir.y))
       boom=Math.min(desired,boom+dt*6)
       camera.position.copy(pivot).addScaledVector(dir,boom)
       if(first){
@@ -402,15 +471,17 @@ async function boot(){
       }
       walker.root.visible=first||boom>.73
     }
-    skyDome.position.copy(camera.position);animateFriends(elapsed,dt);arcade.update(dt,s,first,flying||car.active);illuminate();green.update(elapsed,camera,q.value,flying)
+    skyDome.position.copy(camera.position);animateFriends(elapsed,dt);social?.scan(flying||car.active,dt);arcade.update(dt,s,first,flying||car.active);illuminate();green.update(elapsed,camera,q.value,flying)
     map(flying?drone:game.pos,s.yaw)
   }
+  social=createSocial({scene,camera,game,walker,shade,friends,life,arcade,go,play,panel,update,renderer,canvas,audio,s,startHoops})
   const frame=now=>{
     const delta=then?Math.min((now-then)*.001,.102):timestep
     then=now
-    if(!document.hidden&&$('over').hidden){
-      update(delta)
-      renderer.render(scene,camera)
+    if(!document.hidden&&!display.lost){
+      const live=$('over').hidden&&!social?.paused
+      if(live)update(delta)
+      if(live||display.dirty)drawFrame()
     }
     requestAnimationFrame(frame)
   }
@@ -428,14 +499,25 @@ async function boot(){
     view(true) // Preview in first person without overwriting the saved preference.
   }
   if(game.pos.y>.6)targetY=game.pos.y+(first?1.616:1.486)
-  update(timestep*2);if(!testing||!location.search.includes("skip"))renderer.render(scene,camera)
+  update(timestep*2)
+  if(launch.get('story')==='1')social.story()
+  else if(launch.has('meet')&&classmates[launch.get('meet')]?.name)social.meet(+launch.get('meet'))
+  else if(launch.get('hoops')==='1')startHoops()
+  if(!testing||!location.search.includes("skip"))drawFrame()
   $('loading').hidden=true
   const credit=document.querySelector('.place .author')
   setTimeout(()=>{credit.style.opacity='0'},3700)
   setTimeout(()=>{credit.hidden=true},4000)
   setTimeout(()=>{$('touchHint').style.opacity=0},6500)
   if(import.meta.env.DEV){
-    window.demo={car,school,arcade,input,life,play,scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);renderer.render(scene,camera)}}
+    window.demo={car,school,arcade,input,life,hoops,social,play,scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);drawFrame()}}
+    window.demo.connectLobby=async onChange=>{
+      const {connectLobby}=await import('./lobby.js')
+      return connectLobby({onChange,readPose:()=>{
+        const {x,y,z}=car.active?car.root.position:game.pos
+        return {x,y,z,yaw:car.active?car.yaw:walker.root.rotation.y,mode:car.active?'drive':'walk'}
+      }})
+    }
     if(testing)return
   }
   requestAnimationFrame(frame)
