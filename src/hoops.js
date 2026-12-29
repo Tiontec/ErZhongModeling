@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {hoops} from './terrain.js'
+import {shootingCourt,shotTarget,poleOffset,boardReach} from './courts.js'
 import './hoops.css'
 
 // The basket at the north end of the court reached by map stop 06.
 // Positions are in campus metres, matching the ring and board in campus.js.
-const [cx,cz]=hoops.find(([x,z])=>x===10&&z===128)
-const rim=new T.Vector3(cx,3.05,cz-15.1+1.77),board=cz-15.1+1.44+.04
+const [cx,cz]=shootingCourt
+const rim=new T.Vector3(...shotTarget),board=cz-poleOffset+boardReach+.04
 const radius=.122,ringRadius=.225,gravity=9.81,step=1/240
 const clamp=T.MathUtils.clamp,smooth=T.MathUtils.smoothstep
 const count=5,recordKey='erzhong.five-shots.v1'
@@ -183,10 +183,10 @@ export function createHoops({scene,camera,walker,onExit,audio={}}){
     const follow=smooth(age,.05,1.4)*(1-smooth(age,2.05,2.72))
     // Vary the approach within the painted free-throw circle.
     const offset=[0,-.73,.72,-1.08,0][n]
-    camera.position.set(cx+offset+follow*1.08,1.58+follow*.44,119.82-follow*2.3)
+    camera.position.set(cx+offset+follow*1.08,1.58+follow*.44,cz-8.18-follow*2.3)
     if(!playing){
       const hand=Math.min(.18,.094*camera.aspect)
-      ball.position.set(cx+offset*.81+hand,1.614+power*.16+.009*Math.sin(time*4),118.81)
+      ball.position.set(cx+offset*.81+hand,1.614+power*.16+.009*Math.sin(time*4),cz-9.19)
       ball.rotation.z=-.27+power*.44
     }else if(flight.hit){
       const pull=Math.max(0,age-1.21)

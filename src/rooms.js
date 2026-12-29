@@ -1,17 +1,32 @@
+import {className,washKind,washTitle} from './term.js'
 import {auxiliaryLight} from './lighting.js'
 // Local +Z opens onto the corridor. Offices use the gap in each pair,
 // while the two washrooms occupy the narrow bays beside the stair landings.
 export const rooms=[
   {u:15,kind:'class',index:1},{u:9.4,kind:'office',index:1},{u:3.8,kind:'class',index:2},
   {u:-3.8,kind:'class',index:3},{u:-9.4,kind:'office',index:2},{u:-15,kind:'class',index:4},
-  {u:25.125,kind:'male'},{u:-25.125,kind:'female'}
+  {u:25.125,kind:'wash'},{u:-25.125,kind:'wash'}
 ].map(r=>({...r,width:({class:7.6,office:3.6})[r.kind]||2.75,
   front:Math.abs(r.u)>20?4.5:6.22}))
 
-export function doorName({kind,index},floor){
-  if(kind==='class')return floor+'0'+index
-  if(kind==='office')return '办公室 '+floor+'0'+index
-  return kind==='male'?'男厕所':'女厕所'
+// Local X reverses on the south wing of every courtyard. All diagrams,
+// door interactions and furniture pick the same geographical room.
+export function floorRooms(id,s,floor){
+  return rooms.map(room=>{
+    const east=s*room.u>0
+    let {kind,index}=room,assigned='',name
+    if(kind==='class'){
+      const col=s>0?4-index:index-1
+      assigned=className(id,floor,col)
+      name=assigned||(id===4?'实验室':'教室')
+    }else if(kind==='office'){
+      name=(east?'东':'西')+'教师办公室'
+    }else{
+      kind=washKind(east)
+      name=washTitle(kind)
+    }
+    return {...room,kind,assigned,name}
+  })
 }
 
 // Model and collider coordinates share a source. Detail pieces such as

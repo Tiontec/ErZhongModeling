@@ -37,10 +37,10 @@ try{
     walk(-159,-2.45);walk(-159,-8.72);walk(-156.46,-8.72);walk(-156.46,-2.54)
     demand(Math.abs(game.pos.y-3.76)<.06,'2F')
     walk(-159.37,-2.54);walk(-159.37,-.12);walk(-164,-.12)
-    demand(school.prompt.includes('201')&&!document.querySelector('#use').hidden,'door 201')
+    demand(school.prompt.includes('高二（25）班')&&!document.querySelector('#use').hidden,'door 高二（25）班')
     document.querySelector('#use').click();tick(24)
     walk(-164,-3.11)
-    demand(school.location.includes('201 室'),'enter 201')
+    demand(school.location.includes('高二（25）班'),'enter 高二（25）班')
     key('KeyE',true);key('KeyE',false);tick(24)
     demand(school.prompt.startsWith('开门'),'close inside')
     go(17);tick(20);walk(-12,103);walk(-12,108.5)
@@ -73,5 +73,5 @@ try{
     return {reward,coins:arcade.coins,antialias:renderer.getContext().getContextAttributes().antialias}
   })
   assert.deepEqual(errors,[])
-  console.log('PASS real walking, first person, stairs, classroom 201, door, terrace, light tag and pickup',result)
+  console.log('PASS real walking, first person, stairs, classroom 高二（25）班, door, terrace, light tag and pickup',result)
 }finally{await b.close()}

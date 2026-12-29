@@ -551,7 +551,7 @@ export function buildArchitecture(scene,solid) {
       face(x,y-.31,z,.62,.62,white,0,floorMark);
       label(String(floor),x,y,z+.012,.34,.34,white);
     }
-    teachingShell({box,block,windowPane,banner,bridge,floorBadge});
+    teachingShell({id:index+1,box,block,windowPane,banner,bridge,floorBadge});
     for(let j=0;j<n;j++){
       const h=j*storey;
       const edge=j===n-1?roofEdge:B;
@@ -686,7 +686,7 @@ export function buildArchitecture(scene,solid) {
         box(0,y+1.14,s*1.93,d,.039,.056,iron);
         const rail=i===n?1.34:1.46;
         box(0,y+rail,s*1.93,d,.045,.059,0xc6d0d0);
-        block(0,s*1.93,d,.18,2.35,y);
+        block(0,s*1.93,d,.18,i===n?2.35:rail+.025,y);
         for(let j=-5;j<=5;j++)box(j*d/11,y+.97,s*1.93,.04,rail-.97,.04,iron);
       }
     }

@@ -1,3 +1,4 @@
+import {playerSpot} from './courts.js'
 import {ramp,rampLevel} from './garage.js'
 import {westLevel} from './grades.js'
 import * as T from 'three'
@@ -9,7 +10,7 @@ import {canvasMap} from './terrain.js'
 
 const key='erzhong.life.v2'
 const people=[
-  ['小禾',0,-54.3,33.6],['饭堂窗口',8,186.7,181.2],['阿远',5,11,121]
+  ['小禾',0,-54.3,33.6],['饭堂窗口',8,186.7,181.2],['阿远',5,...playerSpot]
 ]
 const prompts=['找小禾接委托','到饭堂取餐','给阿远送餐','今日委托已完成']
 const schedules=[[0,'夜间'],[375,'晨读'],[480,'上课'],[710,'午休'],[860,'下午课'],[1005,'放学'],[1140,'晚自习'],[1290,'晚休']]

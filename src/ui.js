@@ -2,7 +2,7 @@ import {west} from './grades.js'
 import {ramp} from './garage.js'
 import {viewport} from './landscape.js'
 import {residences,courtSteps,shuren,podium} from './locations.js'
-import {district,lanes,gardens,hoops,badminton} from './terrain.js'
+import {district,lanes,gardens,hoops,badminton,volleyball,practicePad,coralCourt} from './terrain.js'
 import {schoolLocation,wingPairs,galleryEdge,bridgeX} from './school.js'
 import {stops} from './motion.js'
 export const $=id=>document.getElementById(id)
@@ -90,10 +90,13 @@ export function initMap(go,goal){
     rect([x,z,40.5,13],'#e2d7bf')
   }
   rect([8,182,83,151],'#5187c1')
+  rect(practicePad,'#26bdac')
+  for(const [x,z] of volleyball)rect([x,z,9,18],'#34b9df')
   for(const [x,z] of badminton)rect([x,z,6.1,13.4],'#95dcff')
   for(const [x,z] of hoops){
-    rect([x,z,15,28],'#347ac1');rect([x,z,15,.46],'#fffde9')
-    for(const s of [-1,1])rect([x,z+s*11.1,4.9,5.8],'#ef7753')
+    const reverse=x===coralCourt[0]&&z===coralCourt[1]
+    rect([x,z,15,28],reverse?'#ef9378':'#347ac1');rect([x,z,15,.46],'#fffde9')
+    for(const s of [-1,1])rect([x,z+s*11.1,4.9,5.8],reverse?'#347ac1':'#ef7753')
   }
   rect([-53.04,187,7.4,66],'#749d65')
   rect([-46.87,184,3.9,144],'#e6b19b')
@@ -134,7 +137,7 @@ export function initMap(go,goal){
   const labels=[
     ['教学区',-91,-23,4],['树人广场',-58,101,12],['永盛楼',0,76,3],
     ['宿舍区',123,264,8],['清心路',184,215,15],['饭堂',218,185,9],
-    ['田径场',-98,322,7],['羽毛球场',11,186,23],['篮球场',9,149,6],
+    ['田径场',-98,322,7],['羽毛球场',6,208,23],['篮球场',10,149,6],
     ['德洋楼',-102,127,33],['桃李园',-9,301,16],['正门',5,2,2]
   ]
   const labelFont='bold 15px sans-serif'
@@ -256,7 +259,7 @@ export function initMap(go,goal){
     else if(Math.abs(x+46.8)<2&&z>152&&z<219)name='清华路林荫道'
     else if(Math.abs(x+54)<11&&z>220&&z<242)name='田径场大榕树'
     else if(Math.abs(z-264)<6&&x>-58&&x<177)name='兴学东二路'
-    else if(x>-5&&x<20&&z>145&&z<258)name='羽毛球场'
+    else if(x>-5&&x<20&&z>178&&z<258)name='羽毛球场'
     else if(Math.abs(x+179)<15&&Math.abs(z-12)<10)name='教学楼⑤水池'
     else if(Math.abs(x-183)<6&&z>108&&z<261&&Math.abs(z-186)>15)name='清心路'
     else if(z>=96&&z<134&&x>=-76&&(x< -46||Math.abs(z-108.25)<2.5&&x< -43))name='树人广场'

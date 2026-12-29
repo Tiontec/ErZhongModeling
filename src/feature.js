@@ -1,9 +1,10 @@
 // 《最后一格》. The editorial angle, shooting location and final byline
 // are separate choices. Any branch can be paused and resumed from 任务.
+import {hoopStop,playerSpot,shotTarget} from './courts.js'
 import {Vector3} from 'three'
 
 export const locations={
-  hoop:{stop:5,name:'篮球场',prompt:'篮筐',spot:[9,121],target:new Vector3(10,3.05,114.67)},
+  hoop:{stop:5,name:'篮球场',prompt:'篮筐',spot:hoopStop,target:new Vector3(...shotTarget)},
   pool:{stop:10,name:'教学楼⑤水池',prompt:'水池',spot:[-183.55,12],floor:.965,target:new Vector3(-179.05,1.16,12.1)}
 }
 export function feature({book,life,say,arrive,leave,shoot,issue,hoops}){
@@ -92,6 +93,6 @@ export function feature({book,life,say,arrive,leave,shoot,issue,hoops}){
     arrive(s.stage===1?19:18,true)
   }
   return {current,continueStory,
-    get goal(){return [null,[11,121],locations[s.route]?.spot,[-54.3,33.6],null][s.stage]},
+    get goal(){return [null,playerSpot,locations[s.route]?.spot,[-54.3,33.6],null][s.stage]},
     get label(){return ['找小禾','篮球场 · 找阿远',locations[s.route]?.name+' · 取景','小径 · 交照片','重看封底'][s.stage]}}
 }

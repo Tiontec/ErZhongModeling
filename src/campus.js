@@ -11,7 +11,8 @@ import {campusWalk} from './walkways.js'
 import {courtyardPond,diningPond} from './water.js'
 import {bambooPatches} from './locations.js'
 import * as T from 'three'
-import {gardens,hoops,field,canvasMap,random} from './terrain.js'
+import {gardens,field,canvasMap,random} from './terrain.js'
+import {hoops,poleOffset,rimHeight,rimReach,boardReach} from './courts.js'
 import {createGreenery} from './greenery.js'
 
 export function campus(scene,solid,maps){
@@ -263,19 +264,19 @@ export function campus(scene,solid,maps){
   sign('俯察品类之盛',66.19,12.3,211.46,2.16,15.6,-Math.PI/2,'transparent','#9d1923')
   // Hoops with metal support, board and net.
   for(const [x,z0] of hoops)for(const s of [-1,1]){
-    const z=z0+s*15.1
+    const z=z0+s*poleOffset
     box(x,0,z,1.09,.3,1.12,blue)
     box(x,.3,z,.23,3.12,.24,blue)
     box(x,3.17,z-s*.65,.21,.18,1.53,blue)
     put('block',x,2.67,z-s*.6,.12,.12,1.66,blue,.7*s)
-    box(x,2.92,z-s*1.44,1.83,1.14,.079,0xd7efe5)
+    box(x,2.92,z-s*boardReach,1.83,1.14,.079,0xd7efe5)
     for(const j of [-1,1]){
-      box(x+.3*j,3.05,z-s*1.49,.04,.46,.02,0xcd3721)
-      box(x,3.28+j*.23,z-s*1.49,.64,.04,.02,0xcd3721)
+      box(x+.3*j,3.05,z-s*(boardReach+.05),.04,.46,.02,0xcd3721)
+      box(x,3.28+j*.23,z-s*(boardReach+.05),.64,.04,.02,0xcd3721)
     }
-    put('ring',x,3.05,z-s*1.77,1,1,1,0xef411c,Math.PI/2)
-    for(let m=0;m<9;m++)pillar(x+.16*Math.cos(m*.698),2.68,z-s*1.77+.16*Math.sin(m*.698),.008,.36,cream)
-    solid(x,z,.68,.75,3.4)
+    put('ring',x,rimHeight,z-s*rimReach,1,1,1,0xef411c,Math.PI/2)
+    for(let m=0;m<9;m++)pillar(x+.16*Math.cos(m*.698),rimHeight-.37,z-s*rimReach+.16*Math.sin(m*.698),.008,.36,cream)
+    solid(x,z,1.09,1.12,.3);solid(x,z,.23,.24,3.12,.3)
   }
   for(const j of [-1,1]){
     const x=field.x,z=field.z+j*45

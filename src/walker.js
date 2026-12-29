@@ -530,7 +530,7 @@ export async function createWalker({variation=0,backpack=true,low=false,phase=0,
   // swings forward in a Hermite arc with continuous velocity at both transitions.
   let time=variation*1.31+style*.31, velocity=0, air=0, cushion=0, lastV=0
   let airborne=false,lead=1
-  function update(dt,speed=0,grounded=true,verticalSpeed=0){
+  function update(dt,speed=0,grounded=true,verticalSpeed=0,tuck=0){
     time+=dt
     const target=Math.abs(speed)
     velocity=mix(velocity,target,1-Math.exp(-18*dt))
@@ -546,12 +546,12 @@ export async function createWalker({variation=0,backpack=true,low=false,phase=0,
     const cycle=phase*TAU, sway=sin(cycle),breath=sin(time*2.16)
     const hipYaw=(.105+.033*run)*cos(cycle)*walk*(1-air)
     const idle=sin(time*1.36)
-    const forward=.038+walk*.047+run*.126+.12*cushion+air*.08
+    const forward=.038+walk*.047+run*.126+.12*cushion+air*.08+tuck*.32
     const bodyRoll=walk*.036*sway*(1-air)
     const hipX=mix(.012*idle,sway*mix(.034,.017,run),walk)*(1-air)
     const walkingHeight=.912-.028*cos(2*cycle-.5)
     const runningHeight=.885-.052*cos(2*cycle-1.81)
-    let bodyY=mix(mix(.948+.0017*breath,mix(walkingHeight,runningHeight,run),walk),.911,air)-cushion*.085
+    let bodyY=mix(mix(.948+.0017*breath,mix(walkingHeight,runningHeight,run),walk),.911,air)-cushion*.085-tuck*.11
 
     // Heel strike, flat contact, toe pivot, then recovery. Clamp pelvis height
     // to the reachable envelope to avoid foot sliding or floating at full stride.
@@ -573,6 +573,7 @@ export async function createWalker({variation=0,backpack=true,low=false,phase=0,
       const landing=grounded?0:smooth((verticalSpeed+5)/3.6)
       side.z=mix(mix(s*.042,z,walk),s*lead*.178+.052,air)+s*sin(hipYaw)*.091
       side.y=mix(mix(.084,y,walk),.084+(.092+(s===lead?.12:0)+clamp(verticalSpeed/5)*.054)*landing,air)
+      side.y+=tuck*(s===lead?.23:.18)
       side.pitch=mix(ankleAngle*walk,(-.39+.18*s*lead)*landing,air)
       bodyY=min(bodyY,side.y+sqrt(max(0,.869*.869-side.z*side.z)))
     }
@@ -596,6 +597,7 @@ export async function createWalker({variation=0,backpack=true,low=false,phase=0,
       arm.rotation.set(mix(mix(-.077+.036*s*breath,armAngle,walk),.13-.71*s*lead,air)+forward,
         .11*s*run,s*(.128+.052*run+air*.36),'ZXY')
       elbow.rotation.set(mix(.252+walk*(.128+.108*swing)+run*1.03,1.19,air),0,-s*(.093+.18*run*(.47+.53*swing)))
+      arm.rotation.x+=tuck*(.37+s*lead*.42)
       hand.rotation.x=-.065+.043*breath
     }
   }

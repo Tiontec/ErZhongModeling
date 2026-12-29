@@ -10,6 +10,7 @@ try {
   const result=await p.evaluate(async()=>{
     const {upperGallery}=await import('/src/gallery.js')
     const {buildArchitecture}=await import('/src/architecture.js')
+    const {className}=await import('/src/term.js')
     const {physics}=await import('/src/motion.js')
     const {createSchool,schoolLocation,wingPairs,bridgeX,floorHeight}=await import('/src/school.js')
     const scene={add(){},userData:{}},boxes=[]
@@ -60,6 +61,7 @@ try {
     }
     // Test the connected gallery from stair landing to a high floor door.
     for(const [cx,cz,s] of [[-179,-8,1],[-111,32,-1],[-177,77,1],[-177,121,-1],[-111,-8,1],[-179,32,-1]]){
+      const wing=wingPairs.find(([wx,a,b])=>wx===cx&&cz===(s>0?a:b))[s>0?3:4]
       x=cx;z=cz;sign=s
       game.teleport(x+19.8*s,z+11.4*s)
       settle()
@@ -102,14 +104,14 @@ try {
           school.use();settle()
         }
         walk(19.63,7.88);walk(19.63,5.46)
-        checkDoor(25.125,4.5,'男厕所','男厕所')
+        checkDoor(25.125,4.5,s>0?'男厕所':'女厕所',s>0?'男厕所':'女厕所')
         walk(19.63,5.46);walk(19.63,7.88)
         for(const [u,n] of [[15,1],[9.4,0],[3.8,2],[-3.8,3],[-9.4,0],[-15,4]]){
-          const name=n?floor+'0'+n:'办公室 '+floor+'0'+(u>0?1:2)
-          checkDoor(u,6.22,name,n?name+' 室':name)
+          const name=n?className(wing,floor,s>0?4-n:n-1)||(wing===4?'实验室':'教室'):(s*u>0?'东':'西')+'教师办公室'
+          checkDoor(u,6.22,name,name)
         }
         walk(-19.63,7.88);walk(-19.63,5.46)
-        checkDoor(-25.125,4.5,'女厕所','女厕所')
+        checkDoor(-25.125,4.5,s>0?'女厕所':'男厕所',s>0?'女厕所':'男厕所')
         console.log('8 doors passed',x,z,s,floor)
       }
       console.log('24 classes, 12 offices and 12 washrooms passed',x,z,s)

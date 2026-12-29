@@ -1,25 +1,30 @@
-import {rooms,doorName,furnishedRoom,classroom,washBay,washWindow} from './rooms.js'
+import {wingBoard} from './wingBoard.js'
+import {wingTitle} from './term.js'
+import {officeDoorOffset,officePorch,officeFront} from './officeFront.js'
+import {rooms,floorRooms,furnishedRoom,classroom,washBay,washWindow} from './rooms.js'
 import * as T from "three"
 import {classroomLight} from './lighting.js'
 // Local +Z faces the courtyard. Each opposite wing is rotated 180 degrees.
 // [world X, north Z, south Z, north id, south id, bridge side].
 export const wingPairs=[[-179,-8,32,6,5,-1],[-111,-8,32,1,2,1],[-177,77,121,3,4,-1]]
-const wings=wingPairs.flatMap(([x,a,b,i,j])=>[[x,a,1,i],[x,b,-1,j]])
+export const wings=wingPairs.flatMap(([x,a,b,i,j])=>[[x,a,1,i],[x,b,-1,j]])
 export const galleryEdge=10.75, roofEdge=8.13, bridgeX=24.25
 export const floorHeight=3.76,teachingFloors=6,roofHeight=floorHeight*teachingFloors
+export const wingRooms=new Map(wings.map(([,,s,id])=>[id,
+  Array.from({length:teachingFloors},(_,i)=>floorRooms(id,s,i+1))
+]))
 const rows=[-6.6,-1.96,2.54]
 export function schoolLocation({x,y,z}){
   if(y<-.3)return ''
   for(const [cx,cz,s,id] of wings){
     if(Math.abs(x-cx)>26.6||(z-cz)*s< -9.08||(z-cz)*s>galleryEdge+.08||y>roofHeight+3.72)continue
     const floor=Math.min(teachingFloors,Math.max(1,1+Math.floor((y+.3)/floorHeight)))
-    const wing=id===4?'实验楼':'教学楼'+'①②③④⑤⑥'[id-1]
+    const wing=wingTitle(id)
     if(y>=roofHeight-.1)return wing+' · 七楼天台'
     const u=(x-cx)*s,v=(z-cz)*s
-    const room=rooms.find(r=>Math.abs(u-r.u)<r.width/2&&v<r.front+.08)
+    const room=wingRooms.get(id)[floor-1].find(r=>Math.abs(u-r.u)<r.width/2&&v<r.front+.08)
     if(!room)return wing+' · '+floor+' 层'
-    const name=doorName(room,floor)
-    return wing+' · '+(room.kind==='class'?name+' 室':floor+'层 '+name)
+    return wing+' · '+floor+'层 '+room.name
   }
   for(const [cx,a,b,,,side] of wingPairs){
     if(Math.abs(x-cx-side*bridgeX)<2.05&&z>a+galleryEdge&&z<b-galleryEdge&&y>floorHeight-.2&&y<roofHeight+2){
@@ -33,7 +38,7 @@ export function createSchool({scene,game}){
   parent.name='教学楼 · 开放区域'
   scene.add(parent)
   const stairs=staircase(),interior=classroom(parts,rows),doorModel=panel(),bay=washBay(parts)
-  const sash=washWindow(parts)
+  const sash=washWindow(parts),porch=officeFront(parts)
   classroomLight(interior.material,rows)
   const furnishings=new Map(['office','male','female'].map(k=>[k,furnishedRoom(k,parts)]))
   const doors=[],flights=[],moving=new Set()
@@ -69,8 +74,14 @@ export function createSchool({scene,game}){
       windows.setMatrixAt(k,mat)
     }
     parent.add(windows)
+    const board=wingBoard(id,parts)
     for(let l=0;l<teachingFloors;l++){
       const y=l*fh
+      const index=board.clone()
+      index.name=wingTitle(id)+' · '+(l+1)+'层楼层索引'
+      index.position.set(cx,y,cz)
+      if(s<0)index.rotation.y=Math.PI
+      parent.add(index);flights.push(index)
       if(gallery){
         const balcony=id===6&&l===4?gallery:gallery.clone()
         if(balcony!==gallery){
@@ -107,12 +118,12 @@ export function createSchool({scene,game}){
         flights.push(flight)
         parent.add(flight)
       }
-      for(const [j,r] of rooms.entries()){
+      for(const [j,r] of wingRooms.get(id)[l].entries()){
         const x=cx+s*r.u,z=cz+s*r.front
-        const number=doorName(r,l+1)
+        const number=r.name
         const model=furnishings.get(r.kind)
         const room=(model?.mesh||interior).clone()
-        room.name='教学楼'+id+' · '+(model?(l+1)+'层'+number:number+'室')
+        room.name=(id===4?'实验楼':'教学楼'+id)+' · '+(l+1)+'层'+(r.kind==='class'&&!r.assigned?'第'+(s>0?5-r.index:r.index)+'间':'')+number
         room.position.set(x,y,cz)
         if(s<0)room.rotation.y=Math.PI
         parent.add(room)
@@ -124,8 +135,18 @@ export function createSchool({scene,game}){
           for(const v of rows)game.staticBox(x-s*.62*scale,cz+s*v,5.57*scale,3.22,.823,y)
           game.staticBox(x+s*3.31*scale,cz-s*1.4,.85*scale,1.83,1.19,y)
         }
-        const collider=game.staticBox(x,z,1.68,.097,2.42,y)
-        const d={x,y,z,s,kind:r.kind,half:r.width*.5,room,batch,collider,number,i:(l*rooms.length+j)*2,f:0,open:false}
+        const office=r.kind==='office'
+        if(office){
+          const facade=porch.clone()
+          facade.name='教学楼'+id+' · '+(l+1)+'层办公室门廊'
+          facade.position.set(x,y,z)
+          if(s<0)facade.rotation.y=Math.PI
+          parent.add(facade)
+          flights.push(facade)
+        }
+        const doorX=office?x+s*officeDoorOffset:x
+        const collider=game.staticBox(doorX,z,1.68,.097,2.42,y)
+        const d={x:doorX,y,z,s,kind:r.kind,half:r.width*.5,room,batch,collider,number,i:(l*rooms.length+j)*2,f:0,open:false}
         doors.push(d);draw(d)
       }
     }
@@ -178,7 +199,7 @@ const plaster=0xf5f2e9,brick=0xda994e,dark=0x262d32
 const fh=floorHeight
 // The photos establish the finishes and return staircase but not the full
 // plans. Use the four repeating door bays in the exterior as a floor module.
-export function teachingShell({box,block,windowPane,banner,bridge,floorBadge}){
+export function teachingShell({id,box,block,windowPane,banner,bridge,floorBadge}){
   const H=roofHeight
   function wall(x,z,w,d,h,y,color){
     box(x,y,z,w,h,d,color,.84,.98)
@@ -203,7 +224,7 @@ export function teachingShell({box,block,windowPane,banner,bridge,floorBadge}){
     if(l){
       // Leave a real opening to the bridge. The outer guard prevents falls,
       // including when jumping next to the crenellated end of the balcony.
-      block(-2.125*bridge,galleryEdge,48.75,.18,fh,y)
+      block(-2.125*bridge,galleryEdge,48.75,.18,1.565,y)
       for(const side of [-1,1])block(side*26.42,8.53,.16,4.45,fh,y)
     }
     wall(0,-1.34,37.6,15.32,.23,y+fh-.23,plaster)
@@ -241,29 +262,31 @@ export function teachingShell({box,block,windowPane,banner,bridge,floorBadge}){
       box(sign,y+2.66,4.89,1.61,.065,.23,0xfffbe4)
     }
     if(l&&l<teachingFloors-1)for(const u of [-11,6.8])block(u,galleryEdge-.41,1.29,.48,.78,y)
-    for(const r of rooms){
+    for(const r of wingRooms.get(id)[l]){
       const {u:x,width:w,front:z}=r
-      const sideWidth=(w-1.68)/2
+      const office=r.kind==='office',doorX=office?x+officeDoorOffset:x
+      if(office)officePorch({x,y,z,wall,block,box,windowPane})
       const color=r.kind==='male'?0x32658a:r.kind==='female'?0x94485d:r.kind==='class'?0xa8231e:0x246b5c
       wall(x,z,w,.18,fh-2.42,y+2.42,brick)
       for(const s of [-1,1]){
-        const cx=x+s*(.84+sideWidth/2)
+        const sideWidth=(w-1.68)/2-s*(doorX-x)
+        const cx=doorX+s*(.84+sideWidth/2)
         wall(cx,z,sideWidth,.18,2.42,y,brick)
         box(cx,y,z+.114,sideWidth-.01,.91,.035,plaster)
-        if(sideWidth>1){
+        if(!office&&sideWidth>1){
           const middle=cx+s*.19,span=sideWidth-.98
           box(middle,y+.91,z+.11,span+.09,.073,.22,0xd1ccc1)
           windowPane(middle,y+.95,z+.123,span,2.09,0,3,1.22)
           windowPane(middle,y+.95,z-.115,span,2.09,2,1,1.35)
         }
-        box(x+s*.852,y,z,.067,2.44,.26,0x743f2d)
+        box(doorX+s*.852,y,z,.067,2.44,.26,0x743f2d)
       }
-      box(x,y+2.4,z,1.77,.088,.26,0x713220)
+      box(doorX,y+2.4,z,1.77,.088,.26,0x713220)
       if(r.kind==='class'){
         // Behind the transom, a closed roller cover, never a hanging PVC door curtain.
         box(x,y+2.51,z+.18,1.96,.072,.08,0x49403a)
       }
-      banner(doorName(r,l+1),x,y+2.84,z+.15,r.kind==='office'?2.38:1.32,.39,0,color,0xfff9de)
+      banner(r.name,doorX,y+2.84,z+.169,office?1.68:r.assigned?2.3:1.4,.39,0,color,0xfff9de)
       box(x,y+3.28,z+1.01,1.24,.07,.22,0xfffae6)
       if(w>3)for(const dx of w>4?[-1.82,1.82]:[0])windowPane(x+dx,y+1.01,-8.792,w>4?3.14:w-.5,2.11,0,2,1.75)
     }

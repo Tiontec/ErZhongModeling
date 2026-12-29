@@ -3,6 +3,8 @@ import R from '@dimforge/rapier3d-compat'
 const V=T.Vector3
 const clamp=T.MathUtils.clamp
 import {roofHeight,galleryEdge} from './school.js'
+import {vaultEdge,vaultAdvance} from './vault.js'
+import {hoopStop} from './courts.js'
 import {west} from './grades.js'
 import {spawn,courtSteps,shuren,podium} from './locations.js'
 export {spawn}
@@ -12,7 +14,7 @@ export const stops=[
   ['永盛楼',0,30,Math.PI,.235],
   ['教学区中庭',-145,12,1.57,.155],
   ['常青文化广场',-102.35,62,3.11,.155],
-  ['篮球场',9,121,-2.9,.025],
+  ['篮球场',...hoopStop,-2.9,.025],
   ['田径运动场',-132.5,350,0,-.065],
   ['宿舍区',123,173,.96,.13],
   ['饭堂',182,183.8,-1.69,.32],
@@ -34,7 +36,7 @@ export const stops=[
   ['田径场大榕树',-46.1,224.9,2.27,.04],
   ['高三楼旁台阶',west.x,30.5,Math.PI,.053],
   ['清华路林荫道',-46.81,179.6,Math.PI,.012],
-  ['⑥号楼 201 室',-167.13,-6.965,-1.57,-.18,3.76],
+  ['⑥ 高二（25）班',-167.13,-6.965,-1.57,-.18,3.76],
   ['⑤⑥号楼连廊',-203.25,7.1,Math.PI,-.094,3.76],
   ['西门停车场',-211.84,15.31,.37,-.08],
   ['教学楼⑥地库',-208.44,-20.69,-1.58,-.202],
@@ -76,7 +78,7 @@ export async function physics(scene,boxes) {
   motor.setApplyImpulsesToDynamicBodies(true);motor.setCharacterMass(67)
   motor.setMaxSlopeClimbAngle(.79)
   const balls=[]
-  for(const [x,z] of [[9,125],[-17,166],[41,202],[-98,330]]){
+  for(const [x,z] of [[-1,125],[-17,166],[39,202],[-98,330]]){
     const b=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,.3,z).setCcdEnabled(true).setAngularDamping(1.09).setLinearDamping(.62))
     world.createCollider(R.ColliderDesc.ball(.122).setRestitution(.74).setMass(.62).setFriction(.74),b)
     const mesh=new T.Mesh(new T.SphereGeometry(.122,24,18),new T.MeshStandardMaterial({color:z>300?0xf5f3eb:0xd45c20}))
@@ -88,7 +90,7 @@ export async function physics(scene,boxes) {
     scene.add(mesh); mesh.castShadow=mesh.receiveShadow=true
     balls.push([b,mesh])
   }
-  let grounded=true,velocity=new V(),jumpTime=0,travel=0
+  let vault=null,grounded=true,velocity=new V(),jumpTime=0,travel=0
   const pos=new V()
   // Door changes and active balls need the full dynamics solver. A controller
   // against sleeping/static bodies can instead use the existing spatial index.
@@ -104,27 +106,48 @@ export async function physics(scene,boxes) {
   }
   function teleport(x,z,y=.91){
     player.setTranslation({x,y,z},true);player.setNextKinematicTranslation({x,y,z})
-    grounded=false;velocity.set(0,0,0);jumpTime=0;travel=0;integrate();read()
+    vault=null;grounded=false;velocity.set(0,0,0);jumpTime=0;travel=0;integrate();read()
   }
   function read(){
     pos.copy(player.translation());pos.y-=.866
   }
   const movement=new V(),next=new V()
-  function step(dx,dz,jump=false){
+  function canVault(yaw){
+    return !vault&&grounded&&Number.isFinite(yaw)?vaultEdge(pos,yaw):null
+  }
+  function step(dx,dz,jump=false,yaw){
     if(!jump&&!dx&&!dz&&jumpTime<=0&&grounded&&velocity.x===0&&velocity.z===0&&!active())return
-    if(jump)jumpTime=.15
+    if(jump&&!vault){
+      const edge=canVault(yaw)
+      if(edge){
+        vault={...edge,t:0}
+        velocity.y=5.77
+        grounded=false
+        jumpTime=0
+      }else jumpTime=.15
+    }
     const response=grounded?.245:.052
     velocity.x+=(dx-velocity.x)*response;velocity.z+=(dz-velocity.z)*response
     if(!dx&&Math.abs(velocity.x)<.00001)velocity.x=0
     if(!dz&&Math.abs(velocity.z)<.00001)velocity.z=0
     if(jumpTime>0&&grounded){velocity.y=4.57;grounded=false;jumpTime=0}
+    if(vault){
+      const speed=(vaultAdvance(vault.t+timestep,vault.gap)-vaultAdvance(vault.t,vault.gap))/timestep
+      velocity.x=speed*vault.x
+      velocity.z=speed*vault.z
+      vault.t+=timestep
+    }
     jumpTime-=timestep
     velocity.y=Math.max(-30,velocity.y-9.81*timestep)
     const v=movement.copy(velocity).multiplyScalar(timestep)
     motor.computeColliderMovement(capsule,v)
     grounded=motor.computedGrounded()
     const d=motor.computedMovement()
-    if(grounded&&velocity.y<0)velocity.y=-.4
+    if(grounded&&velocity.y<0){
+      velocity.y=-.4
+      vault=null
+    }
+    if(vault&&(vault.t>3.8||d.y<v.y-.001&&velocity.y>0))vault=null
     if(d.y<v.y-.001&&velocity.y>0)velocity.y=0
     next.copy(player.translation()).add(d)
     player.setNextKinematicTranslation(next)
@@ -171,5 +194,7 @@ export async function physics(scene,boxes) {
     origin.x=clamp(origin.x,-312,310);origin.y=clamp(origin.y,1.8,210);origin.z=clamp(origin.z,-116,475)
   }
   integrate();read()
-  return {world,step,stepParked,invalidate,teleport,clearance,fly,pos,velocity,staticBox,get grounded(){return grounded},get speed(){return travel}}
+  return {world,step,canVault,get vaulting(){return !!vault},
+    get tuck(){return vault?Math.max(0,1-((vault.t-.58)/.41)**2):0},
+    stepParked,invalidate,teleport,clearance,fly,pos,velocity,staticBox,get grounded(){return grounded},get speed(){return travel}}
 }

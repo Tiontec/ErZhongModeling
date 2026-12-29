@@ -1,4 +1,6 @@
 import {schoolEmblem} from './emblem.js'
+import {hoops,coralCourt,badminton,volleyball,practicePad} from './courts.js'
+export {hoops,coralCourt,badminton,volleyball,practicePad}
 import {ramp} from './garage.js'
 import {west,westPaving,westLevel} from './grades.js'
 import {courtSteps,shuren} from './locations.js'
@@ -31,8 +33,6 @@ export const gardens=[
   [147,139,30,6],[87,226,30,6],[147,226,30,6],
   [-9,298,41,43]
 ]
-export const hoops=[-19,34].flatMap(x=>[128,164,200,236].map(z=>[x,z])).concat([[10,128]])
-export const badminton=[-.5,7.5,15.5].flatMap(x=>[154,170,186,202,218,234].map(z=>[x,z]))
 export const field={x:-98,z:327,r:39,half:44}
 // Red precast paving used on the walk from the teaching wings to the track.
 // Each quadrant is a pair of nested channels with a quarter-circle bend.
@@ -109,7 +109,7 @@ export function ground(scene,maps,boxes){
     street:[maps.road,7.4,[1.24,1.38,1.59]],path:[maps.grit,6,[1.22,1.36,1.62]],
     inset:[patternedTile(),1.6,[1.1,1.04,1.05]],
     soil:[maps.grass,5,[1.26,.73,.39]],
-    court:[maps.grit,6,[.021,.53,3.05]],run:[maps.grit,2.8,[2.43,.29,.24]],
+    court:[maps.grit,6,[.021,.53,3.05]],run:[maps.grit,2.8,[4.3,1.09,.87]],
     green:[maps.grit,3,[.04,1.49,1.16]],sky:[maps.grit,3,[.20,2.05,4.4]]
   }
   const group=new T.Group();group.name='道路、广场、运动场';scene.add(group)
@@ -306,37 +306,58 @@ function paintCourts(decal,plane){
     c.scale(W/18,H/30);c.lineWidth=.072;c.strokeStyle='#fffce8'
     c.strokeRect(1.5,1,15,28)
     function arc(x,y,r,a=0,b=Math.PI*2){c.beginPath();c.arc(x,y,r,a,b);c.stroke()}
-    // 360.2, 04:30–04:51. Orange keys and a crest on the blue floor.
-    c.fillStyle='#f66c47'
+    // Keep the crest and stripes transparent over both colour schemes.
     for(let i=0;i<2;i++){
-      c.fillRect(6.55,1,4.9,5.8);c.strokeRect(6.55,1,4.9,5.8)
-      arc(9,6.8,1.8);arc(9,2.575,6.75,-.233,Math.PI+.233)
-      c.beginPath();c.moveTo(1.5,15);c.lineTo(16.5,15);c.stroke()
+      c.strokeRect(6.55,1,4.9,5.8)
+      arc(9,6.8,1.8)
+      const angle=Math.acos(6.6/6.75)
+      c.beginPath();c.moveTo(15.6,1)
+      c.arc(9,2.575,6.75,angle,Math.PI-angle)
+      c.lineTo(2.4,1);c.stroke()
       c.translate(18,30);c.rotate(Math.PI)
     }
+    c.beginPath();c.moveTo(1.5,15);c.lineTo(16.5,15);c.stroke()
     arc(9,15,1.8)
     c.translate(9-1.77,15-1.77);c.scale(3.54/160,3.54/160)
     schoolEmblem(c)
   })
-  for(const [x,z] of hoops){
+  for(const court of hoops){
+    const [x,z]=court,reverse=court===coralCourt
+    if(reverse)plane(x,z,15,28,'run',2)
+    for(const side of [-1,1])plane(x,z+side*11.1,4.9,5.8,reverse?'court':'run',reverse?3:2)
     decal(x,z,18,30,courtLines)
   }
-  // One decal draws all eighteen courts. Their blue surround is shared.
-  const lines=canvasMap(768,3072,(c,W,H)=>{
-    c.scale(W/24,H/96);c.translate(4.5,-146)
+  // Reuse one texture per line pattern. The repeated decals are instanced
+  // in rendering.js, while all coloured infills use the shared grit tiles.
+  const lines=canvasMap(256,512,(c,W,H)=>{
+    c.translate(W/2,H/2);c.scale(W/7,H/14)
     c.lineWidth=.055;c.strokeStyle='#ebfff9'
-    for(const [x,z] of badminton){
-      c.strokeRect(x-3.05,z-6.7,6.1,13.4)
-      c.strokeRect(x-2.59,z-6.7,5.18,13.4)
-      c.strokeRect(x-3.05,z-5.94,6.1,11.88)
-      c.strokeRect(x-3.05,z-1.98,6.1,3.96)
-      c.beginPath();c.moveTo(x-3.05,z);c.lineTo(x+3.05,z)
-      for(const s of [-1,1]){c.moveTo(x,z+s*1.98);c.lineTo(x,z+s*6.7)}
-      c.stroke()
-      plane(x,z,6.1,13.4,'sky',3)
-    }
+    c.strokeRect(-3.05,-6.7,6.1,13.4)
+    c.strokeRect(-2.59,-6.7,5.18,13.4)
+    c.strokeRect(-3.05,-5.94,6.1,11.88)
+    c.strokeRect(-3.05,-1.98,6.1,3.96)
+    c.beginPath();c.moveTo(-3.05,0);c.lineTo(3.05,0)
+    for(const side of [-1,1]){c.moveTo(0,side*1.98);c.lineTo(0,side*6.7)}
+    c.stroke()
   })
-  decal(7.5,194,24,96,lines)
+  for(const [x,z] of badminton){
+    plane(x,z,6.1,13.4,'sky',3)
+    decal(x,z,7,14,lines)
+  }
+  const small=canvasMap(352,672,(c,W,H)=>{
+    c.translate(W/2,H/2);c.scale(W/10,H/19)
+    c.lineWidth=.062;c.strokeStyle='#ebfff9'
+    c.strokeRect(-4.5,-9,9,18)
+    for(const offset of [-3,0,3]){
+      c.beginPath();c.moveTo(-4.5,offset);c.lineTo(4.5,offset);c.stroke()
+    }
+    for(const x of [-4.5,.45])c.strokeRect(x,5.9,4.05,2.3)
+  })
+  for(const [x,z] of volleyball){
+    plane(x,z,9,18,'sky',3)
+    decal(x,z,10,19,small)
+  }
+  plane(...practicePad,'green',3)
   const {x,z,r,half}=field
   const track=canvasMap(1280,2560,(c,W,H)=>{
     c.translate(W/2,H/2);c.scale(W/88,H/176)

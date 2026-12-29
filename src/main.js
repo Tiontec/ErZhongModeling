@@ -1,3 +1,4 @@
+import {initDirectory,classStop} from './directory.js'
 import {createDisplay} from './display.js'
 import {westLevel} from './grades.js'
 import {createRenderRange} from './range.js'
@@ -161,14 +162,19 @@ async function boot(){
     s.fire=false
   }
   const openBag=inventory(arcade,panel,syncEquipment)
-  let doorText=null
+  let doorText=null,vaultTip=false
   function syncDoor(){
     const prompt=flying||car.active?'':school.prompt||(car.nearby?'开门上车':'')
-    if(doorText===prompt)return
+    const tip=!flying&&!car.active&&!play.riding&&!!game.canVault(s.yaw)
+    if(doorText===prompt&&tip===vaultTip)return
+    vaultTip=tip
+    $('jump').classList.toggle('vault',tip)
+    $('jump').ariaLabel=flying?'上升':tip?'翻越下楼':'跳跃'
     doorText=prompt
-    $('use').hidden=$('doorHint').hidden=!prompt
-    $('touchHint').hidden=!!prompt
-    $('doorHint').textContent=prompt?(limited?'点击门图标 · ':'E  ')+prompt:''
+    $('use').hidden=!prompt
+    $('doorHint').hidden=!prompt&&!tip
+    $('touchHint').hidden=!!prompt||tip
+    $('doorHint').textContent=tip?(limited?'点跳跃 · 翻越下楼':'空格 · 翻越下楼'):prompt?(limited?'点击门图标 · ':'E  ')+prompt:''
     if(prompt)$('use').title=prompt
   }
   const play=afterSchool(scene,walker,n=>life.reward(n))
@@ -192,6 +198,7 @@ async function boot(){
     update(0)
   }
   const map=initMap(go,()=>play.point||social?.goal||life.goal)
+  const resetDirectory=initDirectory(go)
   // One cloth shader serves all students. Use bind-space coordinates so the
   // fabric detail stays attached to the uniform through each animation.
   const weave={value:1}
@@ -286,6 +293,7 @@ async function boot(){
     $('story').hidden=close||name!=='story'
     play.stop()
     input.clear();document.exitPointerLock?.()
+    if(name==='atlas'&&!close)resetDirectory(flying?drone:game.pos)
     if(name==='manual'&&!close){
       $('about').open=false
       $('manual').scrollTop=0
@@ -296,13 +304,14 @@ async function boot(){
     car.exit(true)
     $('garage').hidden=false
     play.cancel()
-    const [name,x,z,yaw,pitch,floor=0]=stops[i]
+    const [name,x,z,yaw,pitch,floor=0]=Array.isArray(i)?i:stops[i]
     flying=false;droneVel.setScalar(0);input.mode(false);syncEquipment()
     s.yaw=yaw;s.pitch=pitch;s.zoom=4.25
     view(preference?preference==='first':!!floor)
     game.teleport(x,z,floor+.91)
     walker.root.rotation.y=yaw;boom=s.zoom;targetY=floor+1.52
     panel('close');update(0)
+    map(game.pos,s.yaw,true)
     if(elapsed>0)toast(name)
   }
   function action(name){
@@ -431,21 +440,21 @@ async function boot(){
     buffer+=dt
     while(buffer>=timestep){
       if(car.active)car.step(timestep)
-      else game.step(flying?0:mx,flying?0:mz,!flying&&s.jump)
+      else game.step(flying?0:mx,flying?0:mz,!flying&&s.jump,!flying&&!play.riding?s.yaw:undefined)
       s.jump=false;buffer-=timestep
     }
     car.tick(dt)
     school.update(dt,game.pos)
     syncDoor()
     const equipped=arcade.weapon!=='hand'
-    if((first||equipped)&&!flying)walker.root.rotation.y=s.yaw
+    if((first||equipped||game.vaulting)&&!flying)walker.root.rotation.y=s.yaw
     else if(!flying&&Math.hypot(mx,mz)>.2){
       const a=Math.atan2(-mx,-mz)-walker.root.rotation.y
       walker.root.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-dt*14))
     }
     const lift=play.riding ? .12 : 0
     walker.root.position.copy(game.pos);walker.root.position.y+=lift
-    walker.update(dt,play.riding?0:game.speed,game.grounded,game.velocity.y)
+    walker.update(dt,play.riding?0:game.speed,game.grounded,game.velocity.y,game.tuck)
     walker.firstPerson(first&&!flying)
     life.tick(dt,flying||car.active)
     night.value=1-T.MathUtils.smoothstep(hemi.intensity,1.07,1.43)
@@ -501,8 +510,9 @@ async function boot(){
   const launch=new URLSearchParams(location.search)
   const stop=Number(launch.get('stop'))
   const direct=Number.isInteger(stop)&&stop>=1&&stop<=stops.length
-  go(direct?stop-1:0)
-  if(!direct)life.restore()
+  const classroom=classStop(launch.get('room'))
+  go(classroom??(direct?stop-1:0))
+  if(!direct&&!classroom)life.restore()
   walker.root.rotation.y=s.yaw
   if(launch.get('drive')==='1')action('car')
   else if(launch.get('equip')==='ak'){
