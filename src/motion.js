@@ -4,7 +4,7 @@ const V=T.Vector3
 const clamp=T.MathUtils.clamp
 import {roofHeight,galleryEdge} from './school.js'
 import {west} from './grades.js'
-import {spawn,courtSteps,shuren} from './locations.js'
+import {spawn,courtSteps,shuren,podium} from './locations.js'
 export {spawn}
 export const stops=[
   ['竹影小径',spawn.x,spawn.z,spawn.yaw,spawn.pitch],
@@ -44,7 +44,8 @@ export const stops=[
   ['兴学东一路',173.32,101.91,-2.335,-.068],
   ['林荫石阶',34,70,Math.PI,.134],
   ['德洋楼锦鲤池',-98.8,106.76,.459,-.56,1.76],
-  ['连廊看鱼塘',-201.83,12,-Math.PI/2,-.57,roofHeight]
+  ['连廊看鱼塘',-201.83,12,-Math.PI/2,-.57,roofHeight],
+  ['田径场主席台',...podium.stop]
 ]
 export const timestep=1/60
 export async function physics(scene,boxes) {

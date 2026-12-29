@@ -1,3 +1,4 @@
+import {trackStage} from './track.js'
 import {shurenPlaza} from './plaza.js'
 import {woodedSteps} from './woodsteps.js'
 import {westWalk} from './west.js'
@@ -293,14 +294,7 @@ export function campus(scene,solid,maps){
   westWalk(survey)
   eastWalk(survey)
   woodedSteps(survey)
-  // Track terraces and railings.
-  for(let i=0;i<9;i++){
-    box(-55.3+i*.84,0,326,.87,(i+1)*.26,64,0xb2ab9e)
-    solid(-55.3+i*.84,326,.84,64,(i+1)*.26)
-    for(let j=-3;j<=3;j++)box(-55.3+i*.84,(i+1)*.26,326+j*8,.6,.11,7,(i>>1)%2?0x829dba:0x407383)
-  }
-  for(let j=-4;j<=4;j++)pillar(-48,1,326+j*8,.156,6,gray)
-  box(-51.4,7,326,9,.26,67,cream)
+  trackStage(survey)
   // Athletics safety fence and wall lettering, as in D2AE.
   for(let i=0;i<=14;i++){
     const z=275+i*7

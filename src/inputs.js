@@ -19,7 +19,15 @@ export function controls(canvas,action){
     if(action('inScene')||e.isComposing)return
     if(layout.editing){if(e.code==='Escape')layout.cancel();return}
     if(e.code==='Escape'){action('close');return}
-    if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches?.('select,input,summary'))return
+    if(e.ctrlKey||e.metaKey||e.target.matches?.('select,input,summary'))return
+    // Let Alt work both before and after a flight key, without stealing
+    // unrelated browser shortcuts or enabling shortcuts behind a panel.
+    if(e.altKey){
+      if(action('isFlying')&&$('over').hidden&&/^(AltLeft|AltRight|Key[WASDQE])$/.test(e.code)){
+        held.add(e.code);e.preventDefault()
+      }
+      return
+    }
     if(e.code==='KeyE'&&!action('isFlying')){
       if(!e.repeat&&$('over').hidden&&!action('use'))action('talk')
       return

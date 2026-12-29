@@ -17,3 +17,6 @@ export const shuren={
   beds:[[-67.8,124.3,2.56,10.6],[-56.4,125.4,2.12,8.3],[-68.7,97.3,2.54,9.6],[-82.8,82.9,2.33,10.8]],
   ramp:{head:-75.5,foot:-48,front:105.98,back:110.52,rise:1.76}
 }
+
+// Sight line from the outer lanes along the straight, towards the stage.
+export const podium={front:-53.32,z:321,flagZ:301.7,stop:[-65.6,294,-2.565,.204]}

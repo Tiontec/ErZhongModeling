@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <meta name="author" content="雾峥奕">
-<meta name="theme-color" content="#15322d"><title>竹影二中 2.7.1 · 最后一格</title>
+<meta name="theme-color" content="#15322d"><title>竹影二中 2.7.2 · 最后一格</title>
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -89,7 +89,7 @@
   <p class="foot">选择地点即可前往 · 根据校园简图绘制，尺寸为估算值</p>
 </div>
 <div class="panel" id="manual" role="dialog" aria-labelledby="settingsTitle" hidden>
- <div class="heading"><div><small>竹影二中 · 2.7.1</small><h2 id="settingsTitle">设置</h2></div>
+ <div class="heading"><div><small>竹影二中 · 2.7.2</small><h2 id="settingsTitle">设置</h2></div>
   <div id="orientation" role="group" aria-label="屏幕方向">
     <button id="landscape" aria-pressed="false"><i data-i="rotate"></i>一键横屏</button>
     <button id="restoreScreen" disabled>恢复</button>
@@ -105,6 +105,9 @@
   <div class="row"><label for="shadows">动态阴影</label><input type="checkbox" id="shadows" role="switch" checked></div>
   <div class="row"><label for="viewMode">人物视角</label><select id="viewMode"><option value="third">第三人称</option><option value="first">第一人称</option></select></div>
   <div class="row" id="touchSettings"><span>手机键位</span><button id="editControls"><i data-i="layout"></i>自定义布局</button></div>
+  <div class="row fovRow"><label for="firstFov">第一人称视野</label><input type="range" id="firstFov" min="45" max="100" step="1" value="73"><output id="firstFovValue" for="firstFov">73°</output></div>
+  <div class="row fovRow"><label for="thirdFov">第三人称视野</label><input type="range" id="thirdFov" min="45" max="100" step="1" value="60"><output id="thirdFovValue" for="thirdFov">60°</output></div>
+  <div class="fovHint"><span>角度越大，看到的范围越广</span><button id="resetFov">恢复默认视野</button></div>
   <div class="row"><label for="sensitivity">转向灵敏度</label><input type="range" id="sensitivity" min="50" max="180" step="5" value="100"><output id="sensitivityValue" for="sensitivity">100%</output></div>
   <div class="row"><label for="renderRange">实时渲染范围</label><input type="range" id="renderRange" min="0" max="5" step="1" value="5" aria-valuetext="全图"><output id="rangeValue" for="renderRange">全图</output></div>
  </div>
@@ -113,7 +116,7 @@
   <input type="checkbox" role="switch" id="compatDisplay">
  </label>
  <details id="about"><summary>关于</summary>
-  <a class="byline" href="https://github.com/Tiontec" target="_blank" rel="noopener noreferrer" aria-label="作者雾峥奕的 GitHub 主页"><img src="/src/author/tiontec.jpg" width="40" height="40" alt=""><div><small>作者</small><strong>雾峥奕</strong></div><span>竹影二中　2.7.1　↗</span></a>
+  <a class="byline" href="https://github.com/Tiontec" target="_blank" rel="noopener noreferrer" aria-label="作者雾峥奕的 GitHub 主页"><img src="/src/author/tiontec.jpg" width="40" height="40" alt=""><div><small>作者</small><strong>雾峥奕</strong></div><span>竹影二中　2.7.2　↗</span></a>
  </details>
  <details><summary>操作指南</summary><dl>
   <dt>渲染范围</dt><dd>默认显示全图。手机卡顿时可向左调小，远景会渐隐，近处画质和阴影不变。无人机升高时会自动扩大可见范围。</dd>
@@ -137,7 +140,7 @@
 <div id="loading">
   <div>
     <svg width="54" height="54" viewBox="0 0 64 64" fill="currentColor"><path d="M7 55 Q9 13 57 7 Q53 51 16 54 Q21 39 43 21 Q19 33 7 55Z"/></svg>
-    <h2>竹影二中 2.7.1</h2>
+    <h2>竹影二中 2.7.2</h2>
     <p class="author"><img src="/src/author/tiontec.jpg" alt="" width="44" height="44" draggable="false" fetchpriority="high"><span>作者：<strong>雾峥奕</strong></span></p>
     <p id="status">正在加载校园场景…</p>
     <div class="line"></div>

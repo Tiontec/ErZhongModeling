@@ -326,9 +326,13 @@ export function parts(){
     }
     for(let i=0;i<36;i++)if((i/6|0)!==buried)ids.push(unit.index.array[i]+start)
   }
-  function art(vertices,texture){
+  // Coloured faces share the same batch as textured faces. The washroom
+  // dividers and coiled hose need sloping edges that boxes cannot describe.
+  const plain=[.01,.01,.01,.01,.01,.01,.01,.01]
+  function art(vertices,texture=plain,color=0xffffff){
     const i=pos.length/3
-    for(const v of vertices){pos.push(...v);colors.push(1,1,1)}
+    tint.setHex(color)
+    for(const v of vertices){pos.push(...v);colors.push(tint.r,tint.g,tint.b)}
     ids.push(i,i+1,i+2,i,i+2,i+3)
     uv.push(...texture)
   }

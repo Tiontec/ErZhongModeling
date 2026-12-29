@@ -63,65 +63,86 @@ export function furnishedRoom(kind,parts){
       }
     }
   }else{
-    const male=kind==='male', tile=0xf0eee8, trim=0xbcb8aa, frame=0xd5d4cd
+    const male=kind==='male', tile=0xf0eee8, trim=0xbcb8aa, frame=0xd5d4cd,pipe=0xe3ddcb
     // 12.mov, looking away from the balcony. White ceramic on the walls,
     // six recessed stalls on the right and one unobstructed path to the window.
     for(const s of [-1,1]){
       box(s*1.209,1.752,-2.192,.024,3.484,13.134,tile)
-      for(let i=1;i<9;i++)box(s*1.196,i*.3,-2.192,.009,.006,13.13,trim)
-      for(let i=-14;i<8;i++)box(s*1.196,1.37,i*.6,.009,2.7,.007,trim)
+      for(let i=1;i<12;i++)box(s*1.196,i*.3,-2.192,.009,.006,13.13,trim)
+      for(let i=-14;i<8;i++)box(s*1.196,1.752,i*.6,.009,3.484,.007,trim)
     }
     box(0,.413,-8.789,2.38,.824,.032,tile)
     box(0,3.315,-8.789,2.38,.39,.032,tile)
     for(const s of [-1,1])box(s*1.163,1.976,-8.789,.092,2.33,.032,tile)
     for(let i=-1;i<=1;i++)box(i*.6,.431,-8.772,.006,.82,.011,trim)
     for(let i=1;i<=2;i++)box(0,.302*i,-8.772,2.367,.007,.011,trim)
-    box(.702,2.409,-2.036,1.078,.79,9.46,tile)
-    box(.702,2.882,-2.036,1.078,.162,9.46,frame)
-    const span=1.56
-    for(let i=0;i<7;i++){
-      const z=2.64-i*span
+    const count=6,pitch=1.56,first=2.64,run=pitch*count,centre=first-run/2
+    box(.702,2.409,centre,1.078,.79,run+.129,tile)
+    box(.702,2.882,centre,1.078,.162,run+.129,frame)
+    for(let i=0;i<=count;i++){
+      const z=first-i*pitch
       solid(.706,0,z,1.089,2.021,.129,tile)
-      box(.174,1.018,z,.077,2,.44,tile)
-      if(i===6)break
-      const mid=z-span*.5
+      solid(.174,.018,z,.093,2,.44,tile)
+      for(let j=1;j<7;j++)box(.126,.3*j,z,.005,.007,.44,trim)
+      if(i===count)break
+      const mid=z-pitch*.5
       for(const s of [-1,1])box(.18,1.02,mid+s*.544,.119,2,.054,frame)
       box(.178,1.988,mid,.126,.058,1.144,frame)
       // Doors rest against the partition, leaving an open entrance.
-      solid(.68,.081,mid+.456,.981,1.882,.042,0xc3c5c2)
-      box(1.06,.942,mid+.405,.067,.068,.064,0x535757)
+      solid(.68,.081,mid+.512,.981,1.882,.042,0xc3c5c2)
+      for(const h of [.126,.81,1.918])box(.68,h,mid+.485,.966,.054,.018,0xaeafad)
+      box(1.06,.942,mid+.45,.067,.068,.084,0x535757)
       box(.752,.039,mid,.711,.05,.423,0xfdfcf5)
       box(.743,.066,mid,.463,.006,.205,0xaab3b3)
       box(.893,.071,mid,.079,.005,.107,0x485459)
-      box(1.18,1.352,mid,.058,2.695,.054,frame)
-      box(1.139,.878,mid,.095,.067,.071,0xa0643e)
-      colliders.push([.18,z,.095,.448,2,0])
+      box(1.136,1.352,mid,.086,2.695,.086,pipe)
+      box(1.136,1.236,mid,.1,.022,.1,0x756953)
+      box(1.136,.878,mid-.37,.035,.035,.693,pipe)
+      box(1.096,.878,mid-.644,.095,.067,.071,0xa0643e)
+      box(.83,.097,mid-.673,.257,.061,.066,0xbf2441)
+      box(.83,.44,mid-.672,.024,.68,.024,0x963334)
     }
     if(male){
       // A raised tiled gutter and the row of dark stone partitions.
-      const stone=0x827d71
-      box(-.962,.058,-2.04,.595,.084,9.38,0xb2a691)
-      box(-.679,.106,-2.04,.07,.164,9.38,0xdcd4bf)
-      box(-.995,1.599,-2.04,.511,.077,9.38,0xe2dfd5)
+      const stone=0x837b70
+      box(-.962,.058,centre,.595,.084,run,0xb2a691)
+      box(-.679,.106,centre,.07,.164,run,0xdcd4bf)
+      box(-1.142,1.576,centre,.04,.04,run,pipe)
+      // The front corners are clipped diagonally. Face the same stone
+      // profile in both directions so it reads from the entry and window.
       for(let i=0;i<=10;i++){
-        const z=2.64-i*.936
-        box(-.97,.791,z,.559,1.246,.042,stone)
-        box(-1.036,1.48,z,.439,.134,.042,stone)
-        box(-.879,.163,z,.049,.139,.049,0x53514d)
+        const z=first-i*run/10
+        box(-.94,.798,z,.5,1.232,.042,stone)
+        const profile=side=>[[-1.19,1.414],[-.69,1.414],[-.82,1.55],[-1.19,1.55]]
+          .map(([x,h])=>[x,h,z+side*.021])
+        const a=profile(1),b=profile(-1)
+        art(a,undefined,stone)
+        art([b[3],b[2],b[1],b[0]],undefined,stone)
+        art([a[1],b[1],b[2],a[2]],undefined,trim)
+        art([a[2],b[2],b[3],a[3]],undefined,trim)
+        box(-.768,.15,z,.036,.12,.036,0x625e55)
+        box(-.768,.109,z,.077,.018,.079,0x514c46)
+        if(i===10)break
+        const tap=z-run/20
+        box(-1.142,1.403,tap,.036,.358,.036,pipe)
+        box(-1.115,1.235,tap,.098,.053,.053,frame)
       }
-      colliders.push([-.954,-2.04,.611,9.41,1.63,0])
+      colliders.push([-.954,centre,.62,run+.042,1.55,0])
       box(-1.116,1.718,4.023,.083,3.437,.083,0xa32626)
       box(-1.139,1.206,3.677,.062,.063,.67,0xa32626)
       box(-1.123,1.206,3.354,.146,.098,.099,0x766759)
       // Coiled hose beside the tap, clear of the entry.
-      const coil=(a,r)=>[-.876+(.263+r)*Math.cos(a),.033,3.393+(.548+r)*Math.sin(a)]
+      const hose=0xdddfaa
+      const coil=(a,r)=>[-.55+(.558+r)*Math.cos(a),.033,3.354+(.799+r)*Math.sin(a)]
       for(let j=0;j<30;j++){
         const a=Math.PI*j/15,b=Math.PI*(j+1)/15
-        art([coil(a,.014),coil(a,-.014),coil(b,-.014),coil(b,.014)],[0,0,0,1,1,1,1,0])
+        art([coil(a,.018),coil(a,-.018),coil(b,-.018),coil(b,.018)],undefined,hose)
       }
-      box(-1.108,.634,3.354,.028,1.193,.028,0xcad3a9)
+      box(-1.108,.634,3.354,.036,1.193,.036,hose)
     }
-    box(1.106,1.73,-7.073,.146,3.46,.149,frame)
+    box(0,3.309,-6.823,2.38,.373,.246,tile)
+    for(const side of [-1,1])box(1.106*side,1.73,-8.662,.108,3.46,.108,pipe)
+    box(0,.68,-8.698,2.177,.036,.036,pipe)
     box(-.806,.199,-7.946,.541,.356,.413,0x8e9a9b)
     for(let j=-1;j<=1;j++){
       box(-.825+j*.096,.86,-7.931,.032,1.462,.032,0xb33242,j*.331)
@@ -157,9 +178,16 @@ export function washBay(parts){
   colliders.push([1.22,5.45,.13,1.78,2.15,0])
   // Two stainless-steel wall basins. The thin, raised rim surrounds
   // the lower, shadowed bowl, with its drain connected to the same pipe.
-  for(const z of [4.989,5.982]){
+  for(const z of [4.89,6.07]){
     box(.978,.706,z,.403,.104,.443,0x7a8182)
     box(.978,.761,z,.363,.009,.399,0x566261)
+    for(let i=0;i<3;i++){
+      const w=.127+.018*i,d=.137+.019*i
+      for(const side of [-1,1]){
+        box(.978+w*side,.768+.011*i,z,.018,.013,2*d,steel)
+        box(.978,.768+.011*i,z+d*side,2*w,.013,.018,steel)
+      }
+    }
     box(.997,.768,z,.061,.006,.061,0x252d31)
     for(const s of [-1,1]){
       box(.978+s*.198,.776,z,.026,.087,.449,steel)
@@ -175,8 +203,13 @@ export function washBay(parts){
   }
   box(1.13,.1,5.44,.062,.062,1.7,0xbcc0b9)
   box(1.128,1.731,4.653,.076,3.444,.076,white)
-  box(1.151,1.421,5.04,.034,.411,.591,0xf0f5f1)
-  for(let i=0;i<4;i++)box(1.13,1.534-i*.064,5.04,.013,.022,i?.39:.485,i?0x799da0:0x258557)
+  for(const [z,tint] of [[4.925,0x428699],[5.267,0x6ca655]]){
+    box(1.151,1.421,z,.034,.258,.33,0xf0f5f1)
+    box(1.13,1.526,z,.013,.042,.324,tint)
+    for(let i=0;i<3;i++)box(1.13,1.46-i*.052,z,.013,.016,i?.205:.25,tint)
+  }
+  box(.974,.026,4.89,.166,.009,.166,0x525755)
+  for(let i=-2;i<=2;i++)box(.974+i*.031,.034,4.89,.014,.009,.146,steel)
   return {mesh:finish(null,0x0c1013),colliders}
 }
 

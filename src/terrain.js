@@ -211,6 +211,8 @@ export function ground(scene,maps,boxes){
   plane(-39,99,11.1,10.6,'path',5,1.11)
   plane(-52.73,188,6.43,66,'soil',5,.67)
   plane(-54,242,9,36,'path',5,1.09)
+  plane(-51.9,327,12.1,88,'inset',4,.94)
+  plane(-56.34,321,3.24,23.38,'path',5,1.18)
   plane(-39,264,12,10,'path',6,1.02)
   plane(-35,262,11.5,5.2,'inset',5,.95)
   plane(-10.5,260.65,39,6.6,'inset',5,.95)

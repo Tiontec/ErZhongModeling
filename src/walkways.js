@@ -227,12 +227,19 @@ function trackSide({box,put,pillar,ellip,solid,sign,tree,hedge},strut,sapling){
   const x=-71,z=230
   box(x,floor,z,28,10.27,13,0xeadbbd);solid(x,z,28,13,10.27,floor)
   box(x,11,z,28.54,.42,13.6,white)
-  box(x,4.14,z+7.13,28,6.87,1.73,0xf1e5cc)
-  box(x,4.08,z+7.13,28,.13,2.07,white)
-  solid(x,z+7.13,28,1.73,6.9,4.12)
-  for(const u of [-84,-79,-74,-69,-64,-59]){
-    box(u,floor,z+7.15,.38,3.4,.38,white)
-    solid(u,z+7.15,.38,.38,3.4)
+  // 360.2, 02:15. Two recessed open galleries, with the name on the
+  // upper parapet. The solid return occupies only the left end bay.
+  slab(-82.34,237.31,5.28,1.62,11.01,0xeadbbd)
+  for(const level of [4.07,7.41,10.75]){
+    box(x,level,z+7.31,28,.195,2.07,white)
+    solid(x,z+7.31,28,2.07,.195,level)
+    box(-68.47,level+.19,238.12,22.9,level>10?.51:.989,.17,0xead4b7)
+    box(-68.47,level+(level>10?.68:1.16),238.12,23.12,.081,.29,white)
+    solid(-68.47,238.12,22.9,.17,level>10?.51:.989,level+.19)
+  }
+  for(const u of [-79.83,-72.32,-64.7,-57.19]){
+    box(u,floor,z+7.95,.29,10.06,.29,white)
+    solid(u,z+7.95,.29,.29,10.06,floor)
   }
   for(let i=0;i<3;i++){
     const y=1.72+i*3.34
@@ -247,15 +254,22 @@ function trackSide({box,put,pillar,ellip,solid,sign,tree,hedge},strut,sapling){
         for(let k=-2;k<=2;k++)box(-56.42,y-.58+k*.084+.18,v,.02,.021,.407,0xb6b8b4)
       }
     }
-    const edge=z+(i?8.01:6.52)
-    for(let j=-4;j<=4;j++){
-      const u=x+2.89*j
+    const edge=z+6.52
+    for(let j=0;j<7;j++){
+      const u=-78.14+3.199*j
+      if(j===2||(!i&&j>4)){
+        box(u,y-.97,edge,2.2,2.73,.064,j===2?0x663536:0xa49d8f)
+        box(u,y+1.18,edge+.045,2.06,.49,.03,0x514a4d)
+        box(u,y-.96,edge+.043,.038,2.72,.036,iron)
+        for(const side of [-1,1])box(u+side*.128,y+.04,edge+.07,.042,.27,.054,white)
+        continue
+      }
       box(u,y,edge,2.13,1.83,.051,0x536362)
-      box(u,y,edge+.04,.059,1.84,.051,white)
+      for(const side of [-1,0,1])box(u+side*1.05,y,edge+.04,.059,1.84,.051,white)
       box(u,y+1.37,edge+.043,2.14,.054,.051,white)
     }
   }
-  sign('体育活动中心',-71,4.71,238.07,9.72,.85,0,'#f1e5cc','#ab342c')
+  sign('体  育  活  动  中  心',-68.47,8.11,238.232,12.18,.918,0,'transparent','#ad332d')
   // Information shelter, exercise frame, movable stools.
   for(const u of [-55.2,-51.98])pillar(u,floor,221.52,.062,2.57,iron)
   box(-53.59,3.26,221.94,3.86,.13,1.4,iron)
@@ -282,6 +296,12 @@ function trackSide({box,put,pillar,ellip,solid,sign,tree,hedge},strut,sapling){
   pillar(bx,1.09,bz,2.085,.057,0xa5765a)
   pillar(bx,1.144,bz,1.78,.02,0x6f5541)
   solid(bx,bz,3.63,3.63,.47,floor)
+  // Low natural stones in the soil inside the pink granite seat (02:00).
+  for(const [u,v,r] of [[1.19,-.46,.395],[1.06,.64,.39],[.51,1.25,.3],[-.8,-.96,.46]]){
+    ellip(bx+u,1.39,bz+v,r,r*1.4,r*.92,0x776049,.18)
+    solid(bx+u,bz+v,r*1.67,r*1.65,r*1.87,1.16)
+  }
+  sign('子',bx+1.59,1.48,bz-.46,.33,.39,pi/2,'transparent','#dfb04c')
   const growth=random(150)
   for(let k=0;k<13;k++){
     const a=k*2.4,u=Math.cos(a),v=Math.sin(a),t=.35+growth()*.33
@@ -307,9 +327,6 @@ function trackSide({box,put,pillar,ellip,solid,sign,tree,hedge},strut,sapling){
   hedge(-32.18,252.4,1.2,7.1,.54)
   tree(-31.74,257.96,9.4,1.13)
   tree(-31.71,254.81,10.1,1.13)
-  pillar(-49.4,0,277,.081,13.01,white)
-  box(-50.76,11.4,277,2.71,1.59,.043,0xce2324)
-  solid(-49.4,277,.176,.176,13)
   // White stage and steel guard rail at the closed end of the badminton courts.
   slab(7.5,250,23.5,12,.49,0xeae5d5)
   for(let i=0;i<3;i++)slab(7.5,243.86-i*.28,23.5,.28,(3-i)*.13,0xdddcd8)

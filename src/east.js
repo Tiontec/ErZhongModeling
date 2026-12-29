@@ -1,5 +1,6 @@
 // 360 walk 09:10–10:22, looking east before turning south towards the canteen.
 import * as T from 'three'
+import {eastSurface} from './woodsteps.js'
 import {canvasMap,random} from './terrain.js'
 
 const pi=Math.PI,ivory=0xe5e4d8,slate=0x273749,blue=0x215381
@@ -232,19 +233,25 @@ export function eastWalk(api){
       put('pole',x-1.11+k*.28,.22,107.44,.071,.784,.071,0x76503b,0,.08*k,k*1.16)
     }
   }
-  for(let i=0;i<6;i++){
-    const z=107.28+i*.47,h=.138+i*.162
-    floor(116.69,z,109.96,.47,h,i%2?0x71503e:0x654c39)
+  // 09:56–10:10. A continuous earthen bank under exposed tree roots,
+  // narrowing in height towards the brick landing beside the road sign.
+  const rise=.141,deck=rise*4,edge=170.45,near=107.045,ridge=109.87,far=118.88
+  const soil=eastSurface(group,'兴学东一路 · 树根土坡',maps.grass,0x896746)
+  const heights=[[61.71,.96],[164,.96],[edge,deck]]
+  for(let i=1;i<heights.length;i++){
+    const [l,h]=heights[i-1],[r,k]=heights[i]
+    soil.strip([l,0,near],[l,h,ridge],[r,k,ridge],[r,0,near])
+    soil.strip([l,h,ridge],[l,h,far],[r,k,far],[r,k,ridge])
+    soil.strip([l,h,far],[l,0,far],[r,0,far],[r,k,far])
   }
-  floor(116.69,114.38,109.96,9.01,.96,0x70563c)
-  for(let i=0;i<7;i++){
-    const x=171.849+i*.349
-    floor(x,112.92,.349,11.82,.96-i*.044,0x96795b)
-  }
-  for(let j=0;j<18;j++){
+  const [west,h]=heights[0]
+  soil.strip([west,0,near],[west,0,far],[west,h,far],[west,h,ridge])
+  soil.strip([edge,0,near],[edge,deck,ridge],[edge,deck,far],[edge,0,far])
+  soil.finish()
+  for(let j=0;j<17;j++){
     const x=64.34+j*6.17
-    ellip(x,.76,108.62,.79,.483,.57,0x58722d)
-    if(j%3===0)ellip(x+1.13,.644,107.58,.49,.408,.46,0x926c52,.226)
+    ellip(x,.58,108.62,.63,.315,.46,0x58722d)
+    if(j%3===0)ellip(x+1.13,.26,107.8,.49,.304,.46,0x926c52,.226)
   }
   // Street plate seen edge-on once the camera rounds the corner.
   const x=175.93,z=104.91,a=-2.44
@@ -270,16 +277,22 @@ export function eastWalk(api){
   solid(poleX,poleZ,.222,.222,6.8);lamps.push([poleX,poleZ-1.33,6.59])
   // Four short worn risers wrap onto the block-paved return, then benches
   // continue south along 清心路. Leave a clear route between sign and stairs.
+  const front=105.22,run=.34,lip=front+4*run,end=115.4,east=174.31
+  // Mitre the steps around the corner. A tread ends where the next face
+  // begins, so the pavement never bridges the lower treads or the bank.
   for(let i=0;i<4;i++){
-    const h=.141*(i+1),color=i%2?0x978779:0x8c8070
-    floor(172.21,105.39+i*.339,3.52,.34,h,color)
-    floor(174.14-i*.339,110.99,.34,8.82,h,color)
-    box(172.21,h,105.246+i*.339,3.54,.012,.081,0xb5a18e)
+    const h=rise*(i+1),color=i%2?0x978779:0x8c8070
+    const right=east-i*run,z=front+i*run
+    floor((right+edge)/2,z+run/2,right-edge,run,h,color)
+    floor(right-run/2,(end+z+run)/2,run,end-z-run,h,color)
+    box((right+edge)/2,h,z+.026,right-edge,.009,.052,0xb5a18e)
+    box(right-.026,h,(end+z+.052)/2,.052,.009,end-z-.052,0xb5a18e)
   }
-  floor(172.19,110.99,1.52,8.82,.564,0x9b836c)
+  const width=east-4*run-edge,depth=end-lip
+  floor(edge+width/2,lip+depth/2,width,depth,deck,0x9b836c)
   const tiles=maps.red.clone()
   tiles.repeat.set(.94,3.57)
-  const landing=panel(group,'清心路 · 红砖平台',tiles,new T.PlaneGeometry(2.75,8.63),172.74,.578,110.99,0,-pi/2)
+  const landing=panel(group,'清心路 · 红砖平台',tiles,new T.PlaneGeometry(width,depth),edge+width/2,deck+.005,lip+depth/2,0,-pi/2)
   landing.material.color.setRGB(2.93,1.76,1.36)
   for(const z of [108.22,112.26]){
     box(177.37,.359,z,.49,.153,1.549,0xaaa9a4)

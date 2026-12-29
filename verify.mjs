@@ -47,6 +47,27 @@ try{
       assert(game.grounded&&Math.abs(game.pos.y-floor-.011)<.006,'ground '+i+' '+game.pos.y)
       assert(!boxes.some(([x,z,w,d,h,b])=>b<floor+1.75&&b+h>floor+.03&&h>.04&&Math.abs(game.pos.x-x)<w/2+.215&&Math.abs(game.pos.z-z)<d/2+.215),'blocked spawn '+i)
     }
+    // From the track, across the front steps and out via each return.
+    // Repeat in reverse to catch even a single riser too tall to climb.
+    const along=(dx,dz,n)=>{for(let i=0;i<n;i++)game.step(dx,dz)}
+    for(const side of [-1,1]){
+      game.teleport(-60,321);tick(8)
+      along(2,0,216)
+      assert(Math.abs(game.pos.y-1.13)<.04,'red steps '+game.pos.toArray())
+      along(0,0,30)
+      along(0,side*2,335)
+      assert(Math.abs(game.pos.z-321)>9.8&&game.pos.y<.05,'return steps '+game.pos.toArray())
+      along(0,-side*2,335)
+      assert(Math.abs(game.pos.y-1.13)<.04,'return ascent '+game.pos.toArray())
+      along(-2,0,230)
+      assert(game.pos.x< -59&&game.pos.y<.05,'back on track '+game.pos.toArray())
+    }
+    game.teleport(-55.88,295);tick(9)
+    along(0,2,112)
+    assert(Math.abs(game.pos.y-.51)<.035,'flag plinth '+game.pos.toArray())
+    game.teleport(-58,286);tick(9)
+    along(0,4.7,730)
+    assert(game.pos.z>341&&game.pos.y<.05,'open track edge '+game.pos.toArray())
     // The previous building footprint is now completely traversable.
     game.teleport(-46.7,116);tick(8)
     for(let i=0;i<343;i++)game.step(-4.7,0)

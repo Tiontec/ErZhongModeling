@@ -166,6 +166,8 @@ aside{bottom:calc(var(--bottom) + 122px);flex-direction:column}#stick{display:gr
 #shadows:checked:before,#compatDisplay:checked:before{transform:translateX(19px)}
 .graphics input[type="range"]{accent-color:#14664c;min-width:56px;width:min(33cqw,160px);margin:0;touch-action:none;cursor:pointer;min-height:36px}
 .graphics output{font-size:13px;color:#2e5549;min-width:43px;text-align:right;font-variant-numeric:tabular-nums}
+.graphics .fovHint{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4px;color:#496356;font-size:12px;padding-bottom:4px;border-bottom:1px solid #dbe5d7}
+#resetFov{flex:none;color:#15523d;padding:0 10px;background:#e4eedf;min-height:36px;font-size:12px;font-weight:650;border-radius:11px}
 #manual summary{cursor:pointer;padding:16px 2px;font-size:14px;font-weight:650}
 #manual dl{margin:0 0 18px;gap:9px;font-size:13px}
 #manual .settings{justify-content:space-between;padding-top:14px}
@@ -188,25 +190,38 @@ aside{bottom:calc(var(--bottom) + 122px);flex-direction:column}#stick{display:gr
  .graphics input[type="range"]{width:27cqw}
  #manual #close{padding:9px 16px}
 }
-/* Keep the expanded 18 destinations visible without shrinking the plan. */
-#stops{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px;align-content:center}
-#stops button{white-space:nowrap;font-size:13px;gap:5px;padding:6px 4px}
+/* Keep the map in view while scrolling through the list of destinations. */
 #atlas{width:min(94cqw,915px)}
-#plan{width:calc(100% - 306px);align-self:center}
+#planZoom{margin-left:auto;margin-right:10px;border-radius:18px;padding:9px 13px;font-size:13px;font-weight:650;background:#154d3c;color:white}
+#plan{width:calc(100% - 324px);align-self:center;cursor:pointer}
+#plan.zoomed{touch-action:none;cursor:grab}
+#plan.zoomed:active{cursor:grabbing}
+#stops{
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 6px;align-content:start;
+ max-height:60cqh;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin
+}
+#stops button{white-space:nowrap;font-size:13px;gap:5px;padding:6px 4px;min-height:39px}
+#stops button.here{background:#e9f5d9}
+#stops button.here b{color:#fff;background:#154d3c}
 @container (max-width:740px) and (min-height:501px){
  #plan{width:100%;max-height:38cqh}
  .atlasbody{flex-direction:column;gap:10px}
+ #stops{max-height:calc(54cqh - 157px);flex:auto}
  #stops button{padding:4px;font-size:12px}
 }
 @container (max-height:500px){
- #atlas{width:96cqw;padding:12px 18px;max-height:96cqh}
+ #atlas{width:min(96cqw,915px);padding:12px 18px;max-height:96cqh}
  #atlas .heading small{display:none}
+ #atlas h2{font-size:21px}
  #atlas .atlasbody{flex-direction:row;gap:10px;margin-top:7px;align-items:center}
- #plan{width:47%;max-height:68cqh}
+ #plan{width:47%;max-height:min(68cqh,calc(96cqh - 95px))}
  #stops b{padding:2px 5px}
- #stops{gap:1px;max-height:68cqh;overflow-y:auto;touch-action:pan-y;align-content:start}
- #stops button{font-size:12px;padding:2px 3px}
+ #stops{gap:2px;max-height:min(68cqh,calc(96cqh - 95px))}
+ #stops button{font-size:12px;padding:2px 3px;min-height:35px}
  #atlas .foot{margin-top:6px}
+}
+@container (max-width:330px),(max-width:555px) and (max-height:500px){
+ #stops{grid-template-columns:1fr}
 }
 /* Equipment, camera and contextual classroom interactions */
 #viewMode,#editControls{border-radius:12px;background:#dbe9d6;color:#104434;padding:8px 11px;min-width:112px;font-weight:650;font-size:14px}
@@ -247,11 +262,14 @@ aside{bottom:calc(var(--bottom) + 122px);flex-direction:column}#stick{display:gr
 @container (max-height:485px){
  #manual{width:min(620px,96cqw);max-height:96cqh}
  #manual .graphics{display:grid;grid-template-columns:1fr 1fr;gap:0 21px}
+ #manual #qualityNote{order:1}
  #manual .row{font-size:13px;gap:7px;min-height:45px}
- #qualityNote{grid-column:1/-1;grid-row:5;padding:6px 0;border-bottom:none;border-top:1px solid #dbe5d7}
+ #qualityNote{grid-column:1/-1;padding:6px 0;border-bottom:none;border-top:1px solid #dbe5d7}
  #manual .row:has(#shadows){border-top:none}
  #manual input[type="range"]{width:145px}
- #manual .row:has(input[type="range"]){grid-column:1/-1}
+ #manual .row:has(input[type="range"]):not(.fovRow){grid-column:1/-1}
+ #manual .fovRow input[type="range"]{width:0;flex:1}
+ #manual .fovRow output{min-width:33px}
  #manual output{margin-right:2px}
  #manual .settings{margin:0}
  #inventory{max-height:96cqh;padding:12px 18px}

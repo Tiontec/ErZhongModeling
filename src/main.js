@@ -18,6 +18,7 @@ import {environment,ground,canvasMap} from './terrain.js'
 import {campus} from './campus.js'
 import {createWalker} from './walker.js'
 import {physics,stops,timestep} from './motion.js'
+import {fieldOfView} from './fieldOfView.js'
 import {viewport} from './landscape.js'
 import {controls} from './inputs.js'
 import {ambience} from './audio.js'
@@ -63,7 +64,12 @@ async function boot(){
       void main(){
         vec3 d=normalize(sight);
         vec2 st=vec2(atan(d.z,d.x)*.159155+.5-.4711,asin(clamp(d.y,-1.,1.))*.31831+.5);
-        vec3 sky=texture2D(panorama,vec2(fract(st.x),st.y)).rgb*1.25*tint;
+        // Wrap the longitude derivatives at the atan seam. Otherwise the
+        // implicit mip selection turns the seam into a bright dashed line.
+        vec2 dx=dFdx(st),dy=dFdy(st);
+        dx.x-=floor(dx.x+.5);
+        dy.x-=floor(dy.x+.5);
+        vec3 sky=textureGrad(panorama,st,dx,dy).rgb*1.25*tint;
         // Diffuse blue-grey cloud cover over the pitches, photos 527 and 540.
         float veil=.43+.13*(1.-smoothstep(.04,.72,d.y));
         float light=dot(sky,vec3(.21,.72,.07));
@@ -134,7 +140,7 @@ async function boot(){
   const drone=new V(),droneVel=new V()
   const input=controls($('view'),action),s=input.state
   const car=createDrive({scene,game,sky:maps.sky,state:s,clear:input.clear,onImpact:audio.impact})
-  const viewMode=$('viewMode')
+  const viewMode=$('viewMode'),angles=fieldOfView($)
   let preference=null
   try{preference=localStorage.getItem('erzhong.view')}catch{}
   function view(isFirst,remember=false){
@@ -227,6 +233,7 @@ async function boot(){
       renderer.setDrawingBufferSize(width,height,dpr)
       display.invalidate()
     }
+    angles.resize(width<height)
     camera.aspect=width/height;camera.updateProjectionMatrix()
   }
   const maxAniso=renderer.capabilities.getMaxAnisotropy()
@@ -446,7 +453,7 @@ async function boot(){
     shade.position.copy(game.pos);shade.position.y+=.022;shade.visible=game.grounded
     audio.update(dt,!play.riding&&!car.active&&!flying&&game.grounded?game.speed:0,car.active?car.speed:0)
     camera.rotation.set(s.pitch,s.yaw,0,'YXZ')
-    const fov=car.active?60+Math.abs(car.speed)*.24:flying?s.fov:(first?73:viewport.width<viewport.height?69:60)
+    const fov=car.active?60+Math.abs(car.speed)*.24:flying?s.fov:(first?angles.first.angle:angles.third.angle)
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
     if(car.active){
       car.follow(camera,dt);walker.root.visible=shade.visible=false
