@@ -62,8 +62,29 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
   const paleSky=new T.Color(0xdbefff),blueHour=new T.Color(0x859bd5)
   const warmGround=new T.Color(0xffdfc2),nightGround=new T.Color(0x9d89aa)
   const lunar=new T.Color(0xb0ceff)
-  const atmosphere=sky.material.uniforms
-  function light(){
+  const atmosphere=sky.material.uniforms,glow=new T.Color()
+  function light(festival=false,flash=null){
+    if(festival){
+      // Retain the running game clock, including its save and day rollover.
+      // Light the campus from the show and colour the haze in the same pass.
+      atmosphere.sunDir.value.set(-.38,.89,-.46).normalize()
+      atmosphere.sunColor.value.setScalar(0)
+      atmosphere.tint.value.setRGB(.006,.009,.039)
+      scene.fog.color.setHex(0x233359)
+      hemi.intensity=.85
+      hemi.color.setHex(0x718ed1)
+      hemi.groundColor.setHex(0x7b688f)
+      sun.intensity=.48
+      sun.color.setHex(0xb2cbff)
+      if(flash){
+        sun.color.add(glow.copy(flash).multiplyScalar(1.43))
+        hemi.color.add(glow.copy(flash).multiplyScalar(.15))
+        scene.fog.color.add(glow.copy(flash).multiplyScalar(.028))
+        atmosphere.tint.value.add(glow.copy(flash).multiplyScalar(.008))
+      }
+      atmosphere.haze.value.copy(scene.fog.color)
+      return
+    }
     const altitude=Math.sin((data.time-360)*Math.PI/780)
     const day=T.MathUtils.smoothstep(altitude,-.17,.36)
     const sunset=1-Math.min(1,Math.abs(altitude-.1)*3.8)
@@ -182,7 +203,7 @@ export async function campusLife({scene,sun,hemi,sky,game,play,state,go,panel,te
       if(inside)state.pitch=-.12
     }
   }
-  return {tick,restore,errand,actors,open:()=>open(-1),talk:()=>{if(near>=0)open(near)},
+  return {tick,light,restore,errand,actors,open:()=>open(-1),talk:()=>{if(near>=0)open(near)},
     get near(){return near},get stage(){return data.stage},get day(){return data.day},get time(){return data.time},
     reward:amount=>{data.money+=amount;save()},get boost(){return data.boost>0},
     get goal(){return data.stage<3?people[data.stage].slice(2):null}}

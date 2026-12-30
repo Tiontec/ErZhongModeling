@@ -107,6 +107,15 @@ export function ambience(){
       try{localStorage.setItem(key,enabled?'on':'off')}catch{}
     },
     pause(value){paused=value;level()},
+    firework(size){
+      if(!enabled||!ctx||paused||document.hidden||ctx.state!=='running')return
+      const gain=.09+.23*size
+      hiss(3600,.18,gain,.12)
+      hiss(390,1.05,gain*1.6,.14)
+      voice(96,33,.66,gain*.64,.15)
+      hiss(830,.72,gain*.4,.33)
+      hiss(4300,.27,gain*.12,.52)
+    },
     bounce(power=1){
       if(!enabled||!ctx)return
       voice(168,64,.155,.58*power)

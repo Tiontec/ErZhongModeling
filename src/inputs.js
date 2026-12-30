@@ -164,5 +164,5 @@ export function controls(canvas,action){
   landscapeControls()
   const layout=touchEditor(action)
   $('over').onclick=e=>{if(e.target===$('over'))action('close')}
-  return {state,poll,mode,clear}
+  return {state,poll,mode,clear,fit:layout.resize}
 }

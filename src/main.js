@@ -1,3 +1,5 @@
+import {site as fireworksSite} from './fireworks.js'
+import {festival} from './festival.js'
 import {initDirectory,classStop} from './directory.js'
 import {createDisplay} from './display.js'
 import {westLevel} from './grades.js'
@@ -217,7 +219,8 @@ async function boot(){
         diffuseColor.rgb*=1.+cloth*weave*closeUp*detail*rib*.095;
         roughnessFactor=mix(.61,.87,cloth);`)
   }
-  const range=createRenderRange(camera,renderer,()=>flying||social?.active||hoops.active?camera.position:game.pos)
+  const event=festival({scene,camera,renderer,audio,input,panel,photo:savePhoto})
+  const range=createRenderRange(camera,renderer,()=>event.active||flying||social?.active||hoops.active?camera.position:game.pos)
   const configureShadow=softShadows(scene,sun,range)
   cullInstances(scene,sun,range)
   const q=$('quality')
@@ -280,6 +283,17 @@ async function boot(){
     sun.shadow.map=null
     quality()
   })
+  function savePhoto(){
+    drawFrame()
+    canvas.toBlob(blob=>{
+      if(!blob)return toast('照片保存失败')
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(blob)
+      a.download='竹影二中-'+(event.active?'跨年烟花':$('where').textContent)+'-'+Date.now()+'.png'
+      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000)
+      if(!event.active)toast('已拍摄校园照片')
+    })
+  }
   function drawFrame(){
     renderer.render(scene,camera)
     display.present()
@@ -315,7 +329,8 @@ async function boot(){
     if(elapsed>0)toast(name)
   }
   function action(name){
-    if(name==='inScene')return !!(hoops?.active||social?.active)
+    if(name==='inScene')return !!(event.active||hoops?.active||social?.active)
+    if(event.active)return false
     if(hoops.active||social?.active)return false
     if(name==='contacts'&&!car.active)return social.contacts()
     if(name==='feature'&&!$('missions').hidden)return social.story()
@@ -374,15 +389,7 @@ async function boot(){
       input.mode(flying);syncEquipment();syncDoor()
     }
     if(name==='pov'&&!flying){view(!first,true);toast(first?'第一人称':'第三人称')}
-    if(name==='photo'){
-      drawFrame()
-      canvas.toBlob(blob=>{
-        if(!blob)return toast('照片保存失败')
-        const a=document.createElement('a')
-        a.href=URL.createObjectURL(blob);a.download='竹影二中-'+$('where').textContent+'-'+Date.now()+'.png'
-        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000);toast('已拍摄校园照片')
-      })
-    }
+    if(name==='photo')savePhoto()
     if(name==='sound')audio.toggle()
     if(name==='full'){
       if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>toast('当前浏览器不支持全屏'))
@@ -392,12 +399,21 @@ async function boot(){
   let lastShadowTime=-1
   const lastLight=new V(),focus=new V(),heading=new V()
   const pivot=new V(),dir=new V(),right=new V(),goal=new V(),sweep=new V()
+  let inNight=false
   function illuminate(){
-    const size=flying?clamp(camera.position.y*1.67,72,285):47
-    focus.copy(flying?camera.position:game.pos)
-    if(flying&&s.pitch<=-.07)focus.addScaledVector(heading.set(-Math.sin(s.yaw),0,-Math.cos(s.yaw)),
+    const flash=event.running?event.render():null
+    if(event.night||inNight){
+      life.light(event.night,flash)
+      night.value=event.night?1:1-T.MathUtils.smoothstep(hemi.intensity,1.07,1.43)
+    }
+    inNight=event.night
+    const flyingNow=event.active||flying
+    const size=event.active?156:flyingNow?clamp(camera.position.y*1.67,72,285):47
+    focus.copy(flyingNow?camera.position:game.pos)
+    if(event.active)focus.copy(fireworksSite)
+    else if(flyingNow&&s.pitch<=-.07)focus.addScaledVector(heading.set(-Math.sin(s.yaw),0,-Math.cos(s.yaw)),
       Math.min(190,Math.max(0,Math.tan(1.57+s.pitch))*camera.position.y*.68))
-    focus.y=flying?9:game.pos.y+4
+    focus.y=flyingNow?9:game.pos.y+4
     const snap=2*size/sun.shadow.mapSize.x
     for(const k of ['x','z'])focus[k]=Math.round(focus[k]/snap)*snap
     sun.target.position.copy(focus)
@@ -407,9 +423,9 @@ async function boot(){
       sh.left=sh.bottom=-size;sh.right=sh.top=size
       sh.updateProjectionMatrix()
     }
-    sun.shadow.normalBias=flying ? .105 : q.value==='high' ? .026 : .045
-    scene.fog.density=flying?.00142:.00212
-    range.update(flying)
+    sun.shadow.normalBias=flyingNow ? .105 : q.value==='high' ? .026 : .045
+    scene.fog.density=flyingNow?.00142:.00212
+    range.update(flyingNow)
     renderer.shadowMap.autoUpdate=q.value==='high'
     if(q.value!=='high'){
       const didMove=sun.position.distanceToSquared(lastLight)>.09
@@ -420,6 +436,15 @@ async function boot(){
     }
   }
   function update(dt){
+    event.tick()
+    if(event.active){
+      event.compose()
+      arcade.group.visible=false
+      skyDome.position.copy(camera.position)
+      illuminate()
+      green.update(elapsed+performance.now()*.001,camera,q.value,true)
+      return
+    }
     if(social?.active){
       social.update(dt)
       skyDome.position.copy(camera.position)
@@ -502,6 +527,7 @@ async function boot(){
     if(!document.hidden&&!display.lost){
       const live=$('over').hidden&&!social?.paused
       if(live)update(delta)
+      else event.tick()
       if(live||display.dirty)drawFrame()
     }
     requestAnimationFrame(frame)
@@ -525,6 +551,10 @@ async function boot(){
   if(launch.get('story')==='1')social.story()
   else if(launch.has('meet')&&classmates[launch.get('meet')]?.name)social.meet(+launch.get('meet'))
   else if(launch.get('hoops')==='1')startHoops()
+  if(launch.get('fireworks')==='test'&&!social.active&&!hoops.active){
+    $('skyTest').click()
+    update(0)
+  }
   if(!testing||!location.search.includes("skip"))drawFrame()
   $('loading').hidden=true
   const credit=document.querySelector('.place .author')
@@ -532,7 +562,7 @@ async function boot(){
   setTimeout(()=>{credit.hidden=true},4000)
   setTimeout(()=>{$('touchHint').style.opacity=0},6500)
   if(import.meta.env.DEV){
-    window.demo={car,school,arcade,input,life,hoops,social,play,scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);drawFrame()}}
+    window.demo={event,car,school,arcade,input,life,hoops,social,play,scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);drawFrame()}}
     window.demo.connectLobby=async onChange=>{
       const {connectLobby}=await import('./lobby.js')
       return connectLobby({onChange,readPose:()=>{

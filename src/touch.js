@@ -292,5 +292,5 @@ export function touchEditor(action){
   window.addEventListener('resize',resize)
   media.addEventListener?.('change',resize)
   refresh()
-  return {get editing(){return !!draft},cancel:()=>finish(false)}
+  return {resize,get editing(){return !!draft},cancel:()=>finish(false)}
 }
