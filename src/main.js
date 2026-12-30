@@ -219,8 +219,17 @@ async function boot(){
         diffuseColor.rgb*=1.+cloth*weave*closeUp*detail*rib*.095;
         roughnessFactor=mix(.61,.87,cloth);`)
   }
-  const event=festival({scene,camera,renderer,audio,input,panel,photo:savePhoto})
-  const range=createRenderRange(camera,renderer,()=>event.active||flying||social?.active||hoops.active?camera.position:game.pos)
+  function faceFireworks(){
+    if(car.active)return toast('下车或切换无人机后可对准烟花')
+    const pos=flying?drone:game.pos
+    const dx=pos.x-fireworksSite.x,dz=pos.z-fireworksSite.z
+    s.yaw=Math.atan2(dx,dz)
+    // Leave the centre of the sky clear above the third-person character.
+    const offset=flying||first?0:.15
+    s.pitch=clamp(Math.atan2(88-pos.y,Math.hypot(dx,dz))-offset,-1.45,1.22)
+  }
+  const event=festival({scene,camera,renderer,audio,input,panel,photo:savePhoto,faceFireworks})
+  const range=createRenderRange(camera,renderer,()=>event.spectating||flying||social?.active||hoops.active?camera.position:game.pos)
   const configureShadow=softShadows(scene,sun,range)
   cullInstances(scene,sun,range)
   const q=$('quality')
@@ -289,9 +298,9 @@ async function boot(){
       if(!blob)return toast('照片保存失败')
       const a=document.createElement('a')
       a.href=URL.createObjectURL(blob)
-      a.download='竹影二中-'+(event.active?'跨年烟花':$('where').textContent)+'-'+Date.now()+'.png'
+      a.download='竹影二中-'+(event.spectating?'跨年烟花':$('where').textContent)+'-'+Date.now()+'.png'
       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000)
-      if(!event.active)toast('已拍摄校园照片')
+      if(!event.spectating)toast('已拍摄校园照片')
     })
   }
   function drawFrame(){
@@ -329,8 +338,8 @@ async function boot(){
     if(elapsed>0)toast(name)
   }
   function action(name){
-    if(name==='inScene')return !!(event.active||hoops?.active||social?.active)
-    if(event.active)return false
+    if(name==='inScene')return !!(event.spectating||hoops?.active||social?.active)
+    if(event.spectating)return false
     if(hoops.active||social?.active)return false
     if(name==='contacts'&&!car.active)return social.contacts()
     if(name==='feature'&&!$('missions').hidden)return social.story()
@@ -381,6 +390,7 @@ async function boot(){
         onFoot={yaw:s.yaw,pitch:s.pitch}
         drone.copy(game.pos);drone.y=Math.max(42,game.pos.y+33)
         droneVel.setScalar(0);s.pitch=-.53;s.fov=60
+        if(event.rehearsing)faceFireworks()
         toast('无人机巡查 · '+(limited?'右下角控制升降':'Q 下降  /  E 上升'))
       }else {
         Object.assign(s,onFoot);toast('已返回步行位置')
@@ -407,10 +417,10 @@ async function boot(){
       night.value=event.night?1:1-T.MathUtils.smoothstep(hemi.intensity,1.07,1.43)
     }
     inNight=event.night
-    const flyingNow=event.active||flying
-    const size=event.active?156:flyingNow?clamp(camera.position.y*1.67,72,285):47
+    const flyingNow=event.spectating||flying
+    const size=event.spectating?156:flyingNow?clamp(camera.position.y*1.67,72,285):47
     focus.copy(flyingNow?camera.position:game.pos)
-    if(event.active)focus.copy(fireworksSite)
+    if(event.spectating)focus.copy(fireworksSite)
     else if(flyingNow&&s.pitch<=-.07)focus.addScaledVector(heading.set(-Math.sin(s.yaw),0,-Math.cos(s.yaw)),
       Math.min(190,Math.max(0,Math.tan(1.57+s.pitch))*camera.position.y*.68))
     focus.y=flyingNow?9:game.pos.y+4
@@ -437,7 +447,7 @@ async function boot(){
   }
   function update(dt){
     event.tick()
-    if(event.active){
+    if(event.spectating){
       event.compose()
       arcade.group.visible=false
       skyDome.position.copy(camera.position)
@@ -537,8 +547,15 @@ async function boot(){
   const stop=Number(launch.get('stop'))
   const direct=Number.isInteger(stop)&&stop>=1&&stop<=stops.length
   const classroom=classStop(launch.get('room'))
-  go(classroom??(direct?stop-1:0))
-  if(!direct&&!classroom)life.restore()
+  const rehearsal=launch.get('fireworks')==='test'&&!launch.has('story')&&!launch.has('meet')&&!launch.has('hoops')
+  const courtStart=rehearsal&&!direct&&!classroom&&launch.get('drive')!=='1'
+  go(classroom??(direct?stop-1:courtStart?22:0))
+  if(courtStart){
+    view(preference==='first')
+    boom=s.zoom
+    faceFireworks()
+  }
+  else if(!direct&&!classroom)life.restore()
   walker.root.rotation.y=s.yaw
   if(launch.get('drive')==='1')action('car')
   else if(launch.get('equip')==='ak'){
@@ -551,12 +568,13 @@ async function boot(){
   if(launch.get('story')==='1')social.story()
   else if(launch.has('meet')&&classmates[launch.get('meet')]?.name)social.meet(+launch.get('meet'))
   else if(launch.get('hoops')==='1')startHoops()
-  if(launch.get('fireworks')==='test'&&!social.active&&!hoops.active){
-    $('skyTest').click()
-    update(0)
-  }
   if(!testing||!location.search.includes("skip"))drawFrame()
   $('loading').hidden=true
+  // Begin the ten seconds after the first campus frame, not during loading.
+  if(rehearsal){
+    if(testing)event.startTest()
+    else requestAnimationFrame(()=>event.startTest())
+  }
   const credit=document.querySelector('.place .author')
   setTimeout(()=>{credit.style.opacity='0'},3700)
   setTimeout(()=>{credit.hidden=true},4000)

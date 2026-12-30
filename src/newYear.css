@@ -67,3 +67,22 @@
 @media (max-height:840px){
   body.yearRibbon.quarterTurn{--top:calc(max(5px,var(--safe-top)) + 37px)}
 }
+#testOptions{display:flex;align-items:center;gap:6px;grid-column:1/-1;border-top:1px solid #ffffff29;padding-top:7px;font-size:13px}
+#skyDuration,#skyReplay{padding:0 10px;font-weight:650;height:34px;border-radius:12px}
+#skyDuration{color:#fff5cf;background:#33334e;border:1px solid #ffe3b752}
+#skyReplay{margin-left:auto;background:#fff2d7;color:#442714}
+#skyTest.testing svg,#newYearBanner.rehearsal.live:after{display:none}
+#skyTest.testing{background:#ffe1d9}
+#newYearBanner i svg{width:16px;height:16px}
+#newYearBanner.rehearsal b{font-variant-numeric:tabular-nums}
+#finalCount{
+  position:absolute;top:calc(var(--top) + 48px);left:50%;transform:translateX(-50%);pointer-events:none;
+  color:#fff3c7;font:800 clamp(32px,9cqh,70px)/1.05 system-ui;text-align:center;
+  text-shadow:0 2px 5px #17112e,0 0 22px #f9af58
+}
+@container (max-width:840px){#finalCount{top:var(--top)}}
+@container (max-width:410px){
+  #testOptions{font-size:12px;gap:4px}
+  #skyDuration,#skyReplay{padding:0 6px}
+  #finalCount{top:calc(var(--top) + 58px)}
+}
