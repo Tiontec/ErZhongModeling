@@ -1,0 +1,162 @@
+import {$,icon,toast} from './ui.js'
+import {createStick,touchEditor} from './touch.js'
+import {spawn} from './motion.js'
+import {MathUtils as M} from 'three'
+export function controls(canvas,action){
+  const held=new Set(),state={...spawn,zoom:4.25,fov:58,jump:false,joyX:0,joyY:0,fire:false}
+  const keyMap={KeyI:'bag',KeyC:'life',KeyB:'board',KeyJ:'jobs',KeyF:'air',KeyM:'map',KeyH:'help',KeyV:'pov',KeyP:'photo',KeyR:'reset'}
+  const sensitivity=$('sensitivity')
+  let gain=1
+  sensitivity.oninput=()=>{
+    gain=Number(sensitivity.value)/100
+    $('sensitivityValue').textContent=sensitivity.value+'%'
+  }
+  function rotate(dx,dy){
+    state.yaw-=dx*gain;state.pitch=M.clamp(state.pitch-dy*gain,-1.524,1.26)
+  }
+  window.addEventListener('keydown',e=>{
+    if(layout.editing){if(e.code==='Escape')layout.cancel();return}
+    if(e.code==='Escape'){action('close');return}
+    if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches?.('select,input,summary'))return
+    if(e.code==='KeyE'&&!action('isFlying')){
+      if(!e.repeat&&$('over').hidden&&!action('use'))action('talk')
+      return
+    }
+    if(e.code==='KeyQ'&&action('canPlay')){if(!e.repeat)action('punch');return}
+    if(e.code==='KeyG'&&action('canPlay')){if(!e.repeat)startFire('KeyG');return}
+    if(state.runLocked&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code))stick.reset()
+    if(!e.repeat&&keyMap[e.code]){action(keyMap[e.code]);e.preventDefault();return}
+    if(!$('over').hidden)return
+    if(e.code==='Space'){e.preventDefault();if(!e.repeat)state.jump=true}
+    held.add(e.code)
+  })
+  window.addEventListener('keyup',e=>held.delete(e.code))
+  let drag=null,startX=0,startY=0,x=0,y=0,moved=false
+  document.addEventListener('mousemove',e=>{
+    if(document.pointerLockElement===canvas)rotate(e.movementX*.0025,e.movementY*.0025)
+  })
+  canvas.onpointerdown=e=>{
+    if(document.pointerLockElement||drag!==null)return
+    canvas.setPointerCapture(e.pointerId);drag=e.pointerId;startX=x=e.clientX;startY=y=e.clientY;moved=false
+  }
+  canvas.onpointermove=e=>{
+    if(e.pointerId!==drag)return
+    const r=e.pointerType==='touch'?2.7/Math.min(innerWidth,innerHeight):.0044
+    if(Math.hypot(e.clientX-startX,e.clientY-startY)>4)moved=true
+    rotate((e.clientX-x)*r,(e.clientY-y)*r)
+    x=e.clientX;y=e.clientY
+  }
+  canvas.onpointerup=e=>{
+    if(e.pointerId!==drag)return
+    drag=null
+    if(!moved&&e.pointerType==='mouse'&&canvas.requestPointerLock){
+      try{canvas.requestPointerLock()?.catch(()=>toast('请拖动画面转向'))}catch{}
+    }
+  }
+  canvas.onlostpointercapture=()=>{drag=null}
+  canvas.oncontextmenu=e=>e.preventDefault()
+  canvas.onwheel=e=>{
+    if(action('isFlying'))state.fov=M.clamp(state.fov+e.deltaY*.024,22,84)
+    else state.zoom=M.clamp(state.zoom+e.deltaY*.004,2.25,7)
+    e.preventDefault()
+  }
+  const stick=createStick(state,action)
+  let shotPending=false
+  function startFire(key){
+    held.add(key)
+    // Deliver even a tap shorter than a single render frame.
+    shotPending=true
+  }
+  document.addEventListener('mousedown',e=>{
+    if(e.button===0&&document.pointerLockElement===canvas&&action('canPlay'))startFire('primary')
+  })
+  document.addEventListener('mouseup',e=>{if(e.button===0)held.delete('primary')})
+  document.addEventListener('pointerlockchange',()=>held.delete('primary'))
+  const fire=$('fire')
+  fire.onpointerdown=e=>{
+    if(!action('canPlay'))return
+    fire.setPointerCapture(e.pointerId)
+    fire.classList.add('on')
+    startFire('fire')
+  }
+  fire.onlostpointercapture=()=>{fire.classList.remove('on');held.delete('fire')}
+  for(const name of ['dash','jump']){
+    const b=$(name)
+    b.onpointerdown=e=>{
+      b.setPointerCapture(e.pointerId);held.add(name);b.classList.add('on')
+      if(name==='jump'&&!action('isFlying'))state.jump=true
+    }
+    b.onlostpointercapture=()=>{b.classList.remove('on');held.delete(name)}
+  }
+  function clear(){
+    held.clear();stick.reset();state.jump=false;drag=null
+    state.fire=shotPending=false
+    for(const id of ['fire','dash','jump'])$(id).classList.remove('on')
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
+  window.addEventListener('resize',clear)
+  window.addEventListener('blur',clear)
+  const down=(...keys)=>keys.some(k=>held.has(k))
+  const poll=dt=>{
+    state.fire=(shotPending||down('fire','KeyG','primary'))&&!!action('canPlay')
+    shotPending=false
+    rotate(dt*1.88*(down('ArrowRight')-down('ArrowLeft')),dt*1.28*(down('ArrowDown')-down('ArrowUp')))
+    let mx=down('KeyD')-down('KeyA')+state.joyX,mz=down('KeyW')-down('KeyS')-state.joyY
+    const n=Math.max(1,Math.hypot(mx,mz)),a=state.yaw
+    const flying=action('isFlying'),fast=down('ShiftLeft','ShiftRight')||(!flying&&(down('dash')||state.sprinting))
+    const speed=(flying?(fast?33:13):(fast?4.7:1.85))/n
+    return [(mx*Math.cos(a)-mz*Math.sin(a))*speed,(down('KeyE','Space','jump')-down('KeyQ','dash'))*(fast?20:9),(-mx*Math.sin(a)-mz*Math.cos(a))*speed]
+  }
+  function mode(flying){
+    $('air').classList.toggle('active',flying);$('walk').classList.toggle('active',!flying)
+    $('telemetry').hidden=!flying;$('pov').hidden=flying
+    $('jump').innerHTML=icon(flying?'up':'jump');$('dash').innerHTML=icon(flying?'down':'run')
+    $('jump').ariaLabel=flying?'上升':'跳跃';$('dash').ariaLabel=flying?'下降':'奔跑'
+    $('guide').children[3].innerHTML=flying?'<kbd>Q / E</kbd> 升降':'<kbd>空格</kbd> 跳跃'
+    $('guide').children[2].innerHTML='<kbd>Shift</kbd> '+(flying?'加速':'奔跑')
+    clear()
+  }
+  for(const b of document.querySelectorAll('button:not(#jump,#dash,#fire,#sprintLock,#stops button)')){
+    b.onclick=()=>{b.blur();action(b.id||'close')}
+  }
+  const layout=touchEditor(action)
+  $('over').onclick=e=>{if(e.target===$('over'))action('close')}
+  return {state,poll,mode,clear}
+}
+
+export function ambience(){
+  let ctx,bus,enabled=false,timer=0,time=0
+  const create=()=>{
+    ctx=new AudioContext();bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination)
+    const buf=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),data=buf.getChannelData(0)
+    let f=0
+    for(let i=0;i<data.length;i++){f=f*.974+.026*(Math.random()-.5);data[i]=f}
+    const wind=ctx.createBufferSource();wind.buffer=buf;wind.loop=true;wind.connect(bus);wind.start()
+  }
+  function voice(hz,hz2,dur,vol,delay=0,kind='sine'){
+    const a=ctx.currentTime+delay,n=ctx.createOscillator(),g=ctx.createGain()
+    n.type=kind;n.frequency.setValueAtTime(hz,a);n.frequency.exponentialRampToValueAtTime(hz2,a+dur)
+    g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(vol,a+.012);g.gain.exponentialRampToValueAtTime(.0001,a+dur)
+    n.connect(g);g.connect(bus);n.start(a);n.stop(a+dur)
+  }
+  return {
+    toggle(){
+      if(!ctx)create()
+      ctx.resume();enabled=!enabled
+      bus.gain.setTargetAtTime(enabled?.39:0,ctx.currentTime,.12)
+      $('sound').innerHTML=icon(enabled?'volume':'mute');$('sound').title=enabled?'关闭环境音':'开启环境音'
+    },
+    update(dt,speed){
+      if(!enabled)return
+      time-=dt
+      if(time<0){
+        time=2.6+Math.random()*5
+        for(let j=0;j<3;j++)voice(1730+Math.random()*450,3260-j*330,.17,.04,j*.17)
+      }
+      if(speed>0.25){
+        timer+=dt*speed/(speed>3?1.29:.8)
+        if(timer>=1){timer=0;voice(135,42,.14,.14,0,'triangle');voice(335,132,.065,.034,.009,'triangle')}
+      }
+    }
+  }
+}

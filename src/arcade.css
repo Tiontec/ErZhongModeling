@@ -1,0 +1,47 @@
+#arcadeHud{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+  --plasma:#95fbff;--amber:#ffe892
+}
+#arcadeMeter{
+  position:absolute;display:flex;bottom:calc(var(--bottom) + 55px);left:50%;transform:translateX(-50%);
+  gap:10px;padding:8px 14px;white-space:nowrap;background:#092931d6;
+  border-radius:21px;border:1px solid #f1fff94a;align-items:center;line-height:1.15;
+  font-size:13px;font-weight:650;backdrop-filter:blur(12px)
+}
+#arcadeMeter svg{display:block;width:21px;height:21px}
+#arcadeMeter b{font:800 17px/1 system-ui;font-variant-numeric:tabular-nums;color:var(--amber)}
+#arcadeMeter span{margin-left:2px;padding-left:12px;border-left:1px solid #fff4;color:var(--plasma)}
+#arcadeMeter em{font-size:11px;color:#d9f6ff;font-style:normal}
+#arcadeReticle,#arcadeNotice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#arcadeReticle{width:33px;height:33px;overflow:visible;filter:drop-shadow(0 1px 1px #01373cc7)}
+#arcadeReticle .arcHits{opacity:0}
+#arcadeReticle.hit .arcHits{opacity:1}
+#arcadeReticle.lock{color:var(--amber)}
+#arcadeNotice{
+  top:calc(50% + 44px);max-width:55%;white-space:nowrap;overflow:hidden;
+  background:#092931c9;color:#fff2ba;font-weight:700;font-size:13px;padding:6px 14px;
+  transition:opacity .17s ease;border-radius:18px;opacity:0
+}
+@media(max-width:680px){
+  #arcadeMeter{padding:7px 11px;gap:6px}
+  #arcadeMeter em{display:none}
+  #arcadeMeter b{font-size:14px}
+  #arcadeMeter svg{width:16px;height:16px}
+}
+@media(max-width:475px){
+  #arcadeMeter span{display:none}
+  #arcadeNotice{font-size:12px}
+}
+#arcadeMeter em:empty{display:none}
+@media(max-width:840px),(pointer:coarse){
+  #arcadeMeter{bottom:max(12px,env(safe-area-inset-bottom))}
+}
+
+/* Interaction prompts take priority over the wallet; pickup feedback stays
+   below the reticle regardless of whether the wallet strip is visible. */
+#hud:has(#arcadeHud:not([hidden])) #touchHint,
+#talk:not([hidden])~#arcadeHud #arcadeMeter,
+#doorHint:not([hidden])~#arcadeHud #arcadeMeter{display:none}
+@media(max-height:420px){
+  #arcadeNotice{font-size:12px;max-width:53vw;top:calc(50% + 35px)}
+}

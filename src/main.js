@@ -1,0 +1,400 @@
+import {createSchool} from './school.js'
+import {createArcade} from './arcade.js'
+import {inventory} from './inventory.js'
+import {upperGallery} from './gallery.js'
+import {campusLife} from './life.js'
+import {afterSchool} from './afterSchool.js'
+import * as T from 'three'
+import {buildArchitecture} from './architecture.js'
+import {environment,ground,canvasMap} from './terrain.js'
+import {campus} from './campus.js'
+import {createWalker} from './walker.js'
+import {physics,stops,timestep} from './motion.js'
+import {controls,ambience} from './inputs.js'
+import {$,initMap,toast} from './ui.js'
+
+const V=T.Vector3,clamp=T.MathUtils.clamp
+const limited=matchMedia('(pointer:coarse)').matches
+const scene=new T.Scene()
+async function boot(){
+  const testing=import.meta.env.DEV&&new URLSearchParams(location.search).has("testing")
+  const canvas=document.createElement('canvas')
+  const context=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance',alpha:false})
+  if(!context)throw Error('WebGL 2 不可用')
+  const ext=context.getExtension('WEBGL_debug_renderer_info')
+  const soft=!!(ext&&/swiftshader|llvmpipe/i.test(context.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
+  const renderer=new T.WebGLRenderer({canvas,context,alpha:false})
+  $('view').append(canvas)
+  const camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.08,1660)
+  camera.rotation.order='YXZ'
+  const sun=new T.DirectionalLight(0xfff7e5,2.88)
+  const hemi=new T.HemisphereLight(0xd7ecff,0xffdfc2,1.48)
+  sun.castShadow=true;sun.shadow.normalBias=.036;sun.shadow.bias=-.00012
+  sun.shadow.camera.near=1;sun.shadow.camera.far=560
+  scene.add(sun,sun.target,hemi)
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+  const maps=await environment(scene)
+  const night=scene.userData.night={value:0}
+  const skyDome=new T.Mesh(new T.SphereGeometry(1380,64,32),new T.ShaderMaterial({
+    uniforms:{
+      tint:{value:new T.Color(0xffffff)},panorama:{value:maps.sky},
+      sunDir:{value:new V()},sunColor:{value:new T.Color()},haze:{value:new T.Color()}
+    },
+    side:T.BackSide,depthWrite:false,
+    vertexShader:`varying vec3 sight;
+      void main(){
+        sight=mat3(modelMatrix)*position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec3 sight;
+      uniform vec3 tint,sunDir,sunColor,haze;
+      uniform sampler2D panorama;
+      void main(){
+        vec3 d=normalize(sight);
+        vec2 st=vec2(atan(d.z,d.x)*.159155+.5-.4711,asin(clamp(d.y,-1.,1.))*.31831+.5);
+        vec3 sky=texture2D(panorama,vec2(fract(st.x),st.y)).rgb*1.25*tint;
+        // Diffuse blue-grey cloud cover over the pitches, photos 527 and 540.
+        float veil=.43+.13*(1.-smoothstep(.04,.72,d.y));
+        float light=dot(sky,vec3(.21,.72,.07));
+        sky=mix(sky,mix(haze,vec3(light)*vec3(.91,.97,1.04),.46),veil);
+        float angle=max(0.,1.-dot(d,sunDir));
+        vec3 sunlight=sunColor*(1.4*(1.-smoothstep(.000024,.000055,angle))+
+          .55*exp(-angle*340.)+.24*exp(-angle*12.));
+        gl_FragColor=vec4(mix(haze,sky,smoothstep(-.025,.215,d.y))+sunlight*.67,1.);
+        #include <colorspace_fragment>
+      }`
+  }))
+  scene.background=new T.Color(0xc9e0f3);skyDome.name='薄云与天光';skyDome.rotation.y=-2.96;skyDome.renderOrder=-100;scene.add(skyDome)
+  $('status').textContent='正在搭建楼宇与林荫道…'
+  await new Promise(r=>requestAnimationFrame(r))
+  const boxes=[]
+  const solid=(x,z,w,d,h,b=0)=>boxes.push([x,z,w,d,h,b])
+  scene.background=maps.sky;buildArchitecture(scene,solid);scene.background=new T.Color(0xc9e0f3)
+  upperGallery(scene,solid)
+  const green=campus(scene,solid,maps)
+  ground(scene,maps,boxes)
+  const [walker,game]=await Promise.all([createWalker(),physics(scene,boxes)])
+  const school=createSchool({scene,game,boxes,solid})
+  scene.add(walker.root);walker.root.name='漫游者'
+  const audio=ambience()
+  const contactMap=canvasMap(64,64,c=>{
+    const g=c.createRadialGradient(32,32,1,32,32,31)
+    g.addColorStop(0,'#171d1fde');g.addColorStop(.46,'#171d1f59');g.addColorStop(1,'#15171a00')
+    c.fillStyle=g;c.fillRect(0,0,64,64)
+  })
+  function footprint(){
+    const m=new T.Mesh(new T.PlaneGeometry(.82,.64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false}))
+    scene.add(m);m.name='脚下阴影';return m
+  }
+  const shade=footprint()
+  const friends=[]
+  for(const [x,z,dx,dz] of [[-40.5,19,0,67],[-41.3,20,0,67],[-100,51.3,65,0],[-117,53,66,0],[-5,22,0,30],[2,54,0,-30],[-132,87,48,0],[55,129,0,101],[56,128,0,101],[-132,284,0,80],[-130.5,287,0,78],[-40,36,0,42],[-154,9.3,40,0],[-197,5,37,0],[182,217,0,-62],[182,142,0,64],[53.8,249,0,-76],[23,99,54,0]]){
+    const i=friends.length
+    const f=await createWalker({low:true,backpack:i%3===1,variation:i%3,phase:i*.17})
+    scene.add(f.root);f.root.name='同学'+(i+1);f.root.scale.setScalar(.923+.016*(i%5))
+    friends.push({f,x,z,dx,dz,len:Math.hypot(dx,dz),offset:(i*8.2)%31,shadow:footprint()})
+  }
+  function animateFriends(elapsed,dt){
+    for(const {f,x,z,dx,dz,len,offset,shadow,out} of friends){
+      if(out){f.root.visible=shadow.visible=false;continue}
+      let p=((elapsed*1.34+offset)/(len*2))%1
+      const u=p>.5?2-2*p:p*2
+      f.root.position.set(x+dx*u,.018,z+dz*u)
+      f.root.rotation.y=Math.atan2(-dx,-dz)+(p>.5?Math.PI:0)
+      f.root.visible=shadow.visible=camera.position.distanceToSquared(f.root.position)<158*158
+      if(f.root.visible){
+        f.update(dt,1.34,true,0);shadow.position.copy(f.root.position);shadow.position.y=.034
+      }
+    }
+  }
+
+  let first=false,flying=false,onFoot,elapsed=0,buffer=0,then=0,boom=4.25,targetY=1.51
+  const drone=new V(),droneVel=new V()
+  const input=controls(canvas,action),s=input.state
+  const viewMode=$('viewMode')
+  let preference=null
+  try{preference=localStorage.getItem('erzhong.view')}catch{}
+  function view(isFirst,remember=false){
+    first=isFirst
+    viewMode.value=first?'first':'third'
+    if(remember){
+      preference=viewMode.value
+      try{localStorage.setItem('erzhong.view',preference)}catch{}
+    }
+    if(first)boom=0
+  }
+  viewMode.onchange=()=>view(viewMode.value==='first',true)
+  const arcade=createArcade({scene,camera,game,walker,friends,toast})
+  function syncEquipment(){
+    $('punch').hidden=flying
+    $('fire').hidden=flying||arcade.weapon==='hand'
+    $('bag').classList.toggle('ready',arcade.weapon!=='hand')
+    s.fire=false
+  }
+  const openBag=inventory(arcade,panel,syncEquipment)
+  let doorText=null
+  function syncDoor(){
+    const prompt=flying?'':school.prompt
+    if(doorText===prompt)return
+    doorText=prompt
+    $('use').hidden=$('doorHint').hidden=!prompt
+    $('touchHint').hidden=!!prompt
+    $('doorHint').textContent=prompt?(limited?'点击门图标 · ':'E  ')+prompt:''
+    if(prompt)$('use').title=prompt
+  }
+  const play=afterSchool(scene,walker,n=>life.reward(n))
+  const life=await campusLife({scene,sun,hemi,sky:skyDome,game,play,state:s,go,panel,testing})
+  const map=initMap(go,()=>play.point||life.goal)
+  // One cloth shader serves all students. Use bind-space coordinates so the
+  // fabric detail stays attached to the uniform through each animation.
+  const weave={value:1}
+  const uniform=walker.root.children[0].material
+  uniform.onBeforeCompile=shader=>{
+    shader.uniforms.weave=weave
+    shader.vertexShader='varying vec3 garment;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\n garment=position;')
+    shader.fragmentShader='varying vec3 garment; uniform float weave;\n'+shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        float cloth=1.-smoothstep(.02,.15,diffuseColor.r-diffuseColor.b);
+        float closeUp=1.-smoothstep(1.5,5.,length(vViewPosition));
+        vec2 uv=vec2(garment.x+garment.z,garment.y)*870.;
+        float detail=1.-smoothstep(.8,3.,length(fwidth(uv)));
+        float rib=sin(uv.x+uv.y*.2)*sin(uv.y-uv.x*.2);
+        diffuseColor.rgb*=1.+cloth*weave*closeUp*detail*rib*.095;
+        roughnessFactor=mix(.61,.87,cloth);`)
+  }
+  const q=$('quality')
+  const shadows=$('shadows')
+  const labels={
+    high:'最高画质 · 高分辨率软阴影、精细纹理与水面反光',
+    mid:'保留建筑细节，适当降低分辨率和阴影精度。',
+    low:'减少远处植被与阴影刷新次数，优先保证流畅度。'
+  }
+  // Always start at highest on both touch and desktop devices.
+  q.value='high';shadows.checked=true
+  function resize(){
+    const ratio={low:.85,mid:1.16,high:3}[q.value]
+    const res={low:soft?475000:1152000,mid:2100000,high:limited?4200000:8294400}[q.value]
+    renderer.setPixelRatio(Math.min(devicePixelRatio,ratio,Math.sqrt(res/(innerWidth*innerHeight))))
+    renderer.setSize(innerWidth,innerHeight,false)
+    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+  }
+  const maxAniso=renderer.capabilities.getMaxAnisotropy()
+  const textures=new Set()
+  scene.traverse(o=>{
+    if(o.material?.map?.generateMipmaps)textures.add(o.material.map)
+  })
+  function quality(){
+    $('qualityNote').textContent=labels[q.value]
+    weave.value=q.value==='high'?1:0
+    for(const texture of textures){
+      const level=Math.min(maxAniso,{low:1,mid:2,high:16}[q.value])
+      if(texture.anisotropy!==level){texture.anisotropy=level;texture.needsUpdate=true}
+    }
+    const dim=Math.min(renderer.capabilities.maxTextureSize,
+      {low:1024,mid:1536,high:limited?3072:4096}[q.value])
+    if(dim!==sun.shadow.mapSize.x){
+      sun.shadow.mapSize.set(dim,dim)
+      if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+    }
+    const filter=q.value==='high'?T.PCFSoftShadowMap:T.PCFShadowMap
+    if(renderer.shadowMap.type!==filter||sun.castShadow!==shadows.checked){
+      renderer.shadowMap.type=filter
+      sun.castShadow=renderer.shadowMap.enabled=shadows.checked
+      const affected=new Set()
+      scene.traverse(obj=>{if(obj.receiveShadow&&obj.material)affected.add(obj.material)})
+      for(const material of affected)material.needsUpdate=true
+    }
+    renderer.shadowMap.needsUpdate=true
+    resize()
+  }
+  q.onchange=shadows.onchange=quality
+  quality();window.addEventListener('resize',resize)
+  function panel(name){
+    const close=name==='close'||!$(name).hidden
+    $('over').hidden=close;$('manual').hidden=close||name!=='manual';$('atlas').hidden=close||name!=='atlas'
+    $('inventory').hidden=close||name!=='inventory'
+    $('missions').hidden=close||name!=='missions'
+    $('story').hidden=close||name!=='story'
+    play.stop()
+    input.clear();document.exitPointerLock?.()
+    if(name==='manual'&&!close)$('manual').scrollTop=0
+    map(flying?drone:game.pos,s.yaw,true)
+  }
+  function go(i){
+    play.cancel()
+    const [name,x,z,yaw,pitch,floor=0]=stops[i]
+    flying=false;droneVel.setScalar(0);input.mode(false);syncEquipment()
+    s.yaw=yaw;s.pitch=pitch;s.zoom=4.25
+    view(preference?preference==='first':!!floor)
+    game.teleport(x,z,floor+.91)
+    walker.root.rotation.y=yaw;boom=s.zoom;targetY=floor+1.52
+    panel('close');update(0)
+    if(elapsed>0)toast(name)
+  }
+  function action(name){
+    if(name==='canPlay')return !flying&&$('over').hidden
+    if(name==='bag')return openBag()
+    if(name==='use'){
+      if(flying||!$('over').hidden||!school.prompt)return false
+      if(!school.use())toast('请稍等，或往门外退一步')
+      syncDoor()
+      return true
+    }
+    if(name==='punch'){
+      if(!flying&&$('over').hidden)arcade.punch()
+      return
+    }
+    if(name==='life')return $('story').hidden?life.open():panel('close')
+    if(name==='talk'&&$('over').hidden&&!flying)return life.talk()
+    if(name==='jobs'){play.menu();return panel('missions')}
+    if(!$('missions').hidden && ['delivery','race','cancelJob'].includes(name)){
+      panel('close')
+      if(name==='cancelJob')play.cancel()
+      else play.start(name==='delivery'?0:1)
+      return
+    }
+    if(name==='isFlying')return flying
+    if(name==='map'||name==='help'||name==='close')return panel(name==='map'?'atlas':name==='help'?'manual':'close')
+    if(name==='reset')return go(0)
+    if(!$('over').hidden)return
+    if(name==='board'&&!flying)play.toggle()
+    if(name==='walk'||name==='air'){
+      if(name==='walk'&&!flying)return
+      play.stop();flying=!flying
+      if(flying){
+        onFoot={yaw:s.yaw,pitch:s.pitch}
+        drone.copy(game.pos);drone.y=Math.max(42,game.pos.y+33)
+        droneVel.setScalar(0);s.pitch=-.53;s.fov=60
+        toast('无人机巡查 · '+(limited?'右下角控制升降':'Q 下降  /  E 上升'))
+      }else {
+        Object.assign(s,onFoot);toast('已返回步行位置')
+      }
+      input.mode(flying);syncEquipment();syncDoor()
+    }
+    if(name==='pov'&&!flying){view(!first,true);toast(first?'第一人称':'第三人称')}
+    if(name==='photo'){
+      renderer.render(scene,camera)
+      canvas.toBlob(blob=>{
+        if(!blob)return toast('照片保存失败')
+        const a=document.createElement('a')
+        a.href=URL.createObjectURL(blob);a.download='高州二中-'+$('where').textContent+'-'+Date.now()+'.png'
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000);toast('已拍摄校园照片')
+      })
+    }
+    if(name==='sound'){try{audio.toggle()}catch{toast('当前浏览器无法播放环境音')}}
+    if(name==='full'){
+      if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>toast('当前浏览器不支持全屏'))
+      else document.exitFullscreen?.()
+    }
+  }
+  let lastShadowTime=-1
+  const lastLight=new V()
+  function illuminate(){
+    const size=flying?clamp(camera.position.y*1.67,72,285):47
+    const focus=flying?camera.position.clone().addScaledVector(new V(-Math.sin(s.yaw),0,-Math.cos(s.yaw)),Math.min(190,Math.max(0,Math.tan(1.57+s.pitch))*camera.position.y*.68)):game.pos.clone()
+    if(flying&&s.pitch>-.07)focus.copy(camera.position)
+    focus.y=flying?9:game.pos.y+4
+    const snap=2*size/sun.shadow.mapSize.x
+    for(const k of ['x','z'])focus[k]=Math.round(focus[k]/snap)*snap
+    sun.target.position.copy(focus)
+    sun.position.copy(skyDome.material.uniforms.sunDir.value).multiplyScalar(255).add(focus)
+    const sh=sun.shadow.camera
+    Object.assign(sh,{left:-size,right:size,top:size,bottom:-size});sh.updateProjectionMatrix()
+    sun.shadow.normalBias=flying ? .105 : q.value==='high' ? .026 : .045
+    scene.fog.density=flying?.00142:.00212
+    renderer.shadowMap.autoUpdate=q.value==='high'
+    if(q.value!=='high'){
+      const didMove=sun.position.distanceToSquared(lastLight)>.09
+      if(didMove||elapsed-lastShadowTime>1/(q.value==='mid'?22:12)){
+        renderer.shadowMap.needsUpdate=true
+        lastShadowTime=elapsed;lastLight.copy(sun.position)
+      }
+    }
+  }
+  function update(dt){
+    elapsed+=dt
+    let [mx,my,mz]=input.poll(dt)
+    if(!flying&&!play.riding&&life.boost){mx*=1.25;mz*=1.25}
+    if(!flying)[mx,mz]=play.drive(mx,mz,dt)
+    buffer+=dt
+    while(buffer>=timestep){
+      game.step(flying?0:mx,flying?0:mz,!flying&&s.jump)
+      s.jump=false;buffer-=timestep
+    }
+    school.update(dt,game.pos)
+    syncDoor()
+    const equipped=arcade.weapon!=='hand'
+    if((first||equipped)&&!flying)walker.root.rotation.y=s.yaw
+    else if(!flying&&Math.hypot(mx,mz)>.2){
+      const a=Math.atan2(-mx,-mz)-walker.root.rotation.y
+      walker.root.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-dt*14))
+    }
+    const lift=play.riding ? .12 : 0
+    walker.root.position.copy(game.pos);walker.root.position.y+=lift
+    walker.update(dt,play.riding?0:game.speed,game.grounded,game.velocity.y)
+    walker.firstPerson(first&&!flying)
+    life.tick(dt,flying)
+    night.value=1-T.MathUtils.smoothstep(hemi.intensity,1.07,1.43)
+    play.tick(game.pos,s.yaw,dt,flying,game.speed)
+    shade.position.copy(game.pos);shade.position.y+=.022;shade.visible=game.grounded
+    audio.update(dt,!play.riding&&!flying&&game.grounded?game.speed:0)
+    camera.rotation.set(s.pitch,s.yaw,0,'YXZ')
+    camera.fov=flying?s.fov:(first?73:innerWidth<innerHeight?69:60)
+    camera.updateProjectionMatrix()
+    if(flying){
+      droneVel.lerp(new V(mx,my,mz),1-Math.exp(-dt*5.8))
+      const goal=droneVel.clone().multiplyScalar(dt)
+      // Axis-separated sweep lets the aircraft slide along a facade.
+      for(const k of ['x','z','y'])game.fly(drone,new V().setComponent('xyz'.indexOf(k),goal[k]))
+      camera.position.copy(drone);walker.root.visible=true
+      $('telemetry').querySelector('span').textContent=drone.y.toFixed(1)+' m  ·  '+droneVel.length().toFixed(1)+' m/s'
+    }else{
+      targetY=T.MathUtils.lerp(targetY,game.pos.y+lift+(first?1.616:1.486),game.grounded?1-Math.exp(-dt*19):1)
+      const pivot=new V(game.pos.x,targetY,game.pos.z)
+      const dir=camera.getWorldDirection(new V()).negate()
+      if(equipped&&!first){
+        const right=new V(Math.cos(s.yaw),0,-Math.sin(s.yaw))
+        pivot.addScaledVector(right,game.clearance(pivot,right,.56))
+      }
+      let desired=first?0:game.clearance(pivot,dir,s.zoom)
+      if(dir.y<0)desired=Math.min(desired,Math.max(0,(targetY-.22)/-dir.y))
+      boom=Math.min(desired,boom+dt*6)
+      camera.position.copy(pivot).addScaledVector(dir,boom)
+      if(first){
+        camera.position.x-=Math.sin(s.yaw)*.24
+        camera.position.z-=Math.cos(s.yaw)*.24
+      }
+      walker.root.visible=first||boom>.73
+    }
+    skyDome.position.copy(camera.position);animateFriends(elapsed,dt);arcade.update(dt,s,first,flying);illuminate();green.update(elapsed,camera,q.value,flying)
+    map(flying?drone:game.pos,s.yaw)
+  }
+  const frame=now=>{
+    const delta=then?Math.min((now-then)*.001,.102):timestep
+    then=now
+    if(!document.hidden&&$('over').hidden){
+      update(delta)
+      renderer.render(scene,camera)
+    }
+    requestAnimationFrame(frame)
+  }
+  $('status').textContent='正在生成竹影与光照…'
+  const stop=Number(new URLSearchParams(location.search).get('stop'))
+  const direct=Number.isInteger(stop)&&stop>=1&&stop<=stops.length
+  go(direct?stop-1:0)
+  if(!direct)life.restore()
+  walker.root.rotation.y=s.yaw
+  if(game.pos.y>.6)targetY=game.pos.y+(first?1.616:1.486)
+  update(timestep*2);if(!testing||!location.search.includes("skip"))renderer.render(scene,camera)
+  $('loading').hidden=true
+  setTimeout(()=>{$('touchHint').style.opacity=0},6500)
+  if(import.meta.env.DEV){
+    window.demo={school,arcade,input,life,play,scene,camera,renderer,game,walker,friends,update,action,go,boxes,s,drone,green,draw:()=>{update(.0167);renderer.render(scene,camera)}}
+    if(testing)return
+  }
+  requestAnimationFrame(frame)
+}
+boot().catch(err=>{
+  console.error(err);$('status').textContent='加载失败，请用支持 WebGL 2 的新版浏览器打开。'+err.message
+})
