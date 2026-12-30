@@ -2,7 +2,9 @@
 // npm run dev -- --port 5193. No real device or system time is changed.
 import assert from 'node:assert/strict'
 import {notice,midnight,end,phaseAt,timeLeft} from './src/newYear.js'
-assert.equal(new Date(notice).toISOString(),'2026-12-31T12:00:00.000Z')
+assert.equal(new Date(notice).toISOString(),'2026-12-30T16:00:00.000Z')
+assert.equal(midnight-notice,86400000)
+assert.equal(timeLeft(midnight-Date.parse('2026-12-30T23:14:00Z')),'16:46:00')
 assert.equal(new Date(midnight).toISOString(),'2026-12-31T16:00:00.000Z')
 assert.equal(end-midnight,14400000)
 assert.equal(timeLeft(86400001),'1 天 00:00:01')
@@ -44,7 +46,7 @@ if(process.argv.includes('--browser')){
     }
     await playing()
     assert.equal(await p.inputValue('#viewMode'),'third')
-    assert.equal(await p.textContent('#yearClock'),'04:00:01')
+    assert.equal(await p.textContent('#yearClock'),'1 天 00:00:01')
     for(let i=0;i<10;i++){
       await step(i*1000,3)
       assert.equal(await p.innerText('#finalCount'),String(10-i))
@@ -98,7 +100,7 @@ if(process.argv.includes('--browser')){
     await playing()
     console.log('PASS drone ascent, aiming, return to walking, driving and map')
     await p.tap('#help')
-    assert.equal(await p.innerText('#yearClock'),'04:00:01')
+    assert.equal(await p.innerText('#yearClock'),'1 天 00:00:01')
     await p.selectOption('#skyDuration','14400')
     await p.tap('#skyReplay')
     await step(12500)
@@ -132,12 +134,30 @@ if(process.argv.includes('--browser')){
     console.log('PASS restart, full 4h countdown and 4h show boundaries, settings and exit in flight')
     await change(notice)
     assert(await banner.isVisible())
-    assert.equal(await banner.locator('b').innerText(),'04:00:00')
+    assert.equal(await timer.innerText(),'1 天 00:00:00')
+    for(const [utc,expected] of [
+      ['2026-12-30T23:14:00Z','16:46:00'],
+      ['2026-12-31T11:59:59Z','04:00:01'],
+      ['2026-12-31T12:00:00Z','04:00:00'],
+      ['2026-12-31T15:59:49Z','00:00:11']
+    ]){
+      await change(Date.parse(utc))
+      assert.equal(await timer.innerText(),expected)
+      assert.equal(await p.textContent('#yearClock'),expected)
+      assert(await p.isHidden('#finalCount'))
+      assert(!await show())
+    }
+    for(let n=10;n>0;n--){
+      await change(midnight-n*1000)
+      assert.equal(await p.innerText('#finalCount'),String(n))
+      assert(!await show())
+    }
     await p.tap('#newYearBanner')
     await change(midnight-1)
     assert.equal(await p.innerText('#skyCount b'),'1')
     await change(midnight)
     assert(await show())
+    assert.equal(await p.textContent('#yearClock'),'04:00:00')
     assert(await p.isHidden('#skyCount'))
     assert(await p.isHidden('#skyReplay'))
     await change(midnight+7326000)
@@ -151,6 +171,18 @@ if(process.argv.includes('--browser')){
     assert(await banner.isHidden())
     assert.equal(await show(),false)
     assert.equal(await p.evaluate(()=>demo.scene.getObjectsByProperty('name','竹影二中 · 2027 烟花').length),1)
+    // A rehearsal running across real midnight must join the official show.
+    await change(midnight-3000)
+    await p.tap('#help')
+    await p.tap('#skyTest')
+    assert.equal(await timer.innerText(),'00:01:00')
+    await change(midnight+12000)
+    assert(await show())
+    assert.equal(await timer.innerText(),'看烟花')
+    assert.equal(await p.textContent('#yearClock'),'03:59:48')
+    await playing()
+    await change(end)
+    assert(!await show())
     assert.deepEqual(errors,[])
     console.log('PASS official countdown, optional spectator view, live play and end')
   }finally{await browser.close()}
